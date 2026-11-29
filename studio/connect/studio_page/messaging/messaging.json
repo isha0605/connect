@@ -9531,13 +9531,13 @@
                            "componentId": "member-row-admin-badge",
                            "componentName": "Badge",
                            "componentProps": {
-                            "label": "Admin",
+                            "label": "{{ memberRoleLabel(dataItem) }}",
                             "size": "sm",
                             "theme": "gray",
                             "variant": "subtle"
                            },
                            "componentSlots": {},
-                           "visibilityCondition": "((threadAdmins.data && threadAdmins.data.partner_admins) || []).includes(dataItem.user)"
+                           "visibilityCondition": "memberRoleLabel(dataItem)"
                           },
                           {
                            "baseStyles": {
@@ -9608,7 +9608,8 @@
                         "align": "end",
                         "options": "{{ memberRowOptions(dataItem) }}"
                        },
-                       "componentSlots": {}
+                       "componentSlots": {},
+                       "visibilityCondition": "memberRowOptions(dataItem).length > 0"
                       }
                      ],
                      "classes": [
@@ -9728,13 +9729,13 @@
                            "componentId": "member-row-admin-badge-c",
                            "componentName": "Badge",
                            "componentProps": {
-                            "label": "Admin",
+                            "label": "{{ memberRoleLabel(dataItem) }}",
                             "size": "sm",
                             "theme": "gray",
                             "variant": "subtle"
                            },
                            "componentSlots": {},
-                           "visibilityCondition": "dataItem.user === (threadAdmins.data && threadAdmins.data.customer_admin)"
+                           "visibilityCondition": "memberRoleLabel(dataItem)"
                           },
                           {
                            "baseStyles": {
@@ -9805,7 +9806,8 @@
                         "align": "end",
                         "options": "{{ memberRowOptions(dataItem) }}"
                        },
-                       "componentSlots": {}
+                       "componentSlots": {},
+                       "visibilityCondition": "memberRowOptions(dataItem).length > 0"
                       }
                      ],
                      "classes": [
@@ -10658,18 +10660,20 @@
        },
        "children": [
         {
+         "blockName": "MemberEmailInput",
          "componentId": "new-member-email",
-         "componentName": "TextInput",
+         "componentName": "MemberEmailInput",
          "componentProps": {
+          "error": "{{ newMemberError }}",
+          "exclude": "{{ threadMemberEmails() }}",
           "label": "Email",
           "modelValue": {
            "$type": "variable",
            "name": "newMemberEmail"
-          },
-          "placeholder": "teammate@company.com",
-          "type": "email"
+          }
          },
-         "componentSlots": {}
+         "componentSlots": {},
+         "isCustomVueComponent": true
         },
         {
          "componentId": "new-member-permission",
@@ -15650,7 +15654,7 @@
  "frappe_app": "connect",
  "idx": 1,
  "is_standard": 1,
- "modified": "2026-11-23 23:30:00.000000",
+ "modified": "2026-11-29 22:21:00.000000",
  "modified_by": "tridots@example.com",
  "name": "messaging",
  "owner": "Administrator",

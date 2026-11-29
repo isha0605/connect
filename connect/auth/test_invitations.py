@@ -131,6 +131,60 @@ class IntegrationTestThreadInvitation(IntegrationTestCase):
 		frappe.set_user("Administrator")
 		return member
 
+	def test_a_badly_formed_email_is_refused_and_no_account_is_made(self):
+		for email in ("", "not-an-email", "ravi@", "@acme.test"):
+			with self.subTest(email=email), self.assertRaises(frappe.ValidationError):
+				self.add_to_thread(email)
+			frappe.set_user("Administrator")
+
+		self.assertFalse(frappe.db.exists("User", "not-an-email"))
+		self.sendmail.assert_not_called()
+
+	def remove_from_thread(self, member):
+		frappe.set_user(self.admin)
+		self.thread.remove_member(member.name, self.admin)
+		frappe.set_user("Administrator")
+
+	def rows_for(self, email):
+		return frappe.get_all(
+			"Connect Thread Member", filters={"thread": self.thread.name, "user": email}, fields=["name", "is_removed"]
+		)
+
+	def test_undoing_a_removal_restores_the_same_row_without_emailing_again(self):
+		email = new_email("undo")
+		member = self.add_to_thread(email)
+		self.remove_from_thread(member)
+		self.sendmail.reset_mock()
+
+		frappe.set_user(self.admin)
+		self.thread.restore_member(member.name, self.admin)
+		frappe.set_user("Administrator")
+
+		self.assertEqual(self.rows_for(email), [{"name": member.name, "is_removed": 0}])
+		self.sendmail.assert_not_called()
+		self.assertTrue(
+			frappe.db.exists("Connect Message", {"thread": self.thread.name, "content": f"{email} was added back to this thread"})
+		)
+
+	def test_adding_someone_back_reuses_their_row(self):
+		email = new_email("readd")
+		member = self.add_to_thread(email)
+		self.remove_from_thread(member)
+
+		self.add_to_thread(email)
+
+		self.assertEqual(self.rows_for(email), [{"name": member.name, "is_removed": 0}])
+
+	def test_only_an_admin_of_their_side_can_undo_a_removal(self):
+		member = self.add_to_thread(new_email("guarded"))
+		self.remove_from_thread(member)
+		outsider = new_email("outsider")
+		make_user(outsider)
+
+		frappe.set_user(outsider)
+		with self.assertRaises(frappe.PermissionError):
+			self.thread.restore_member(member.name, outsider)
+
 	def test_someone_new_is_emailed_a_link_that_signs_them_into_the_thread(self):
 		email = new_email("new")
 		self.add_to_thread(email)

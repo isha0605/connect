@@ -1,5 +1,5 @@
 import { ref, computed, watch, onScopeDispose, nextTick, h } from "vue"
-import { toast, call, useFileUpload, setConfig } from "frappe-ui"
+import { toast, call, dialog, useFileUpload, setConfig } from "frappe-ui"
 import { avatarTheme } from "@app/utils/avatarTheme"
 import { currencySymbol, exampleQuote, formatMoney } from "@app/utils/money"
 import { goToSignIn, signOut } from "@app/utils/signIn"
@@ -120,6 +120,11 @@ export default function setup(context) {
 	const mediaTab = ref("Links")
 	const showAddMemberDialog = ref(false)
 	const newMemberEmail = ref("")
+	// Shown under the email box, so a refused address is fixed where it was typed.
+	const newMemberError = ref("")
+	watch([newMemberEmail, showAddMemberDialog], () => {
+		newMemberError.value = ""
+	})
 	const newMemberPermission = ref("Write")
 	const showAddTeamMemberDialog = ref(false)
 	const newTeamMemberEmail = ref("")
@@ -981,16 +986,26 @@ export default function setup(context) {
 	})
 
 	function closeThread() {
-		if (!window.confirm("Close this thread?")) return
-		call("connect.api.threads.close_thread", { thread: selectedThread.value })
-			.then(() => {
+		dialog.danger({
+			title: "Close this chat?",
+			message: "No one can send messages here after it is closed.",
+			confirmLabel: "Close chat",
+			onConfirm: async () => {
+				await callOrThrow("connect.api.threads.close_thread", { thread: selectedThread.value }, "Could not close the chat.")
 				context.myThreads.reload()
 				context.messages.reload()
-				toast.success("Thread closed")
-			})
-			.catch((e) => {
-				toast.error("Could not close thread", { description: e.messages ? e.messages[0] : e.message })
-			})
+				toast.success("Chat closed")
+			},
+		})
+	}
+
+	// A failed call inside a confirm dialog shows its message in the dialog, which stays open to retry.
+	async function callOrThrow(method, args, fallback) {
+		try {
+			return await call(method, args)
+		} catch (e) {
+			throw new Error((e && e.messages && e.messages[0]) || fallback)
+		}
 	}
 
 	// ---- Admin checks ----
@@ -2063,16 +2078,12 @@ export default function setup(context) {
 	}
 
 	function addMember() {
-		if (!newMemberEmail.value) {
-			toast.error("Enter an email")
+		newMemberError.value = ""
+		if (!newMemberEmail.value.trim()) {
+			newMemberError.value = "Enter an email address"
 			return
 		}
-		const side =
-			myContext.data && myContext.data.customer
-				? "Customer"
-				: myContext.data && myContext.data.partner
-					? "Partner"
-					: null
+		const side = myContext.data?.customer ? "Customer" : myContext.data?.partner ? "Partner" : null
 		if (!side) {
 			toast.error("Only admins can add members")
 			return
@@ -2080,52 +2091,101 @@ export default function setup(context) {
 		call("connect.api.threads.add_thread_member", {
 			thread: selectedThread.value,
 			email: newMemberEmail.value,
-			side: side,
+			side,
 			permission: newMemberPermission.value,
 		})
 			.then((data) => {
 				showAddMemberDialog.value = false
 				newMemberEmail.value = ""
 				newMemberPermission.value = "Write"
-				context.threadMembers.reload()
+				reloadThreadAfterMemberChange()
 				toast.success(data && data.created_user ? "New account created and added" : "Member added")
 			})
 			.catch((e) => {
-				toast.error("Could not add member", { description: e.messages ? e.messages[0] : e.message })
+				newMemberError.value = (e.messages && e.messages[0]) || "Could not add member. Try again."
 			})
+	}
+
+	// The server's live push skips whoever made the change, so their own page fetches the
+	// "was added/removed" line itself.
+	function reloadThreadAfterMemberChange() {
+		context.threadMembers.reload()
+		context.messages.reload()
+		context.myThreads.reload()
+	}
+
+	// The member's role in their own company, shown on their row: Owner, Admin, or Member for
+	// everyone else. Empty until the roles load, so a row doesn't flash "Member" first.
+	function memberRoleLabel(item) {
+		const roles = context.threadAdmins.data
+		if (!roles) return ""
+		return roles[item.side]?.[item.user] || "Member"
+	}
+
+	// Everyone in the chat, so the email box doesn't suggest them again.
+	function threadMemberEmails() {
+		return activeMembers().map((member) => member.user)
 	}
 
 	function makeAdmin(item) {
-		if (!window.confirm(`Make ${item.user} the Owner? You become an Admin, and only they can manage Admins or hand the company over again.`)) return
-		call("connect.api.threads.make_thread_admin", { thread: selectedThread.value, member: item.name })
-			.then(() => {
+		const name = memberDisplayName(item.user)
+		dialog.confirm({
+			title: `Make ${name} the Owner?`,
+			message: "Your company has one Owner. You become an Admin, and only they can manage Admins or hand the company over again.",
+			confirmLabel: "Transfer ownership",
+			onConfirm: async () => {
+				await callOrThrow(
+					"connect.api.threads.make_thread_admin",
+					{ thread: selectedThread.value, member: item.name },
+					"Could not transfer ownership.",
+				)
 				myContext.reload()
 				context.threadAdmins.reload()
-				toast.success(`${item.user} is now the Owner`)
-			})
-			.catch((e) => {
-				toast.error("Could not transfer ownership", { description: e.messages ? e.messages[0] : e.message })
-			})
+				toast.success(`${name} is now the Owner`)
+			},
+		})
 	}
 
 	function removeMember(item) {
-		if (!window.confirm(`Remove ${item.user} from this thread?`)) return
-		call("connect.api.threads.remove_thread_member", { thread: selectedThread.value, member: item.name })
+		const name = memberDisplayName(item.user)
+		const thread = selectedThread.value
+		dialog.danger({
+			title: `Remove ${name} from this chat?`,
+			message: `${item.user} won't see new messages or be able to send any. They keep what was sent before. You can add them again any time.`,
+			confirmLabel: "Remove",
+			onConfirm: async () => {
+				await callOrThrow(
+					"connect.api.threads.remove_thread_member",
+					{ thread, member: item.name },
+					"Could not remove them.",
+				)
+				reloadThreadAfterMemberChange()
+				toast.success(`Removed ${name} from the chat`, {
+					action: { label: "Undo", onClick: () => restoreMember(thread, item, name) },
+				})
+			},
+		})
+	}
+
+	function restoreMember(thread, item, name) {
+		call("connect.api.threads.restore_thread_member", { thread, member: item.name })
 			.then(() => {
-				context.threadMembers.reload()
-				toast.success("Member removed")
+				reloadThreadAfterMemberChange()
+				toast.success(`${name} is back in the chat`)
 			})
 			.catch((e) => {
-				toast.error("Could not remove member", { description: e.messages ? e.messages[0] : e.message })
+				toast.error(`Could not add ${name} back`, { description: e.messages ? e.messages[0] : e.message })
 			})
 	}
 
+	// Only the actions the viewer may take on this row; none on their own row. The row hides its
+	// menu when this is empty, so a customer sees no menu on the partner's people.
 	function memberRowOptions(item) {
-		const disabled = !isRowAdmin(item)
+		if (item.user === myContext.data?.user) return []
 		return [
-			{ label: "Transfer ownership", icon: "lucide-crown", disabled: !isRowOwner(item), onClick: () => makeAdmin(item) },
-			{ label: "Remove from chat", icon: "lucide-user-minus", theme: "red", disabled, onClick: () => removeMember(item) },
-		]
+			isRowOwner(item) && { label: "Transfer ownership", icon: "lucide-crown", onClick: () => makeAdmin(item) },
+			isRowAdmin(item) && { label: "Remove from chat", icon: "lucide-user-minus", theme: "red", onClick: () => removeMember(item) },
+		].filter(Boolean)
 	}
 
 	const showDisableTeamMemberDialog = ref(false)
@@ -3881,6 +3941,9 @@ export default function setup(context) {
 		mediaTab,
 		showAddMemberDialog,
 		newMemberEmail,
+		newMemberError,
+		threadMemberEmails,
+		memberRoleLabel,
 		newMemberPermission,
 		isMentioning,
 		filteredMentionMembers,
