@@ -38,7 +38,11 @@ function loadMorePartners(context) {
 
 	context.directoryLimit.value += PARTNERS_PER_LOAD
 	partners.update({ params: { ...partners.params, limit: context.directoryLimit.value } })
+	const params = partners.params
 	partners.reload().then(() => {
+		// A filter changed while these rows loaded. The last answer to arrive wins, so if the
+		// filtered list came first, this one replaced it: load the filtered list again.
+		if (partners.params !== params) return partners.reload()
 		if (!hasMorePartners(context)) reloadFallbacks(context)
 	})
 }
