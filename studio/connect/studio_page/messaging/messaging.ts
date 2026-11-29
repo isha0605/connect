@@ -7,6 +7,7 @@ import { startTracking } from "@app/utils/tracking"
 import { usePartnerRegistration } from "@app/utils/partnerRegistration"
 import { useMyContext } from "@app/utils/myContext"
 import { useQuoteBrochure } from "@app/utils/quoteBrochure"
+import { getFileOpening, openInNewTab } from "@app/utils/messageFiles"
 
 // connect.messaging.customer_identity.ANONYMOUS_USER: who the partner side sees in place of an
 // anonymous customer's people.
@@ -2977,15 +2978,22 @@ export default function setup(context) {
 		}
 	}
 
-	// ---- File preview dialog ----
-	// A plain fixed overlay (not frappe-ui's Dialog) so it can truly cover the whole viewport
-	// edge-to-edge with no scroller — Dialog always wraps content in a margined, capped-width
-	// box with its own scrollable backdrop, neither of which is overridable via props. Escape-
-	// to-close is normally Dialog's job, so it's reimplemented here.
+	// ---- Opening a file (see utils/messageFiles) ----
+	function openFile(item) {
+		if (!item || !item.attachment) return
+		const opening = getFileOpening(item)
+		if (opening === "viewer") openImage(item)
+		else if (opening === "tab") openInNewTab(item.attachment)
+		else downloadFile(item)
+	}
+
+	// The image viewer: a plain fixed overlay (not frappe-ui's Dialog) so it can cover the whole
+	// viewport edge-to-edge with no scroller. Dialog wraps content in a margined, capped-width box
+	// with its own scrollable backdrop, neither overridable via props, so Escape is handled here.
 	const showFilePreviewDialog = ref(false)
 	const previewFile = ref(null)
 
-	function openFilePreview(item) {
+	function openImage(item) {
 		previewFile.value = item
 		showFilePreviewDialog.value = true
 	}
@@ -3878,9 +3886,10 @@ export default function setup(context) {
 		isImageFile,
 		clusterRowWidth,
 		downloadFile,
+		openFile,
+		openImage,
 		showFilePreviewDialog,
 		previewFile,
-		openFilePreview,
 		composerFocused,
 		mediaSearchQuery,
 		mediaViewMode,
