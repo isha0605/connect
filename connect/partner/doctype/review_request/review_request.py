@@ -88,7 +88,9 @@ class ReviewRequest(Document):
 		self.save(ignore_permissions=True)
 
 		# The company reviewed the partner before it was asked: that review answers the request.
-		review = frappe.db.get_value("Partner Review", {"partner": self.partner, "customer": customer}, "name")
+		review = frappe.db.get_value(
+			"Partner Review", {"partner": self.partner, "customer": customer}, "name", order_by="creation desc"
+		)
 		if review:
 			frappe.get_doc("Partner Review", review).refresh_standing()
 

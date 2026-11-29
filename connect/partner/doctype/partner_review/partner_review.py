@@ -13,11 +13,16 @@ from connect.partner.performance_events import send_review_event
 
 HIRED = "Hired on Connect"
 CONFIRMED = "Confirmed by customer"
+NOT_VERIFIED = "Not verified"
 # A review request the customer has accepted, and so may review from.
 ACCEPTED = ("Accepted", "Reviewed")
 
 
 class PartnerReview(Document):
+	def validate(self):
+		if self.is_new() and is_on_partner_team(self.partner, self.owner):
+			frappe.throw(_("You can't review a partner you work for."), frappe.PermissionError)
+
 	def after_insert(self):
 		recompute_rating_from_reviews(self.partner)
 
@@ -70,18 +75,18 @@ def list_partner_reviews(partner):
 
 
 def get_my_review_for_partner(partner):
-	"""The caller's own review of a partner, so the review form opens pre-filled, and whether
-	they may review it at all. A company reviews a partner once, and only its author edits it."""
-	customer = get_customer_for_user()
-	if not customer:
-		return {"review": None, "can_review": False, "reviewed_by_teammate": False}
-	rows = frappe.get_all(
-		"Partner Review", filters={"partner": partner, "customer": customer}, fields=["*"], limit_page_length=1
-	)
-	review = rows[0] if rows else None
-	if review and review.owner != frappe.session.user:
-		return {"review": None, "can_review": False, "reviewed_by_teammate": True}
-	return {"review": review, "can_review": _standing(partner, customer)[0] is not None, "reviewed_by_teammate": False}
+	"""Whether the caller has reviewed the partner, so a review request's link opens the form only
+	once, and whether they work for it and so may not review it."""
+	user = frappe.session.user
+	return {
+		"has_reviewed": bool(frappe.db.exists("Partner Review", {"partner": partner, "owner": user})),
+		"is_own_partner": is_on_partner_team(partner, user),
+	}
+
+
+def is_on_partner_team(partner: str, user: str) -> bool:
+	"""Any active membership counts, not only the firm the user has switched to."""
+	return bool(frappe.db.exists("Connect Partner Member", {"partner": partner, "user": user, "is_removed": 0}))
 
 
 def submit_partner_review(
@@ -89,13 +94,12 @@ def submit_partner_review(
 	business_understanding=None, implementation_quality=None, communication=None,
 	timeliness=None, support=None, technical_expertise=None,
 ):
-	"""Creates or updates the caller's review of a partner. Only the partner's real customers
-	review it: those who completed a project with it on Connect, or confirmed they worked with it
-	from its request."""
+	"""Adds a review of a partner. Any signed-in user may review, as often as they like; the review
+	records whether Connect knows the reviewer's company worked with the partner."""
+	if frappe.session.user == "Guest":
+		frappe.throw(_("Sign in to review a partner."), frappe.PermissionError)
 	customer = get_customer_for_user()
-	if not customer:
-		frappe.throw(_("Your account isn't linked to a customer company yet."), frappe.PermissionError)
-	verification, review_request = review_standing(partner, customer)
+	verification, review_request = _standing(partner, customer) if customer else (NOT_VERIFIED, None)
 
 	rating = cint(rating)
 	if rating < 1 or rating > 5:
@@ -118,44 +122,25 @@ def submit_partner_review(
 		"technical_expertise": cint(technical_expertise) or None,
 	}
 
-	if review_request:
+	# Only the first review after the request answers it; later ones keep its badge without re-notifying the partner.
+	if review_request and frappe.db.get_value("Review Request", review_request, "status") == "Accepted":
 		values["review_request"] = review_request
 
-	existing = frappe.db.get_value("Partner Review", {"partner": partner, "customer": customer}, ["name", "owner"], as_dict=True)
-	if existing and existing.owner != frappe.session.user:
-		frappe.throw(_("Someone at your company has already reviewed this partner."), frappe.PermissionError)
-	if existing:
-		doc = frappe.get_doc("Partner Review", existing.name)
-		doc.update(values)
-		doc.save(ignore_permissions=True)
-	else:
-		doc = frappe.get_doc({"doctype": "Partner Review", **values})
-		doc.insert(ignore_permissions=True)
-
+	# Reviewers may not have write access to Partner Review; who may review is checked above.
+	doc = frappe.get_doc({"doctype": "Partner Review", **values})
+	doc.insert(ignore_permissions=True)
 	return {"name": doc.name}
 
 
-def review_standing(partner: str, customer: str) -> tuple[str, str | None]:
-	"""How Connect knows the customer worked with the partner, and the review request that shows
-	it, if any. Throws for a customer who neither completed a project with the partner nor was
-	asked by them."""
-	verification, request = _standing(partner, customer)
-	if not verification:
-		frappe.throw(
-			_("Only customers who completed a project with this partner on Connect, or whom they asked for feedback, can review them."),
-			frappe.PermissionError,
-		)
-	return verification, request
-
-
-def _standing(partner: str, customer: str) -> tuple[str | None, str | None]:
+def _standing(partner: str, customer: str) -> tuple[str, str | None]:
+	"""How Connect knows the customer worked with the partner, and the review request that shows it, if any."""
 	# A hired customer may also have answered the partner's request; the review answers it too.
 	request = frappe.db.get_value(
 		"Review Request", {"partner": partner, "customer": customer, "status": ["in", ACCEPTED]}, "name"
 	)
 	if _completed_a_project(partner, customer):
 		return HIRED, request
-	return (CONFIRMED, request) if request else (None, None)
+	return (CONFIRMED, request) if request else (NOT_VERIFIED, None)
 
 
 def _completed_a_project(partner: str, customer: str) -> bool:
