@@ -5,6 +5,9 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import getdate, today
+from frappe.utils.user import get_users_with_role
+
+from connect.roles import PARTNER_MANAGER_ROLE
 
 # An audit in these states has a date fixed for it.
 DATED_STATUSES = ("Scheduled", "In Progress", "Completed")
@@ -47,3 +50,15 @@ class PartnerAudit(Document):
 			.where(NonConformance.partner_audit == self.name)
 			.run()
 		)
+
+
+def get_audit_staff(partner: str, auditor: str | None = None) -> list[str]:
+	"""Who hears about a partner's audit work: the auditor when there is one, else the staff looking
+	after the partner, else everyone with the Partner Manager role."""
+	if auditor and frappe.db.get_value("User", auditor, "enabled"):
+		return [auditor]
+
+	from connect.partner.doctype.partner.partner import get_partner_managers
+
+	managers = [row.email for row in get_partner_managers(partner)]
+	return managers or get_users_with_role(PARTNER_MANAGER_ROLE)

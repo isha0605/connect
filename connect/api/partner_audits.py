@@ -15,3 +15,17 @@ def download_audit_report(audit):
 	from connect.partner.doctype.partner_audit.audits import get_my_audit_report
 
 	return get_my_audit_report(audit)
+
+
+@frappe.whitelist(methods=["POST"])
+def answer_non_conformance(non_conformance, note, evidence=None):
+	from connect.partner.doctype.partner_audit.audits import answer_non_conformance
+
+	return answer_non_conformance(non_conformance, note, evidence)
+
+
+@frappe.whitelist(methods=["GET"])
+def download_answer_evidence(answer):
+	from connect.partner.doctype.partner_audit.audits import get_my_answer_evidence
+
+	return get_my_answer_evidence(answer)
