@@ -63,7 +63,13 @@ export function useProfileView({ profile, stories, isEditing, selectedStoryIndus
 				p.framework_certified ? { label: `${p.framework_certified} Framework` } : null,
 			].filter(Boolean),
 			offices: p.offices || [],
-			rate: p.hourly_rate ? hourlyRate(p.hourly_rate, p.currency, viewerCurrency?.value) : "Not added yet",
+			// A customer sees "Undisclosed"; the partner's own Listing asks them to add it.
+			rate: p.hourly_rate
+				? hourlyRate(p.hourly_rate, p.currency, viewerCurrency?.value)
+				: forCustomers
+					? "Undisclosed"
+					: "Not added yet",
+			hasRate: Boolean(p.hourly_rate),
 			industries: p.industry_badges || [],
 			// The partner's own picks, then the apps their success stories name on frappe.io.
 			apps: [...new Set([...(p.apps || []), ...(p.story_apps || [])])].map((app) => ({ label: app, logo: logos[app] || "" })),
