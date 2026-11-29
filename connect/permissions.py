@@ -157,6 +157,9 @@ def _thread_membership(thread, user):
 		.on(thread_doc.name == member.thread)
 		.select(member.permission, member.is_removed, member.removed_on, member.side, thread_doc.partner)
 		.where((member.thread == thread) & (member.user == user))
+		# Someone re-added before re-adding reused their row has an older removed row too.
+		.orderby(member.is_removed)
+		.orderby(member.creation, order=frappe.qb.desc)
 		.limit(1)
 	).run(as_dict=True)
 	membership = rows[0] if rows else None

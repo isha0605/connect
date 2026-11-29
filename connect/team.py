@@ -73,7 +73,7 @@ def add_team_member(email, role=None, password=None, full_name=None, access_leve
 	invite = frappe.new_doc(doctype)
 	invite.update({fieldname: company, "access": access_level or MEMBER})
 	invite.check_can_invite(frappe.session.user)
-	email = _clean_email(email)
+	email = clean_email(email)
 
 	existing = frappe.db.get_value(doctype, {fieldname: company, "user": email}, ["name", "is_removed"], as_dict=True)
 	if existing and not existing.is_removed:
@@ -111,7 +111,8 @@ def _my_company() -> tuple[str, str]:
 	return doctype, company
 
 
-def _clean_email(email) -> str:
+def clean_email(email) -> str:
+	"""The address trimmed and lower-cased; throws for a blank or badly formed one."""
 	email = (email or "").strip().lower()
 	if not email:
 		frappe.throw(_("Enter an email address"))

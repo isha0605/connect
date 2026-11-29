@@ -7,6 +7,7 @@
 import { computed, onScopeDispose, ref, watch } from "vue"
 import { setConfig, useFileUpload } from "frappe-ui"
 import { useMessageTemplates } from "@app/utils/messageTemplates"
+import { getFileOpening, openInNewTab } from "@app/utils/messageFiles"
 import {
 	MEETING_DURATIONS,
 	clockOrDate,
@@ -154,13 +155,22 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 	THREAD_EVENTS.forEach((event) => socket.on(event, onThreadEvent))
 	onScopeDispose(() => THREAD_EVENTS.forEach((event) => socket.off(event, onThreadEvent)))
 
-	// ── A file: opened over the whole page, and downloaded from there or from its card ──
+	// ── A file: an image opens over the whole page; any file downloads from there or from its card ──
 	const showFilePreviewDialog = ref(false)
 	const previewFile = ref(null)
 
 	function openFilePreview(file) {
 		previewFile.value = file
 		showFilePreviewDialog.value = true
+	}
+
+	// Images open in the overlay above; other files in a tab or as a download (see utils/messageFiles).
+	function openFile(file) {
+		if (!file?.attachment) return
+		const opening = getFileOpening(file)
+		if (opening === "viewer") openFilePreview(file)
+		else if (opening === "tab") openInNewTab(file.attachment)
+		else downloadFile(file)
 	}
 
 	// The preview is a plain overlay, not a Dialog, so Escape is ours to handle.
@@ -464,7 +474,7 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 		sendLabel: computed(() => (quoteOpen.value ? "Send quote" : "Send")),
 		showFilePreviewDialog,
 		previewFile,
-		openFilePreview,
+		openFile,
 		downloadFile,
 		draftAttachments,
 		pickFiles,

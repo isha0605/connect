@@ -893,7 +893,7 @@
                               "click": {
                                "action": "Run Script",
                                "event": "click",
-                               "script": "openFilePreview(dataItem);"
+                               "script": "openFile(dataItem);"
                               }
                              },
                              "componentId": "le-msg-bid-file-preview-trigger",
@@ -1283,7 +1283,7 @@
                             "click": {
                              "action": "Run Script",
                              "event": "click",
-                             "script": "openFilePreview(dataItem);"
+                             "script": "openFile(dataItem);"
                             }
                            },
                            "componentId": "le-msg-image-attachment",
@@ -1400,7 +1400,7 @@
                               "click": {
                                "action": "Run Script",
                                "event": "click",
-                               "script": "openFilePreview(dataItem);"
+                               "script": "openFile(dataItem);"
                               }
                              },
                              "componentId": "le-msg-file-preview-trigger",
@@ -5453,16 +5453,6 @@
                   "gridTemplateColumns": "repeat(2, minmax(0, 1fr))"
                  },
                  "visibilityCondition": "(filteredMessageTemplates() || []).length > 0"
-                },
-                {
-                 "componentId": "templates-grid-empty",
-                 "componentName": "emptystate",
-                 "componentProps": {
-                  "message": "{{ templatesEmptyMessage() }}"
-                 },
-                 "componentSlots": {},
-                 "isStudioComponent": true,
-                 "visibilityCondition": "(filteredMessageTemplates() || []).length === 0"
                 }
                ],
                "componentId": "templates-grid-scroll",
@@ -5476,7 +5466,22 @@
              "slotName": "default"
             }
            },
-           "isCustomVueComponent": true
+           "isCustomVueComponent": true,
+           "visibilityCondition": "(filteredMessageTemplates() || []).length > 0"
+          },
+          {
+           "componentId": "templates-grid-empty",
+           "componentName": "emptystate",
+           "componentProps": {
+            "message": "{{ templatesEmptyMessage() }}"
+           },
+           "componentSlots": {},
+           "isStudioComponent": true,
+           "visibilityCondition": "(filteredMessageTemplates() || []).length === 0",
+           "baseStyles": {
+            "flex": "1",
+            "minHeight": "0px"
+           }
           }
          ],
          "componentId": "templates-list-view",
@@ -6245,5 +6250,5 @@
  "resources": [],
  "route": "/leads/:lead_id",
  "studio_app": "connect",
- "modified": "2026-11-27 12:00:00.000000"
+ "modified": "2026-11-29 22:21:00.000000"
 }

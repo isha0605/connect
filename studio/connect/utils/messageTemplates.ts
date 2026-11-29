@@ -163,6 +163,7 @@ export function useMessageTemplates({ call, toast, me, onInsert }) {
 		newTemplateContent.value = ""
 		newTemplateScope.value = "Personal"
 		templatesView.value = "new"
+		nextTick(() => inputElement("templates-new-name-input", "input")?.focus())
 	}
 
 	function backToTemplateList() {

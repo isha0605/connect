@@ -8,6 +8,7 @@ from frappe.utils import now_datetime
 
 from connect.auth.invitations import send_thread_invitation
 from connect.permissions import _get_partner_admins
+from connect.team import clean_email
 
 
 class ConnectThread(Document):
@@ -73,32 +74,28 @@ class ConnectThread(Document):
 		frappe.throw(_("Invalid side"))
 
 	def add_member(self, email, side, permission, added_by):
-		"""Adds someone to this thread, creating their user account first if it doesn't exist yet."""
-		email = email.strip().lower()
+		"""Adds someone to this thread, creating their user account first if it doesn't exist yet.
+		Someone removed earlier gets their old row back, so they never have two."""
+		email = clean_email(email)
 		if not self._authorize_side_admin(side, added_by):
 			frappe.throw(_("Only an admin of your own side can add members"), frappe.PermissionError)
 
-		created_user = False
-		if not frappe.db.exists("User", email):
-			frappe.get_doc({
-				"doctype": "User",
-				"email": email,
-				"first_name": email.split("@")[0],
-				"user_type": "Website User",
-				"send_welcome_email": 0,
-			}).insert(ignore_permissions=True)
-			created_user = True
-
-		# caller was verified as same-side admin above, which satisfies has_thread_member_permission's create rule
-		member = frappe.get_doc({
-			"doctype": "Connect Thread Member",
+		created_user = _ensure_user(email)
+		removed = frappe.db.get_value(
+			"Connect Thread Member", {"thread": self.name, "user": email, "is_removed": 1}, "name", order_by="creation desc"
+		)
+		member = frappe.get_doc("Connect Thread Member", removed) if removed else frappe.new_doc("Connect Thread Member")
+		member.update({
 			"thread": self.name,
 			"user": email,
 			"side": side,
 			"permission": permission,
 			"added_by": added_by,
+			"added_on": now_datetime(),
+			"is_removed": 0,
 		})
-		member.insert()
+		# caller was verified as same-side admin above, which satisfies has_thread_member_permission's create rule
+		member.save()
 
 		self.post_system_message(_("{0} was added to this thread").format(email))
 		send_thread_invitation(member)
@@ -107,18 +104,32 @@ class ConnectThread(Document):
 
 	def remove_member(self, member_name, removed_by):
 		"""Soft-removes a member from this thread; only an admin of their own side may do this."""
-		member_doc = frappe.get_doc("Connect Thread Member", member_name)
-		if member_doc.thread != self.name:
-			frappe.throw(_("Member does not belong to this thread"))
-
-		if not self._authorize_side_admin(member_doc.side, removed_by):
-			frappe.throw(_("Only an admin of your own side can remove members"), frappe.PermissionError)
-
+		member_doc = self._member_for_admin(member_name, removed_by, _("Only an admin of your own side can remove members"))
 		member_doc.is_removed = 1
 		member_doc.save()
 
 		self.post_system_message(_("{0} was removed from this thread").format(member_doc.user))
+		return member_doc
 
+	def restore_member(self, member_name, restored_by):
+		"""Undoes a removal: the same row comes back with its permission, and no new invitation is
+		sent, since the person was only just removed."""
+		member_doc = self._member_for_admin(member_name, restored_by, _("Only an admin of your own side can add members back"))
+		if not member_doc.is_removed:
+			frappe.throw(_("{0} is already in this thread").format(member_doc.user))
+		member_doc.is_removed = 0
+		member_doc.save()
+
+		self.post_system_message(_("{0} was added back to this thread").format(member_doc.user))
+		return member_doc
+
+	def _member_for_admin(self, member_name, user, denied_message):
+		"""This thread's member row, after checking `user` is an admin of that member's side."""
+		member_doc = frappe.get_doc("Connect Thread Member", member_name)
+		if member_doc.thread != self.name:
+			frappe.throw(_("Member does not belong to this thread"))
+		if not self._authorize_side_admin(member_doc.side, user):
+			frappe.throw(denied_message, frappe.PermissionError)
 		return member_doc
 
 	def reveal_customer(self):
@@ -222,3 +233,17 @@ def remove_partner_member(thread: str, member: str) -> None:
 	row = frappe.db.get_value("Connect Thread Member", {"thread": thread, "user": member, "is_removed": 0}, "name")
 	if row:
 		frappe.db.set_value("Connect Thread Member", row, {"is_removed": 1, "removed_on": now_datetime()})
+
+
+def _ensure_user(email: str) -> bool:
+	"""Creates a website account for someone new to Connect. Whether one was made."""
+	if frappe.db.exists("User", email):
+		return False
+	frappe.get_doc({
+		"doctype": "User",
+		"email": email,
+		"first_name": email.split("@")[0],
+		"user_type": "Website User",
+		"send_welcome_email": 0,
+	}).insert(ignore_permissions=True)
+	return True
