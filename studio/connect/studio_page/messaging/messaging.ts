@@ -505,6 +505,7 @@ export default function setup(context) {
 		newTemplateContent.value = ""
 		newTemplateScope.value = "Personal"
 		templatesView.value = "new"
+		nextTick(() => inputElement("templates-new-name-input", "input")?.focus())
 	}
 
 	function backToTemplateList() {
@@ -3199,6 +3200,13 @@ export default function setup(context) {
 		return !!(item && groupedFlagByName.value[item.name])
 	}
 
+	// A grouped message has no header, so its time shows on hover; cards carry their own context.
+	const CARDS_WITHOUT_HOVER_TIME = ["Requirement", "Quote", "Hire Request"]
+	function groupedHoverTime(item) {
+		if (!isGrouped(item) || CARDS_WITHOUT_HOVER_TIME.includes(item.message_type)) return ""
+		return formatMessageTime(item)
+	}
+
 	// consecutive files from the same sender, sent within 2 minutes of each other, are merged
 	// into one synthetic "cluster" item so they render as a single wrapped row with one time
 	// underneath instead of a separate full-width row (with its own time) per file
@@ -4123,6 +4131,7 @@ export default function setup(context) {
 		senderSide,
 		showSenderSideBadge,
 		isGrouped,
+		groupedHoverTime,
 		groupedMessages,
 		formatMessageTime,
 		onMessagesScroll,
