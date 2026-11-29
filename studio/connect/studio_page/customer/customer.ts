@@ -144,6 +144,15 @@ export default function setup(context) {
 		{ value: "activity", label: "Activity", iconLeft: "lucide-history" },
 		{ value: "notes", label: "Notes", iconLeft: "lucide-notebook-pen" },
 	]
+	// ?tab=messages, from a link to this customer's chat (search, a notification), opens on that tab.
+	// Watched, not read once: Studio runs this before a navigation into the page lands.
+	watch(
+		() => context.router.currentRoute.value.query.tab,
+		(requested) => {
+			if (tabs.some((item) => item.value === requested)) tab.value = requested
+		},
+		{ immediate: true },
+	)
 
 	const isPartnerPays = computed(() => customer.value?.billing === "Partner")
 	const sites = computed(() =>

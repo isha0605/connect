@@ -82,7 +82,8 @@ function sendPartnersToTheirPages(context, myContext) {
 				thread && type !== "dm"
 					? await call("connect.api.leads.partner_page_for_thread", { thread }).catch(() => null)
 					: null
-			context.router.replace(page || data.partner.home_route || "/partner-listing")
+			// The chat is that page's Messages tab, so open on it.
+			context.router.replace(page ? `${page}?tab=messages` : data.partner.home_route || "/partner-listing")
 		},
 		{ immediate: true },
 	)
