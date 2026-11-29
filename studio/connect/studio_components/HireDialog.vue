@@ -20,7 +20,6 @@ const OTHER_REASON = "Other"
 
 const step = ref("terms")
 const agreed = ref(false)
-const needsAgreement = ref(false)
 const hiring = ref(false)
 const project = ref(null)
 const pickedReasons = ref([])
@@ -38,17 +37,17 @@ const timeline = computed(() => {
 const reasons = computed(() => [...(project.value?.hire_reasons || []), OTHER_REASON])
 const noteLimit = computed(() => project.value?.hire_note_limit || 500)
 const hasOtherReason = computed(() => pickedReasons.value.includes(OTHER_REASON))
-// Frappe not being a party comes first: it is the one a customer would otherwise assume the opposite of.
 const terms = computed(() =>
 	[
 		{ icon: "lucide-wallet", text: `Pay ${name.value} directly` },
 		{ icon: "lucide-file-check", text: "Scope, price and timeline are as quoted" },
-		{ icon: "lucide-cloud", text: `Host with ${name.value}, Frappe Cloud or elsewhere` },
-		{ icon: "lucide-lock", text: "Frappe sees this project, not your site" },
+		{ icon: "lucide-cloud", text: `Get help hosting on Frappe Cloud from ${name.value}` },
+		// Hire only sends a request; saying so here keeps the next screen from feeling like a surprise.
+		{ icon: "lucide-handshake", text: "Work starts once they confirm the hire" },
 		// Hire is on every quote, so it can be the first time this partner learns who you are.
 		props.quote?.status !== "Interested" && {
 			icon: "lucide-building-2",
-			text: `${name.value} gets your company name and contact details`,
+			text: "Your company name and contact details are shared with them",
 		},
 	].filter(Boolean),
 )
@@ -59,7 +58,6 @@ watch(
 		if (!open) return
 		step.value = "terms"
 		agreed.value = false
-		needsAgreement.value = false
 		project.value = null
 		pickedReasons.value = []
 		note.value = ""
@@ -69,13 +67,8 @@ watch(
 
 const close = () => emit("update:modelValue", false)
 
-// Hire stays enabled, since a disabled button can't say why; pressing it unticked says so instead.
 async function confirmHire() {
-	if (!agreed.value) {
-		needsAgreement.value = true
-		return
-	}
-	if (hiring.value || !props.quote) return
+	if (!agreed.value || hiring.value || !props.quote) return
 	hiring.value = true
 	try {
 		project.value = await call("connect.api.projects.hire_partner", { quote: props.quote.name })
@@ -147,13 +140,16 @@ async function sendReasons() {
 
 				<ul class="mt-5 flex flex-col gap-3 px-2">
 					<li v-for="term in terms" :key="term.text" class="flex items-start gap-2 text-pretty text-base text-ink-gray-7">
-						<span :class="term.icon" class="mt-0.5 size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
+						<!-- A box one line tall centres the icon on the first line, at any text size or wrap. -->
+						<span class="flex h-[1lh] shrink-0 items-center" aria-hidden="true">
+							<span :class="term.icon" class="size-4 text-ink-gray-6" />
+						</span>
 						<span>{{ term.text }}</span>
 					</li>
 				</ul>
 
 				<div class="mt-8 flex items-center gap-2 px-2">
-					<Checkbox v-model="agreed" size="md" :label="needsAgreement && !agreed ? 'Agree to the terms to hire' : 'I agree to these terms'" />
+					<Checkbox v-model="agreed" size="md" label="I agree to these terms" />
 				</div>
 			</div>
 
@@ -187,7 +183,7 @@ async function sendReasons() {
 		<template #actions>
 			<div class="flex flex-col gap-2">
 				<template v-if="step === 'terms'">
-					<Button class="w-full" variant="solid" label="Hire" :loading="hiring" @click="confirmHire" />
+					<Button class="w-full" variant="solid" label="Hire" :disabled="!agreed" :loading="hiring" @click="confirmHire" />
 					<Button class="w-full" label="Cancel" @click="close" />
 				</template>
 				<Button v-else class="w-full" variant="solid" label="Done" :loading="savingReasons" @click="sendReasons" />

@@ -109,7 +109,8 @@ function send() {
 </script>
 
 <template>
-	<Dialog :open="modelValue" size="md" @update:open="!$event && close()">
+	<!-- Closes only from its close button, like the questions dialog it leads into. -->
+	<Dialog :open="modelValue" size="md" :dismissible="false" @update:open="!$event && close()">
 		<template v-if="partner" #title>
 			<div>
 				<h3 class="text-2xl font-semibold text-ink-gray-9">Contact {{ partnerName }}</h3>
