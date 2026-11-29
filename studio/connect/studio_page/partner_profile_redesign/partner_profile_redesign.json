@@ -583,14 +583,11 @@
              "attributes": {
               "aria-label": "Visit website"
              },
-             "baseStyles": {
-              "display": "{{ (partner.data && partner.data.website) ? 'flex' : 'none' }}"
-             },
              "componentEvents": {
               "click": {
                "action": "Run Script",
                "event": "click",
-               "script": "const url = partner.data && partner.data.website;\nif (url) {\n  window.open(url.startsWith('http') ? url : 'https://' + url, '_blank', 'noopener');\n} else {\n  toast({ title: 'No website on file', text: 'This partner has not added a website yet', icon: 'info' });\n}"
+               "script": "const url = partner.data.website.trim();\nwindow.open(url.startsWith('http') ? url : 'https://' + url, '_blank', 'noopener');"
               }
              },
              "componentId": "website-btn-ppr",
@@ -601,7 +598,8 @@
               "tooltip": "Visit website",
               "variant": "subtle"
              },
-             "componentSlots": {}
+             "componentSlots": {},
+             "visibilityCondition": "partner.data && (partner.data.website || '').trim()"
             },
             {
              "attributes": {
@@ -612,7 +610,7 @@
               "click": {
                "action": "Run Script",
                "event": "click",
-               "script": "if (!myContext.data || !myContext.data.customer) {\n  goToSignIn();\n  return;\n}\nconst partnerName = route.params.partner_id;\nconst previous = myShortlist.data || [];\nconst wasShortlisted = previous.includes(partnerName);\nmyShortlist.data = wasShortlisted ? previous.filter((n) => n !== partnerName) : [...previous, partnerName];\nconst fn = wasShortlisted ? 'connect.api.customer.remove_from_shortlist' : 'connect.api.customer.add_to_shortlist';\ncall(fn, { partner: partnerName }).then(() => { myShortlist.reload(); }).catch((err) => {\n  myShortlist.data = previous;\n  toast({ title: 'Could not update shortlist', text: (err && err.message) || 'Please try again', icon: 'x' });\n});"
+               "script": "toggleSavedPartner();"
               }
              },
              "componentId": "shortlist-btn-ppr",
@@ -1805,7 +1803,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-28 17:34:35.000000",
+ "modified": "2026-11-29 21:00:58.000000",
  "modified_by": "Administrator",
  "name": "partner_profile_redesign",
  "owner": "Administrator",
