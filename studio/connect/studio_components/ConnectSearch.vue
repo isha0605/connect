@@ -2,10 +2,13 @@
 // The sidebar's Search item and the search dialog it opens (also Ctrl/Cmd+K), for an approved partner
 // or a signed-in customer. It searches the lists the person's own pages load, so it never shows more
 // than those pages do, and it matches only text those pages show: an anonymous lead's company is
-// "Anonymous company" here too, so searching a guessed name can't confirm it.
+// "Anonymous company" here too, so searching a guessed name can't confirm it. It also runs
+// actions: Settings for anyone, and New project for a customer, in the same dialog as the
+// Projects page's New project button.
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { Avatar, Dialog, LoadingIndicator, SidebarItem, call } from "frappe-ui"
 import { projectPath } from "@app/utils/projectDialog"
+import ProjectQuestionsDialog from "./ProjectQuestionsDialog.vue"
 
 const props = defineProps({
 	context: { type: Object, default: null },
@@ -27,25 +30,40 @@ const CUSTOMER_PAGES = [
 	{ label: "Partners", icon: "lucide-building-2", route: "/partner-directory" },
 ]
 
+// The Settings dialog's tabs (ConnectSettings), with the same visibility: a customer has Company
+// details, a partner Working hours, and a partner admin CRM. Each opens Settings on its tab.
+const SETTINGS_TABS = [
+	{ tab: "profile", label: "Profile", icon: "lucide-user" },
+	{ tab: "users", label: "Users", icon: "lucide-users" },
+	{ tab: "hours", label: "Working hours", icon: "lucide-clock", isShown: (context) => !!context.partner },
+	{ tab: "company", label: "Company details", icon: "lucide-building-2", isShown: (context) => !context.partner },
+	{ tab: "crm", label: "CRM", icon: "lucide-link", isShown: (context) => !!context.partner?.is_admin },
+]
+
 // What each kind of user searches: the lists to load and the result groups found in them.
 const SEARCHES = {
 	partner: {
-		placeholder: "Search people, leads, customers and pages",
+		placeholder: "Search people, leads, customers, chats and pages",
 		pages: PARTNER_PAGES,
+		actions: () => [],
 		load: loadPartnerLists,
 		results: (lists, matches) => [
 			{ title: "People", rows: lists.team.filter((m) => matches(m.full_name, m.user)).map(personRow) },
 			{ title: "Leads", rows: lists.leads.filter((l) => matches(...leadText(l))).map(leadRow) },
 			{ title: "Customers", rows: lists.customers.filter((c) => matches(c.company)).map(customerRow) },
+			{ title: "Messages", rows: lists.chats.filter((c) => matches(chatName(c))).map(chatRow) },
 		],
 	},
 	customer: {
-		placeholder: "Search projects, partners and pages",
+		placeholder: "Search projects, chats, partners, people and pages",
 		pages: CUSTOMER_PAGES,
+		actions: () => [{ key: "action:new-project", label: "New project", icon: "lucide-plus", run: openNewProject }],
 		load: loadCustomerLists,
 		results: (lists, matches) => [
 			{ title: "Projects", rows: lists.projects.filter((p) => matches(p.project_title, p.company_name)).map(projectRow) },
+			{ title: "Messages", rows: lists.chats.filter((c) => matches(chatName(c))).map(chatRow) },
 			{ title: "Partners", rows: lists.partners.filter((p) => matches(p.company_name)).map(partnerRow) },
+			{ title: "People", rows: lists.team.filter((m) => matches(m.full_name, m.user)).map(personRow) },
 		],
 	},
 }
@@ -57,6 +75,7 @@ const activeIndex = ref(0)
 const loading = ref(false)
 const hasLoadError = ref(false)
 const lists = ref(null)
+const isNewProjectOpen = ref(false)
 const router = getCurrentInstance()?.appContext.config.globalProperties.$router
 
 const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"
@@ -68,15 +87,19 @@ const search = computed(() => {
 	return context?.user && context.user !== "Guest" ? SEARCHES.customer : null
 })
 
-// Nothing typed: only the pages to go to. A query searches the loaded lists and the pages.
+// Nothing typed: the actions and the pages to go to. A query also searches the loaded lists.
 const groups = computed(() => {
 	const text = query.value.trim().toLowerCase()
-	if (!text) return numbered([{ title: "Go to", rows: pageRows() }])
+	const actions = search.value.actions()
+	if (!text) return numbered([{ title: "Actions", rows: actions }, { title: "Go to", rows: pageRows() }].filter((g) => g.rows.length))
 
 	const matches = (...values) => values.some((value) => (value || "").toLowerCase().includes(text))
 	const found = [
+		{ title: "Actions", rows: actions.filter((row) => matches(row.label)) },
 		...(lists.value ? search.value.results(lists.value, matches) : []),
-		{ title: "Pages", rows: pageRows().filter((row) => matches(row.label)) },
+		{ title: "Settings", rows: settingsRows().filter((row) => matches(row.label, "settings")) },
+		// Typed, Settings shows as its own group of tabs, so not again among the pages.
+		{ title: "Pages", rows: pageRows().filter((row) => row.key !== "settings" && matches(row.label)) },
 	]
 	return numbered(
 		found.map((group) => ({ ...group, rows: group.rows.slice(0, ROWS_PER_GROUP) })).filter((group) => group.rows.length),
@@ -126,6 +149,11 @@ function moveActive(step) {
 function select(row) {
 	if (!row) return
 	open.value = false
+	if (row.run) {
+		// After search's own dialog has closed, so focus moves into the next dialog.
+		nextTick(row.run)
+		return
+	}
 	if (row.user) {
 		window.dispatchEvent(new CustomEvent("connect:open-settings", { detail: { tab: "users", user: row.user } }))
 		return
@@ -142,21 +170,29 @@ async function load() {
 
 async function loadPartnerLists() {
 	const partner = props.context.partner
-	const [team, leads, customers] = await Promise.all([
+	const [team, leads, customers, chats] = await Promise.all([
 		fetchList("connect.api.account.get_my_team", (rows) => rows.filter((m) => !m.is_removed)),
 		partner.can_see_leads ? fetchList("connect.api.leads.list_leads", (data) => data.leads) : [],
 		partner.can_see_customers ? fetchList("connect.api.partner_customers.list_customers", (data) => data.customers) : [],
+		fetchList("connect.api.threads.get_my_threads", (rows) => rows),
 	])
-	return { team, leads, customers }
+	return { team, leads, customers, chats }
 }
 
-// The partners are the directory's own list, the one the Partners page shows.
+// The partners are the directory's own list, the one the Partners page shows; the chats are the
+// Messages page's own list; the people are the company's team, as Settings lists them.
 async function loadCustomerLists() {
-	const [projects, partners] = await Promise.all([
+	const [projects, chats, partners, team] = await Promise.all([
 		fetchList("connect.api.projects.list_projects", (rows) => rows),
+		fetchList("connect.api.threads.get_my_threads", (rows) => rows),
 		fetchList("connect.api.partner.search_partners", (rows) => rows),
+		fetchList("connect.api.account.get_my_team", (rows) => rows.filter((m) => !m.is_removed)),
 	])
-	return { projects, partners }
+	return { projects, chats, partners, team }
+}
+
+function openNewProject() {
+	isNewProjectOpen.value = true
 }
 
 // A list that fails to load stays empty rather than failing the whole search.
@@ -169,10 +205,25 @@ async function fetchList(method, pick) {
 	}
 }
 
+// With nothing typed, Settings is one row among the pages; it opens on the first tab.
 function pageRows() {
-	return search.value.pages
+	const pages = search.value.pages
 		.filter((page) => !page.isShown || page.isShown(props.context))
 		.map((page) => ({ key: "page:" + page.route, label: page.label, icon: page.icon, route: page.route }))
+	return [...pages, { key: "settings", label: "Settings", icon: "lucide-settings", run: () => openSettings() }]
+}
+
+function settingsRows() {
+	return SETTINGS_TABS.filter((item) => !item.isShown || item.isShown(props.context)).map((item) => ({
+		key: "settings:" + item.tab,
+		label: item.label,
+		icon: item.icon,
+		run: () => openSettings(item.tab),
+	}))
+}
+
+function openSettings(tab) {
+	window.dispatchEvent(new CustomEvent("connect:open-settings", { detail: tab ? { tab } : undefined }))
 }
 
 function personRow(member) {
@@ -218,6 +269,24 @@ function projectRow(project) {
 		icon: "lucide-briefcase",
 		hint: project.company_name,
 		route: projectPath(project),
+	}
+}
+
+// Named as on the Messages page. A partner sees the customer, or "Anonymous company" for one still
+// hidden (get_my_threads masks it), so a guessed name never finds it. A customer sees the partner,
+// or the consultant for a Starter Pack chat with Frappe.
+function chatName(chat) {
+	if (props.context?.partner) return chat.customer_name || chat.customer
+	return chat.consultant_name || chat.partner
+}
+
+function chatRow(chat) {
+	return {
+		key: "chat:" + chat.name,
+		label: chatName(chat),
+		icon: "lucide-message-square",
+		hint: chat.status === "Closed" ? "Closed" : "",
+		route: "/messaging?thread=" + encodeURIComponent(chat.name),
 	}
 }
 
@@ -314,5 +383,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onShortcut))
 				</p>
 			</div>
 		</Dialog>
+
+		<ProjectQuestionsDialog v-if="search === SEARCHES.customer" v-model="isNewProjectOpen" />
 	</div>
 </template>
