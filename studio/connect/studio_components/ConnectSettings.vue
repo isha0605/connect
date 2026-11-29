@@ -1,5 +1,5 @@
 <script setup>
-// Settings (Profile, Users, Working hours, a customer's Company details and a partner admin's CRM
+// Settings (Profile, Users, a partner's Working hours, a customer's Company details and a partner admin's CRM
 // connection) for every page with the shared sidebar. The
 // sidebar's logo menu opens it with a "connect:open-settings" window event, so pages need no
 // script of their own for it. Same server calls as Messaging's own settings. The event's `user`
@@ -525,7 +525,7 @@ const sections = computed(() =>
 	[
 		{ value: "profile", label: "Profile", icon: "lucide-user" },
 		{ value: "users", label: "Users", icon: "lucide-users" },
-		!isPendingPartner.value && { value: "hours", label: "Working hours", icon: "lucide-clock" },
+		isPartner.value && !isPendingPartner.value && { value: "hours", label: "Working hours", icon: "lucide-clock" },
 		isCustomer.value && { value: "company", label: "Company details", icon: "lucide-building-2" },
 		isPartnerAdmin.value && { value: "crm", label: "CRM", icon: "lucide-link" },
 	].filter(Boolean),
@@ -656,13 +656,19 @@ onBeforeUnmount(() => window.removeEventListener("connect:open-settings", openSe
 								</span>
 							</button>
 						</div>
-						<div class="mb-[14px] flex flex-col gap-3 sm:flex-row">
-							<FormControl v-model="fullName" class="min-w-0 flex-1" label="Full name" placeholder="Your name" size="md" variant="outline" />
-							<FormControl v-model="role" class="min-w-0 flex-1" label="Role" placeholder="e.g. Sales, Support" size="md" variant="outline" />
-						</div>
-						<div class="flex flex-col gap-3 sm:flex-row">
-							<FormControl :model-value="profile?.email || ''" class="min-w-0 flex-1" label="Email" size="md" variant="outline" disabled />
-							<FormControl v-model="phone" class="min-w-0 flex-1" label="Phone number" placeholder="Your phone number" size="md" variant="outline" />
+						<!-- Role and phone are for partners, whom customers contact; a customer sees name and email. -->
+						<div class="grid grid-cols-1 gap-x-3 gap-y-[14px] sm:grid-cols-2">
+							<FormControl v-model="fullName" class="min-w-0" label="Full name" placeholder="Your name" size="md" variant="outline" />
+							<FormControl v-if="!isCustomer" v-model="role" class="min-w-0" label="Role" placeholder="e.g. Sales, Support" size="md" variant="outline" />
+							<FormControl
+								:model-value="profile?.email || ''"
+								class="min-w-0 [&_input]:cursor-not-allowed [&_input]:select-none"
+								label="Email"
+								size="md"
+								variant="outline"
+								disabled
+							/>
+							<FormControl v-if="!isCustomer" v-model="phone" class="min-w-0" label="Phone number" placeholder="Your phone number" size="md" variant="outline" />
 						</div>
 						<div class="mt-5 flex justify-end">
 							<Button
@@ -691,7 +697,8 @@ onBeforeUnmount(() => window.removeEventListener("connect:open-settings", openSe
 												<Avatar :label="memberName(item)" :image="item.user_image" size="xl" class="shrink-0" />
 												<div class="min-w-0">
 													<div class="flex items-center gap-2">
-														<span class="truncate text-p-base text-ink-gray-8">{{ memberName(item) }}</span>
+														<!-- A member without a name shows their email, which stays as typed. -->
+														<span class="truncate text-p-base text-ink-gray-8" :class="{ capitalize: item.full_name }">{{ memberName(item) }}</span>
 														<Badge v-if="item.is_invited" theme="amber" variant="subtle" label="Invited" />
 														<Badge v-if="item.in_crm === false" theme="gray" variant="subtle" label="Not in CRM" />
 													</div>
