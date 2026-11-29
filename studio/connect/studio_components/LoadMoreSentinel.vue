@@ -13,26 +13,29 @@ const props = defineProps({
 const LOAD_AHEAD = "400px"
 
 const marker = ref(null)
-const isNearView = ref(false)
 let observer = null
-
-function loadIfNeeded() {
-	if (isNearView.value && !props.disabled) props.load()
-}
 
 onMounted(() => {
 	observer = new IntersectionObserver(
 		([entry]) => {
-			isNearView.value = entry.isIntersecting
-			loadIfNeeded()
+			if (entry.isIntersecting && !props.disabled) props.load()
 		},
 		{ rootMargin: `0px 0px ${LOAD_AHEAD} 0px` },
 	)
 	observer.observe(marker.value)
 })
 
-// A short page can leave the marker in view after a load: keep loading until it scrolls away.
-watch(() => props.disabled, loadIfNeeded)
+// After a load the new rows push the marker down, so the last reading is stale. Observing again
+// once the rows are drawn reports where the marker is now, and a short page keeps loading.
+watch(
+	() => props.disabled,
+	(disabled) => {
+		if (disabled) return
+		observer.unobserve(marker.value)
+		observer.observe(marker.value)
+	},
+	{ flush: "post" },
+)
 
 onBeforeUnmount(() => observer?.disconnect())
 </script>
