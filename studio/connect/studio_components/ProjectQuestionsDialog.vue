@@ -72,8 +72,8 @@ const usesOtherSystems = computed(() => needsSystems(answers.value.operations))
 const namesOtherSystem = computed(() => usesOtherSystems.value && answers.value.systems.includes(OTHER_SYSTEM))
 const descriptionNote = computed(() =>
 	partnerName.value
-		? `${partnerName.value} quotes from this, and sees your company details.`
-		: "Partners who match quote from this, without seeing your company name.",
+		? `${partnerName.value} will use this to prepare a quote, and will see your company details.`
+		: "Matching partners will use this to prepare a quote.",
 )
 const factsNote = computed(() =>
 	canChangeFacts.value ? "" : "Only your company's Owner or an Admin can change this.",
@@ -206,7 +206,13 @@ function send() {
 			forgetKept()
 			emit("update:modelValue", false)
 			if (props.partner) {
-				router?.push({ path: "/messaging", query: { thread: result.thread } })
+				router?.push({ path: "/custom-implementation", query: { project: result.project.name } })
+				toast.success(`Requirement sent to ${partnerName.value}`, {
+					action: {
+						label: "View",
+						onClick: () => router?.push({ path: "/messaging", query: { thread: result.thread } }),
+					},
+				})
 				return
 			}
 			const count = result.shared_count || 0
@@ -223,7 +229,15 @@ function send() {
 </script>
 
 <template>
-	<Dialog :open="modelValue" size="md" :title="title" @update:open="!$event && emit('update:modelValue', false)">
+	<!-- Not dismissible: a stray click outside would lose answers given over four steps. An outside
+	click still closes an open dropdown, which sits on its own layer above the dialog. -->
+	<Dialog
+		:open="modelValue"
+		size="md"
+		:title="title"
+		:dismissible="false"
+		@update:open="!$event && emit('update:modelValue', false)"
+	>
 		<template #default>
 			<form class="-mt-3 flex w-full flex-col" novalidate @submit.prevent="step < STEPS.length ? next() : send()">
 				<div class="flex w-full gap-1" aria-hidden="true">
@@ -326,7 +340,7 @@ function send() {
 						v-model="answers.description"
 						type="textarea"
 						label="What do you need?"
-						placeholder="What do you make or sell, who are your customers, how does it run today, what keeps going wrong, and what must it connect to or prove?"
+						placeholder="Tell us about your business and what you want to achieve. For example: we make furniture, sell to retailers, track orders in spreadsheets, and want stock and invoicing in one place."
 						:rows="6"
 						required
 						:description="descriptionNote"
