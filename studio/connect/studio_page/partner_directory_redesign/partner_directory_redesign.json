@@ -746,12 +746,13 @@
               {
                "baseStyles": {
                 "alignItems": "center",
-                "display": "{{ directoryPartners.data && !directoryPartners.error ? 'flex' : 'none' }}",
+                "display": "flex",
                 "gap": "4px",
                 "justifyContent": "flex-start",
                 "marginBottom": "4px",
                 "marginTop": "24px",
-                "minHeight": "28px"
+                "minHeight": "28px",
+                "visibility": "{{ directoryPartners.data && !directoryPartners.error ? 'visible' : 'hidden' }}"
                },
                "children": [
                 {
@@ -815,8 +816,7 @@
              "children": [
               {
                "baseStyles": {
-                "display": "{{ !directoryPartners.data && !directoryPartners.error ? 'block' : 'none' }}",
-                "marginTop": "56px"
+                "display": "{{ !directoryPartners.data && !directoryPartners.error ? 'block' : 'none' }}"
                },
                "blockName": "PartnerRowSkeleton",
                "componentId": "partner-row-skeleton",
@@ -911,7 +911,7 @@
               {
                "baseStyles": {
                 "--list-gap": "12px",
-                "display": "{{ directoryPartners.error ? 'none' : 'block' }}",
+                "display": "{{ directoryPartners.data && !directoryPartners.error ? 'block' : 'none' }}",
                 "isolation": "isolate"
                },
                "children": [
@@ -3830,7 +3830,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-29 18:47:24.000000",
+ "modified": "2026-11-29 18:52:10.000000",
  "modified_by": "Administrator",
  "name": "partner_directory_redesign",
  "owner": "Administrator",
