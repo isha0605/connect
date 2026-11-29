@@ -47,7 +47,7 @@ export default function setup(context) {
 			})
 	}
 
-	// ---- Hire a Partner: every quote in one list, narrowed by a filter ----
+	// ---- Find a Partner: every quote in one list, narrowed by a filter ----
 	// Not interested sets a quote aside, with Restore. Partners who got the brief and have not
 	// quoted follow the quotes.
 	const INVITED_STATUS_LABELS = {
@@ -133,8 +133,9 @@ export default function setup(context) {
 	const showQuoteHead = computed(() => visibleQuotes.value.length > 0)
 	const emptyView = computed(() => {
 		if (!quotesLoaded.value || visibleQuotes.value.length) return null
-		const empty = EMPTY_VIEWS[view.value]
-		return view.value === "all" ? { ...empty, text: sentLine.value } : empty
+		// The invited partners listed below already show who is preparing a quote.
+		if (view.value === "all" && invitedPartners.value.length) return null
+		return EMPTY_VIEWS[view.value]
 	})
 
 	function quoteAmount(row) {
@@ -520,10 +521,6 @@ export default function setup(context) {
 	function viewBriefInMessages() {
 		if (briefThread.value) router.push({ path: "/messaging", query: { thread: briefThread.value } })
 	}
-	const sentLine = computed(() => {
-		const n = project.value?.shared_count || 0
-		return `Sent to ${n} partner${n === 1 ? "" : "s"}`
-	})
 	// The hired partner's quoted timeline.
 	const timelineLabel = computed(() => (hired.value?.timeline_weeks ? quoteTimeline(hired.value) : ""))
 	const createdOn = computed(() => {
@@ -628,7 +625,6 @@ export default function setup(context) {
 		hiredCost,
 		messagePartner,
 		viewPartnerProfile,
-		sentLine,
 		briefThread,
 		viewBriefInMessages,
 		timelineLabel,
