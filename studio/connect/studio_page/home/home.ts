@@ -1,6 +1,7 @@
 import { computed, watch } from "vue"
 import { call, toast } from "frappe-ui"
 import { hourlyRate, viewerCurrency } from "@app/utils/money"
+import { removeFromShortlist } from "@app/utils/shortlist"
 import { projectDialog, projectPath } from "@app/utils/projectDialog"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
@@ -175,9 +176,7 @@ export default function setup(context) {
 	}
 
 	function unsavePartner(p) {
-		call("connect.api.customer.remove_from_shortlist", { partner: p.name })
-			.then(() => myShortlist.reload())
-			.catch(() => toast.error("Couldn't remove this partner. Try again."))
+		removeFromShortlist({ call, toast }, p.name).then((isRemoved) => isRemoved && myShortlist.reload())
 	}
 
 	function viewSaved() {

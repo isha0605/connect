@@ -5,6 +5,7 @@
 import { carryGuestShortlist } from "@app/utils/guestShortlist"
 import { hourlyRate, viewerCurrency } from "@app/utils/money"
 import { partnerConnect } from "@app/utils/partnerConnect"
+import { removeFromGuestShortlist, removeFromShortlist } from "@app/utils/shortlist"
 import { useMyContext } from "@app/utils/myContext"
 
 export default function setup(context) {
@@ -18,5 +19,23 @@ export default function setup(context) {
 	})
 	// The cards show each partner's rate in their own currency, with a rough amount in the customer's.
 	const rateFor = (amount, currency) => hourlyRate(amount, currency, viewerCurrency(myContext.data))
-	return { myContext, ...partnerConnect(context), hourlyRate: rateFor }
+	return {
+		myContext,
+		...partnerConnect(context),
+		hourlyRate: rateFor,
+		removeSavedPartner: (partner) => removeSavedPartner(context, partner),
+	}
+}
+
+// A guest's partner is in this browser's list; a customer's is on their account.
+function removeSavedPartner(context, partner) {
+	const { localShortlist, localShortlistDetails, myShortlistFull } = context
+	if ((localShortlist.value || []).includes(partner)) {
+		removeFromGuestShortlist(context, partner)
+		localShortlistDetails.update({ params: { names: JSON.stringify(localShortlist.value) } })
+		localShortlistDetails.reload()
+		return
+	}
+
+	removeFromShortlist(context, partner).then((isRemoved) => isRemoved && myShortlistFull.reload())
 }

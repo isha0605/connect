@@ -7,6 +7,7 @@ import { computed, nextTick, onScopeDispose, ref, watch } from "vue"
 import { partnerConnect } from "@app/utils/partnerConnect"
 import { viewerCurrency } from "@app/utils/money"
 import { useProfileView } from "@app/utils/profileView"
+import { toggleShortlist } from "@app/utils/shortlist"
 import { onPreviewChange, readPreview, withPreview } from "@app/utils/profilePreview"
 import { goToSignIn } from "@app/utils/signIn"
 import { startTracking } from "@app/utils/tracking"
@@ -224,6 +225,9 @@ export default function setup(context) {
 		connect,
 		openReview,
 		goToSignIn,
+		// Saving needs an account here, unlike on the directory.
+		toggleSavedPartner: () =>
+			myContext.data?.customer ? toggleShortlist(context, route.params.partner_id) : goToSignIn(),
 		openMedia: (photo) => openGallery(photo.index),
 		galleryItems,
 		galleryOpen,

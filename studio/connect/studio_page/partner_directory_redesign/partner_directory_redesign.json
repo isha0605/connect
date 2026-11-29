@@ -1163,7 +1163,7 @@
                               "click": {
                                "action": "Run Script",
                                "event": "click",
-                               "script": "if (eventArgs && eventArgs[0]) { eventArgs[0].preventDefault(); eventArgs[0].stopPropagation(); }\nconst partner = item.name;\nif (!(myContext.data && myContext.data.customer)) {\n  const prevLocal = localShortlist.value || [];\n  localShortlist.value = prevLocal.includes(partner) ? prevLocal.filter((n) => n !== partner) : [...prevLocal, partner];\n  try { localStorage.setItem('connect_local_shortlist', JSON.stringify(localShortlist.value)); } catch (e) {}\n  return;\n}\nconst prevReal = myShortlist.data || [];\nconst already = prevReal.includes(partner);\nmyShortlist.data = already ? prevReal.filter((n) => n !== partner) : [...prevReal, partner];\nconst fn = already ? 'connect.api.customer.remove_from_shortlist' : 'connect.api.customer.add_to_shortlist';\ncall(fn, { partner }).then(() => { myShortlist.reload(); }).catch((err) => {\n  myShortlist.data = prevReal;\n  toast({ title: \"Couldn't save partner\", text: (err && err.message) || 'Please try again', icon: 'x' });\n});"
+                               "script": "if (eventArgs && eventArgs[0]) { eventArgs[0].preventDefault(); eventArgs[0].stopPropagation(); }\ntoggleSavedPartner(item.name);"
                               }
                              },
                              "componentId": "Button-shortlist-gold",
@@ -1660,7 +1660,7 @@
                               "click": {
                                "action": "Run Script",
                                "event": "click",
-                               "script": "if (eventArgs && eventArgs[0]) { eventArgs[0].preventDefault(); eventArgs[0].stopPropagation(); }\nconst partner = item.name;\nif (!(myContext.data && myContext.data.customer)) {\n  const prevLocal = localShortlist.value || [];\n  localShortlist.value = prevLocal.includes(partner) ? prevLocal.filter((n) => n !== partner) : [...prevLocal, partner];\n  try { localStorage.setItem('connect_local_shortlist', JSON.stringify(localShortlist.value)); } catch (e) {}\n  return;\n}\nconst prevReal = myShortlist.data || [];\nconst already = prevReal.includes(partner);\nmyShortlist.data = already ? prevReal.filter((n) => n !== partner) : [...prevReal, partner];\nconst fn = already ? 'connect.api.customer.remove_from_shortlist' : 'connect.api.customer.add_to_shortlist';\ncall(fn, { partner }).then(() => { myShortlist.reload(); }).catch((err) => {\n  myShortlist.data = prevReal;\n  toast({ title: \"Couldn't save partner\", text: (err && err.message) || 'Please try again', icon: 'x' });\n});"
+                               "script": "if (eventArgs && eventArgs[0]) { eventArgs[0].preventDefault(); eventArgs[0].stopPropagation(); }\ntoggleSavedPartner(item.name);"
                               }
                              },
                              "componentId": "Button-shortlist-gold-b2",
@@ -2259,7 +2259,7 @@
                                 "click": {
                                  "action": "Run Script",
                                  "event": "click",
-                                 "script": "if (eventArgs && eventArgs[0]) { eventArgs[0].preventDefault(); eventArgs[0].stopPropagation(); }\nconst partner = item.name;\nif (!(myContext.data && myContext.data.customer)) {\n  const prevLocal = localShortlist.value || [];\n  localShortlist.value = prevLocal.includes(partner) ? prevLocal.filter((n) => n !== partner) : [...prevLocal, partner];\n  try { localStorage.setItem('connect_local_shortlist', JSON.stringify(localShortlist.value)); } catch (e) {}\n  return;\n}\nconst prevReal = myShortlist.data || [];\nconst already = prevReal.includes(partner);\nmyShortlist.data = already ? prevReal.filter((n) => n !== partner) : [...prevReal, partner];\nconst fn = already ? 'connect.api.customer.remove_from_shortlist' : 'connect.api.customer.add_to_shortlist';\ncall(fn, { partner }).then(() => { myShortlist.reload(); }).catch((err) => {\n  myShortlist.data = prevReal;\n  toast({ title: \"Couldn't save partner\", text: (err && err.message) || 'Please try again', icon: 'x' });\n});"
+                                 "script": "if (eventArgs && eventArgs[0]) { eventArgs[0].preventDefault(); eventArgs[0].stopPropagation(); }\ntoggleSavedPartner(item.name);"
                                 }
                                },
                                "componentId": "Button-shortlist-gold-ctryfb",
@@ -2837,7 +2837,7 @@
                                 "click": {
                                  "action": "Run Script",
                                  "event": "click",
-                                 "script": "if (eventArgs && eventArgs[0]) { eventArgs[0].preventDefault(); eventArgs[0].stopPropagation(); }\nconst partner = item.name;\nif (!(myContext.data && myContext.data.customer)) {\n  const prevLocal = localShortlist.value || [];\n  localShortlist.value = prevLocal.includes(partner) ? prevLocal.filter((n) => n !== partner) : [...prevLocal, partner];\n  try { localStorage.setItem('connect_local_shortlist', JSON.stringify(localShortlist.value)); } catch (e) {}\n  return;\n}\nconst prevReal = myShortlist.data || [];\nconst already = prevReal.includes(partner);\nmyShortlist.data = already ? prevReal.filter((n) => n !== partner) : [...prevReal, partner];\nconst fn = already ? 'connect.api.customer.remove_from_shortlist' : 'connect.api.customer.add_to_shortlist';\ncall(fn, { partner }).then(() => { myShortlist.reload(); }).catch((err) => {\n  myShortlist.data = prevReal;\n  toast({ title: \"Couldn't save partner\", text: (err && err.message) || 'Please try again', icon: 'x' });\n});"
+                                 "script": "if (eventArgs && eventArgs[0]) { eventArgs[0].preventDefault(); eventArgs[0].stopPropagation(); }\ntoggleSavedPartner(item.name);"
                                 }
                                },
                                "componentId": "Button-shortlist-gold-fb",
@@ -3415,7 +3415,7 @@
                                 "click": {
                                  "action": "Run Script",
                                  "event": "click",
-                                 "script": "if (eventArgs && eventArgs[0]) { eventArgs[0].preventDefault(); eventArgs[0].stopPropagation(); }\nconst partner = item.name;\nif (!(myContext.data && myContext.data.customer)) {\n  const prevLocal = localShortlist.value || [];\n  localShortlist.value = prevLocal.includes(partner) ? prevLocal.filter((n) => n !== partner) : [...prevLocal, partner];\n  try { localStorage.setItem('connect_local_shortlist', JSON.stringify(localShortlist.value)); } catch (e) {}\n  return;\n}\nconst prevReal = myShortlist.data || [];\nconst already = prevReal.includes(partner);\nmyShortlist.data = already ? prevReal.filter((n) => n !== partner) : [...prevReal, partner];\nconst fn = already ? 'connect.api.customer.remove_from_shortlist' : 'connect.api.customer.add_to_shortlist';\ncall(fn, { partner }).then(() => { myShortlist.reload(); }).catch((err) => {\n  myShortlist.data = prevReal;\n  toast({ title: \"Couldn't save partner\", text: (err && err.message) || 'Please try again', icon: 'x' });\n});"
+                                 "script": "if (eventArgs && eventArgs[0]) { eventArgs[0].preventDefault(); eventArgs[0].stopPropagation(); }\ntoggleSavedPartner(item.name);"
                                 }
                                },
                                "componentId": "Button-shortlist-gold-appfb",
@@ -3830,7 +3830,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-29 20:58:02.000000",
+ "modified": "2026-11-29 20:59:22.000000",
  "modified_by": "Administrator",
  "name": "partner_directory_redesign",
  "owner": "Administrator",
