@@ -583,14 +583,11 @@
              "attributes": {
               "aria-label": "Visit website"
              },
-             "baseStyles": {
-              "display": "{{ (partner.data && partner.data.website) ? 'flex' : 'none' }}"
-             },
              "componentEvents": {
               "click": {
                "action": "Run Script",
                "event": "click",
-               "script": "const url = partner.data && partner.data.website;\nif (url) {\n  window.open(url.startsWith('http') ? url : 'https://' + url, '_blank', 'noopener');\n} else {\n  toast({ title: 'No website on file', text: 'This partner has not added a website yet', icon: 'info' });\n}"
+               "script": "const url = partner.data.website.trim();\nwindow.open(url.startsWith('http') ? url : 'https://' + url, '_blank', 'noopener');"
               }
              },
              "componentId": "website-btn-ppr",
@@ -601,7 +598,8 @@
               "tooltip": "Visit website",
               "variant": "subtle"
              },
-             "componentSlots": {}
+             "componentSlots": {},
+             "visibilityCondition": "partner.data && (partner.data.website || '').trim()"
             },
             {
              "attributes": {
@@ -1805,7 +1803,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-29 20:59:22.000000",
+ "modified": "2026-11-29 21:00:58.000000",
  "modified_by": "Administrator",
  "name": "partner_profile_redesign",
  "owner": "Administrator",
