@@ -25,6 +25,8 @@ class IntegrationTestPartnerNonConformance(IntegrationTestCase):
 	"""What an audit raises: on which audits, what it takes from the audit, and how it closes."""
 
 	def setUp(self):
+		# Each test makes its own audit, and a partner has only one still to come at a time.
+		self.addCleanup(frappe.db.rollback)
 		make_partner(PARTNER)
 		make_auditor()
 		self.audit = make_audit()

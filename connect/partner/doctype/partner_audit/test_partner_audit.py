@@ -28,6 +28,8 @@ class IntegrationTestPartnerAudit(IntegrationTestCase):
 	"""Audits Frappe runs on a partner: what a request needs, and what each status needs."""
 
 	def setUp(self):
+		# Each test makes its own audit, and a partner has only one still to come at a time.
+		self.addCleanup(frappe.db.rollback)
 		make_partner(PARTNER)
 		make_partner_admin(PARTNER, ADMIN)
 		make_auditor()

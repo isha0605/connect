@@ -97,6 +97,25 @@ def answer_non_conformance(non_conformance: str, note: str, evidence: str | None
 	_email_answer(doc)
 
 
+def request_audit(proposed_audit_date: str, mode_of_audit: str) -> str:
+	"""Asks Frappe to audit the caller's partner on a date they pick. Partner Audit checks the date
+	and that no other audit is still to come."""
+	partner = _my_partner_with_access(frappe.session.user, FULL_ACCESS)
+
+	# Partners have no Desk access to audits. This system path creates one for the caller's own partner.
+	audit = frappe.get_doc(
+		{
+			"doctype": "Partner Audit",
+			"partner": partner,
+			"status": "Requested",
+			"proposed_audit_date": proposed_audit_date,
+			"mode_of_audit": mode_of_audit,
+		}
+	)
+	audit.insert(ignore_permissions=True)
+	return audit.name
+
+
 def get_my_audit_report(audit: str) -> None:
 	"""Sends the report file of one of the caller's partner's audits as a download."""
 	partner = _my_partner_with_access(frappe.session.user, FULL_ACCESS)

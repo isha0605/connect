@@ -24,6 +24,13 @@ def answer_non_conformance(non_conformance, note, evidence=None):
 	return answer_non_conformance(non_conformance, note, evidence)
 
 
+@frappe.whitelist(methods=["POST"])
+def request_audit(proposed_audit_date, mode_of_audit):
+	from connect.partner.doctype.partner_audit.audits import request_audit
+
+	return request_audit(proposed_audit_date, mode_of_audit)
+
+
 @frappe.whitelist(methods=["GET"])
 def download_answer_evidence(answer):
 	from connect.partner.doctype.partner_audit.audits import get_my_answer_evidence

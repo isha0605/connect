@@ -4,13 +4,15 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import getdate, today
+from frappe.utils import get_url_to_form, getdate, today
 from frappe.utils.user import get_users_with_role
 
 from connect.roles import PARTNER_MANAGER_ROLE
 
 # An audit in these states has a date fixed for it.
 DATED_STATUSES = ("Scheduled", "In Progress", "Completed")
+# A partner can't ask for another audit while one of these is still to come.
+OPEN_STATUSES = ("Requested", "Scheduled", "In Progress")
 
 
 class PartnerAudit(Document):
@@ -27,10 +29,15 @@ class PartnerAudit(Document):
 			return
 		if self.is_new() and self.status == "Requested" and not self.press_name:
 			self._check_proposed_date()
+			self._check_no_open_audit()
 		if self.status in DATED_STATUSES and not self.audit_date:
 			frappe.throw(_("Set the audit date before marking the audit {0}.").format(_(self.status)))
 		if self.status == "Completed" and not self.conducted_by:
 			frappe.throw(_("Set who conducted the audit before marking it Completed."))
+
+	def after_insert(self):
+		if self.status == "Requested" and not self.press_name and not frappe.flags.in_data_migration:
+			self._email_request()
 
 	def on_update(self):
 		if self.has_value_changed("conducted_by") or self.has_value_changed("audit_date"):
@@ -39,6 +46,24 @@ class PartnerAudit(Document):
 	def _check_proposed_date(self):
 		if not self.proposed_audit_date or getdate(self.proposed_audit_date) <= getdate(today()):
 			frappe.throw(_("Pick a proposed audit date after today."))
+
+	def _check_no_open_audit(self):
+		if frappe.db.exists("Partner Audit", {"partner": self.partner, "status": ["in", OPEN_STATUSES]}):
+			frappe.throw(_("An audit for this partner is already requested or scheduled."))
+
+	def _email_request(self):
+		frappe.sendmail(
+			recipients=get_audit_staff(self.partner),
+			subject=_("{0} asked for an audit").format(self.partner_name or self.partner),
+			message=_("{0} asked for an {1} audit on {2}.").format(
+				self.partner_name or self.partner,
+				_(self.mode_of_audit or "Online"),
+				frappe.format(self.proposed_audit_date, "Date"),
+			)
+			+ f' <a href="{get_url_to_form(self.doctype, self.name)}">{_("Schedule it")}</a>',
+			reference_doctype=self.doctype,
+			reference_name=self.name,
+		)
 
 	def _update_non_conformances(self):
 		"""Its non-conformances show the auditor and date fetched from the audit; keep them in step."""

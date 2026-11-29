@@ -14,6 +14,7 @@ from connect.partner.doctype.partner_audit.audits import (
 	get_my_answer_evidence,
 	get_my_audit_report,
 	my_audits,
+	request_audit,
 )
 from connect.partner.doctype.partner_audit.test_partner_audit import ADMIN, AUDITOR, PARTNER, make_audit, make_auditor
 from connect.partner.doctype.partner_non_conformance.test_partner_non_conformance import raise_on
@@ -90,7 +91,7 @@ class IntegrationTestMyAudits(IntegrationTestCase):
 
 
 class IntegrationTestAnswersAndRequests(IntegrationTestCase):
-	"""What a partner's Owners and Admins send back: answers to findings."""
+	"""What a partner's Owners and Admins send back: answers to findings, and requests for audits."""
 
 	def setUp(self):
 		frappe.set_user("Administrator")
@@ -103,6 +104,7 @@ class IntegrationTestAnswersAndRequests(IntegrationTestCase):
 			make_partner_admin(partner, owner)
 		make_member(PARTNER, SALES)
 		make_auditor()
+		frappe.db.delete("Partner Audit", {"partner": ["in", [PARTNER, OTHER_PARTNER]]})
 		self.finding = raise_on(completed_audit().name)
 
 	def test_an_answer_is_saved_with_its_evidence_and_the_auditor_is_emailed(self):
@@ -149,4 +151,15 @@ class IntegrationTestAnswersAndRequests(IntegrationTestCase):
 
 		frappe.set_user(SALES)
 		self.assertRaises(frappe.PermissionError, answer_non_conformance, self.finding.name, "Done")
+		self.assertRaises(frappe.PermissionError, request_audit, add_days(today(), 30), "Online")
 
+	def test_a_request_creates_a_requested_audit_one_at_a_time_and_emails_staff(self):
+		frappe.set_user(ADMIN)
+		self.assertRaises(frappe.ValidationError, request_audit, today(), "Online")
+
+		name = request_audit(add_days(today(), 30), "Hybrid")
+		audit = frappe.db.get_value("Partner Audit", name, ["partner", "status", "mode_of_audit"], as_dict=True)
+		self.assertEqual((audit.partner, audit.status, audit.mode_of_audit), (PARTNER, "Requested", "Hybrid"))
+		self.assertTrue(self.sendmail.called)
+
+		self.assertRaises(frappe.ValidationError, request_audit, add_days(today(), 60), "Online")
