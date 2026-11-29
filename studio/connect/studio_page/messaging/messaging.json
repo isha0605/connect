@@ -268,6 +268,9 @@
                          },
                          "children": [
                           {
+                           "classes": [
+                            "[&_img]:object-contain"
+                           ],
                            "componentId": "thread-item-avatar",
                            "componentName": "Avatar",
                            "componentProps": {
@@ -444,11 +447,14 @@
                "slotName": "default"
               }
              },
-             "isCustomVueComponent": true
+             "isCustomVueComponent": true,
+             "visibilityCondition": "filteredThreadList().length > 0"
             },
             {
              "baseStyles": {
-              "display": "{{ filteredThreadList().length ? 'none' : 'flex' }}"
+              "display": "{{ filteredThreadList().length ? 'none' : 'flex' }}",
+              "flex": "1",
+              "minHeight": "0px"
              },
              "classes": [
               "pointer-events-none",
@@ -463,7 +469,7 @@
              "componentName": "TextBlock",
              "componentProps": {
               "tag": "div",
-              "text": "No conversations yet"
+              "text": "{{ activeInboxTab === 'active' ? 'No active conversations' : 'No inactive conversations' }}"
              }
             }
            ],
@@ -621,6 +627,9 @@
                     "marginRight": "0px",
                     "width": "24px"
                    },
+                   "classes": [
+                    "[&_img]:object-contain"
+                   ],
                    "componentId": "chat-header-avatar",
                    "componentName": "Avatar",
                    "componentProps": {
@@ -3615,7 +3624,7 @@
                      "componentName": "container",
                      "componentProps": {
                       "data-message-id": "{{ dataItem.name }}",
-                      "title": "{{ isGrouped(dataItem, dataIndex) ? formatMessageTime(dataItem) : '' }}"
+                      "title": "{{ groupedHoverTime(dataItem) }}"
                      },
                      "componentSlots": {},
                      "originalElement": "div"
@@ -5826,7 +5835,7 @@
                 "display": "flex",
                 "flexDirection": "row",
                 "justifyContent": "space-between",
-                "padding": "4px 6px 6px 10px"
+                "padding": "4px 6px 6px 14px"
                },
                "children": [
                 {
@@ -14661,16 +14670,6 @@
                   "gridTemplateColumns": "repeat(2, minmax(0, 1fr))"
                  },
                  "visibilityCondition": "(filteredMessageTemplates() || []).length > 0"
-                },
-                {
-                 "componentId": "templates-grid-empty",
-                 "componentName": "emptystate",
-                 "componentProps": {
-                  "message": "{{ templatesEmptyMessage() }}"
-                 },
-                 "componentSlots": {},
-                 "isStudioComponent": true,
-                 "visibilityCondition": "(filteredMessageTemplates() || []).length === 0"
                 }
                ],
                "componentId": "templates-grid-scroll",
@@ -14684,7 +14683,22 @@
              "slotName": "default"
             }
            },
-           "isCustomVueComponent": true
+           "isCustomVueComponent": true,
+           "visibilityCondition": "(filteredMessageTemplates() || []).length > 0"
+          },
+          {
+           "componentId": "templates-grid-empty",
+           "componentName": "emptystate",
+           "componentProps": {
+            "message": "{{ templatesEmptyMessage() }}"
+           },
+           "componentSlots": {},
+           "isStudioComponent": true,
+           "visibilityCondition": "(filteredMessageTemplates() || []).length === 0",
+           "baseStyles": {
+            "flex": "1",
+            "minHeight": "0px"
+           }
           }
          ],
          "componentId": "templates-list-view",

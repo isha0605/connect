@@ -5337,16 +5337,6 @@
                   "gridTemplateColumns": "repeat(2, minmax(0, 1fr))"
                  },
                  "visibilityCondition": "(filteredMessageTemplates() || []).length > 0"
-                },
-                {
-                 "componentId": "templates-grid-empty",
-                 "componentName": "emptystate",
-                 "componentProps": {
-                  "message": "{{ templatesEmptyMessage() }}"
-                 },
-                 "componentSlots": {},
-                 "isStudioComponent": true,
-                 "visibilityCondition": "(filteredMessageTemplates() || []).length === 0"
                 }
                ],
                "componentId": "templates-grid-scroll",
@@ -5360,7 +5350,22 @@
              "slotName": "default"
             }
            },
-           "isCustomVueComponent": true
+           "isCustomVueComponent": true,
+           "visibilityCondition": "(filteredMessageTemplates() || []).length > 0"
+          },
+          {
+           "componentId": "templates-grid-empty",
+           "componentName": "emptystate",
+           "componentProps": {
+            "message": "{{ templatesEmptyMessage() }}"
+           },
+           "componentSlots": {},
+           "isStudioComponent": true,
+           "visibilityCondition": "(filteredMessageTemplates() || []).length === 0",
+           "baseStyles": {
+            "flex": "1",
+            "minHeight": "0px"
+           }
           }
          ],
          "componentId": "templates-list-view",
