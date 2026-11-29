@@ -40,8 +40,7 @@ export default function setup(context) {
 	const { route, partner, showHeaderConnect, selectedStoryIndustry, toast } = context
 	const myContext = useMyContext()
 
-	// Reviews: only the partner's real customers write one (hired on Connect, or asked by the
-	// partner). ?review=1, from a review request the customer just confirmed, opens the form until
+	// Reviews: any signed-in user writes as many as they like, except about a partner they work for. ?review=1, from a review request the customer just confirmed, opens the form until
 	// they have reviewed, so going Back to it or reloading doesn't open it again.
 	const { call, reviewDialogOpen, reviewRating, reviewHeadline, reviewQuote } = context
 	async function openReview({ fromLink = false } = {}) {
@@ -50,21 +49,17 @@ export default function setup(context) {
 			return
 		}
 		try {
-			const { review, can_review, reviewed_by_teammate } = await call("connect.api.partner.get_my_review_for_partner", {
+			const { has_reviewed, is_own_partner } = await call("connect.api.partner.get_my_review_for_partner", {
 				partner: route.params.partner_id,
 			})
-			if (fromLink && review) return
-			if (!can_review) {
-				toast.info(
-					reviewed_by_teammate
-						? "Someone at your company has already reviewed this partner."
-						: "Only customers who completed a project with this partner on Connect, or whom they asked for feedback, can review them.",
-				)
+			if (is_own_partner) {
+				if (!fromLink) toast.info("You can't review a partner you work for.")
 				return
 			}
-			reviewRating.value = review ? review.rating : 0
-			reviewHeadline.value = review ? review.headline || "" : ""
-			reviewQuote.value = review ? review.quote || "" : ""
+			if (fromLink && has_reviewed) return
+			reviewRating.value = 0
+			reviewHeadline.value = ""
+			reviewQuote.value = ""
 			reviewDialogOpen.value = true
 		} catch {
 			toast.error("Couldn't open the review form. Try again.")
