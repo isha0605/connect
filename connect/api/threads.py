@@ -10,11 +10,10 @@ from connect.messaging.customer_identity import (
 	hides_customer,
 	mask_message,
 )
+from connect.membership import FULL_ACCESS, OWNER
 from connect.messaging.doctype.connect_thread_member.connect_thread_member import get_unread_counts, mark_read
 from connect.permissions import (
 	_check_can_read,
-	_get_customer_owner,
-	_get_partner_admins,
 	_visible_message_filters,
 )
 
@@ -68,7 +67,8 @@ def make_thread_admin(thread, member):
 
 @frappe.whitelist()
 def get_thread_admins(thread):
-	"""Returns the partner's owners and the customer's admin, to show an Admin badge and gate per-member actions."""
+	"""Returns each Owner and Admin of the thread's partner and customer as {side: {user: access}},
+	for the member list's role badge."""
 	user = frappe.session.user
 	_check_can_read(thread, user)
 
@@ -76,10 +76,21 @@ def get_thread_admins(thread):
 	if not thread_doc:
 		frappe.throw(_("Thread not found"))
 
-	customer_admin = _get_customer_owner(thread_doc.customer)
+	customer_roles = _get_company_roles("Customer Team Member", "customer", thread_doc.customer)
 	if hides_customer(thread, user):
-		customer_admin = ANONYMOUS_USER
-	return {"partner_admins": _get_partner_admins(thread_doc.partner), "customer_admin": customer_admin}
+		customer_roles = {ANONYMOUS_USER: OWNER}
+	partner_roles = _get_company_roles("Connect Partner Member", "partner", thread_doc.partner)
+	return {"Partner": partner_roles, "Customer": customer_roles}
+
+
+def _get_company_roles(doctype: str, company_field: str, company: str) -> dict[str, str]:
+	# Read without permission checks: the caller passed _check_can_read for a thread of this company.
+	rows = frappe.get_all(
+		doctype,
+		filters={company_field: company, "access": ["in", FULL_ACCESS], "is_removed": 0},
+		fields=["user", "access"],
+	)
+	return {row.user: row.access for row in rows}
 
 
 @frappe.whitelist()
@@ -252,3 +263,11 @@ def _hidden_customer_senders(threads: set[str]) -> dict[str, set[str]]:
 def mark_thread_read(thread):
 	"""Thin API entry; the read-state rules live on Connect Thread Member."""
 	mark_read(thread, frappe.session.user)
+
+
+@frappe.whitelist()
+def restore_thread_member(thread, member):
+	"""Thin API entry for undoing a removal; the same-side admin rule lives on Connect Thread."""
+	thread_doc = frappe.get_doc("Connect Thread", thread)
+	member_doc = thread_doc.restore_member(member, frappe.session.user)
+	return {"restored": member_doc.user}
