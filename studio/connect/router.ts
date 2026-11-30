@@ -1,11 +1,11 @@
 // Connect's additions to Studio's router. A signed-out person who opens a page that needs signing
-// in goes to Connect's landing page, or, for a link to one thing (a thread, a project, a lead), to
+// in goes to the partner directory, or, for a link to one thing (a thread, a project, a lead), to
 // Connect's sign-in page, which brings them back to it. Never to Frappe's /login, which is Desk's.
 // Studio adds its own guest guard after `setup`, so this one runs first.
 
 import { signInUrl } from "@app/utils/signIn"
 
-const LANDING_PAGE = "/"
+const LANDING_PAGE = "/partner-directory"
 
 // A link to one record: it carries a query (?thread=…) or names the record in its path (/lead/…).
 function isDeepLink(to) {

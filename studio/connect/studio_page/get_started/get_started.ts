@@ -2,8 +2,8 @@ import { watch } from "vue"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
 
-// "Get started" is the app's front door for people who aren't signed in. Anyone signed in
-// belongs on Home instead — except inside the Studio editor, which has to show this page.
+// The app's root opens the partner directory for guests and Home for anyone signed in. Only the
+// Studio editor shows this page, so it can still be edited.
 
 export default function setup(context) {
 	startTracking(context)
@@ -14,8 +14,9 @@ export default function setup(context) {
 	watch(
 		() => myContext.data,
 		(data) => {
-			if (inEditor || !data || !data.user || data.user === "Guest") return
-			router.replace("/home")
+			if (inEditor || !data) return
+			const isGuest = !data.user || data.user === "Guest"
+			router.replace(isGuest ? "/partner-directory" : "/home")
 		},
 		{ immediate: true },
 	)
