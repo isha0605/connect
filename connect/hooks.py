@@ -211,6 +211,26 @@ fixtures = [
 		"doctype": "Custom DocPerm",
 		"filters": [["parent", "in", ["Studio Page", "Studio Component"]]],
 	},
+	# A fresh install skips patches, and Frappe makes any role a DocType names with Desk access,
+	# which would turn every customer and partner into a System User. Shipping the roles keeps
+	# Desk access to staff, and on migrate re-checks the user type of everyone holding them.
+	{
+		"doctype": "Role",
+		"filters": [
+			[
+				"name",
+				"in",
+				[
+					"Connect Customer",
+					"Connect Customer Guest",
+					"Connect Partner",
+					"Connect Partner Guest",
+					"Partner Manager",
+					"Staff",
+				],
+			]
+		],
+	},
 	# One profile per Frappe staff role, so an admin sets a new hire's access in one field.
 	{"doctype": "Role Profile", "filters": [["name", "in", ["Partner Manager", "Staff"]]]},
 ]
