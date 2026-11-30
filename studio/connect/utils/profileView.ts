@@ -85,14 +85,14 @@ export function useProfileView({ profile, stories, isEditing, selectedStoryIndus
 		}
 	})
 
-	// A written answer, or Frappe's default text where there is one; a question with neither is left out.
+	// A written answer, or Frappe's default text where there is one, or a line saying it isn't written yet.
+	const unanswered = forCustomers ? "They haven't shared this yet." : "You haven't answered this yet."
 	const answers = computed(() => {
 		const p = profile.value || {}
-		const shown = ANSWERS.filter((row) => p[row.key] || DEFAULT_ANSWERS[row.key])
-		return shown.map((row, index) => ({
+		return ANSWERS.map((row, index) => ({
 			...row,
-			text: p[row.key] || DEFAULT_ANSWERS[row.key],
-			last: index === shown.length - 1,
+			text: p[row.key] || DEFAULT_ANSWERS[row.key] || unanswered,
+			last: index === ANSWERS.length - 1,
 		}))
 	})
 
