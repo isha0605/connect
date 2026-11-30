@@ -1,0 +1,672 @@
+{
+ "allow_guest": 0,
+ "blocks": [
+  {
+   "baseStyles": {
+    "backgroundColor": "var(--surface-base)",
+    "display": "flex",
+    "flexDirection": "row",
+    "height": "100vh",
+    "overflow": "hidden",
+    "width": "100%"
+   },
+   "children": [
+    {
+     "baseStyles": {
+      "display": "flex"
+     },
+     "blockName": "AppSidebar",
+     "componentId": "appsidebar-pr",
+     "componentName": "appsidebar",
+     "isStudioComponent": true
+    },
+    {
+     "baseStyles": {
+      "backgroundColor": "var(--surface-base)",
+      "display": "flex",
+      "flex": "1",
+      "flexDirection": "column",
+      "height": "100%",
+      "minWidth": "0px"
+     },
+     "children": [
+      {
+       "baseStyles": {
+        "alignItems": "center",
+        "borderBottom": "1px solid var(--outline-gray-1)",
+        "display": "flex",
+        "flexShrink": "0",
+        "height": "48px",
+        "padding": "0 20px"
+       },
+       "children": [
+        {
+         "componentId": "header-breadcrumbs",
+         "componentName": "Breadcrumbs",
+         "componentProps": {
+          "items": "{{ breadcrumbItems }}"
+         }
+        }
+       ],
+       "componentId": "header",
+       "componentName": "container",
+       "originalElement": "div"
+      },
+      {
+       "baseStyles": {
+        "flex": "1",
+        "minHeight": "0px",
+        "minWidth": "0px"
+       },
+       "blockName": "ConnectScrollArea",
+       "componentId": "pr-body-scroll",
+       "componentName": "ConnectScrollArea",
+       "componentProps": {},
+       "componentSlots": {
+        "default": {
+         "parentBlockId": "pr-body-scroll",
+         "slotContent": [
+          {
+           "baseStyles": {
+            "padding": "32px 20px 64px"
+           },
+           "children": [
+            {
+             "baseStyles": {
+              "margin": "0 auto",
+              "maxWidth": "800px",
+              "width": "100%"
+             },
+             "children": [
+              {
+               "baseStyles": {
+                "display": "flex",
+                "flexDirection": "column",
+                "gap": "48px"
+               },
+               "children": [
+                {
+                 "baseStyles": {
+                  "display": "flex",
+                  "flexDirection": "column",
+                  "gap": "12px"
+                 },
+                 "children": [
+                  {
+                   "baseStyles": {
+                    "color": "var(--ink-gray-9)",
+                    "fontSize": "16px",
+                    "fontWeight": "600",
+                    "letterSpacing": "0.02em",
+                    "lineHeight": "24px"
+                   },
+                   "componentId": "pr-collateral-title",
+                   "componentName": "TextBlock",
+                   "componentProps": {
+                    "tag": "h2",
+                    "text": "Collateral"
+                   }
+                  },
+                  {
+                   "baseStyles": {
+                    "color": "var(--ink-gray-5)",
+                    "fontSize": "14px",
+                    "fontWeight": "420",
+                    "letterSpacing": "0.02em",
+                    "lineHeight": "22px",
+                    "padding": "16px 0"
+                   },
+                   "componentId": "pr-folders-message",
+                   "componentName": "TextBlock",
+                   "componentProps": {
+                    "tag": "p",
+                    "text": "{{ folderMessage }}"
+                   },
+                   "visibilityCondition": "folderMessage"
+                  },
+                  {
+                   "baseStyles": {
+                    "display": "grid",
+                    "gap": "12px",
+                    "gridTemplateColumns": "repeat(3, minmax(0, 1fr))"
+                   },
+                   "componentId": "pr-folders",
+                   "componentName": "Repeater",
+                   "componentProps": {
+                    "data": "{{ folderCards }}",
+                    "dataKey": "name",
+                    "emptyStateMessage": ""
+                   },
+                   "componentSlots": {
+                    "default": {
+                     "parentBlockId": "pr-folders",
+                     "slotContent": [
+                      {
+                       "baseStyles": {
+                        "backgroundColor": "transparent",
+                        "border": "1px solid var(--outline-gray-2)",
+                        "borderRadius": "10px",
+                        "color": "inherit",
+                        "cursor": "pointer",
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "gap": "24px",
+                        "minWidth": "0px",
+                        "padding": "16px",
+                        "textDecoration": "none",
+                        "width": "100%"
+                       },
+                       "blockName": "ConnectLink",
+                       "classes": [
+                        "hover:bg-surface-gray-1"
+                       ],
+                       "componentId": "pr-folder",
+                       "componentName": "ConnectLink",
+                       "componentProps": {
+                        "to": "{{ dataItem.to }}"
+                       },
+                       "componentSlots": {
+                        "default": {
+                         "parentBlockId": "pr-folder",
+                         "slotContent": [
+                          {
+                           "baseStyles": {
+                            "color": "var(--ink-gray-6)",
+                            "height": "16px",
+                            "width": "16px"
+                           },
+                           "componentId": "pr-folder-icon",
+                           "componentName": "Icon",
+                           "componentProps": {
+                            "icon": "lucide-folder"
+                           }
+                          },
+                          {
+                           "baseStyles": {
+                            "display": "flex",
+                            "flexDirection": "column",
+                            "gap": "2px",
+                            "minWidth": "0px"
+                           },
+                           "children": [
+                            {
+                             "baseStyles": {
+                              "color": "var(--ink-gray-8)",
+                              "fontSize": "14px",
+                              "fontWeight": "500",
+                              "letterSpacing": "0.02em",
+                              "lineHeight": "22px"
+                             },
+                             "componentId": "pr-folder-name",
+                             "componentName": "TextBlock",
+                             "componentProps": {
+                              "tag": "p",
+                              "text": "{{ dataItem.name }}"
+                             }
+                            },
+                            {
+                             "baseStyles": {
+                              "color": "var(--ink-gray-6)",
+                              "fontSize": "13px",
+                              "fontWeight": "420",
+                              "letterSpacing": "0.02em",
+                              "lineHeight": "20px"
+                             },
+                             "componentId": "pr-folder-description",
+                             "componentName": "TextBlock",
+                             "componentProps": {
+                              "tag": "p",
+                              "text": "{{ dataItem.description }}"
+                             },
+                             "visibilityCondition": "dataItem.description"
+                            },
+                            {
+                             "baseStyles": {
+                              "color": "var(--ink-gray-6)",
+                              "fontSize": "13px",
+                              "fontWeight": "420",
+                              "letterSpacing": "0.02em",
+                              "lineHeight": "20px"
+                             },
+                             "componentId": "pr-folder-count",
+                             "componentName": "TextBlock",
+                             "componentProps": {
+                              "tag": "p",
+                              "text": "{{ dataItem.count }}"
+                             }
+                            }
+                           ],
+                           "componentId": "pr-folder-text",
+                           "componentName": "container",
+                           "originalElement": "div"
+                          }
+                         ],
+                         "slotId": "pr-folder:default",
+                         "slotName": "default"
+                        }
+                       },
+                       "isCustomVueComponent": true
+                      }
+                     ]
+                    }
+                   },
+                   "mobileStyles": {
+                    "gridTemplateColumns": "repeat(2, minmax(0, 1fr))"
+                   },
+                   "visibilityCondition": "folderCards.length"
+                  }
+                 ],
+                 "componentId": "pr-collateral",
+                 "componentName": "container",
+                 "originalElement": "div"
+                },
+                {
+                 "baseStyles": {
+                  "display": "flex",
+                  "flexDirection": "column",
+                  "gap": "4px"
+                 },
+                 "children": [
+                  {
+                   "baseStyles": {
+                    "color": "var(--ink-gray-9)",
+                    "fontSize": "16px",
+                    "fontWeight": "600",
+                    "letterSpacing": "0.02em",
+                    "lineHeight": "24px"
+                   },
+                   "componentId": "pr-help-title",
+                   "componentName": "TextBlock",
+                   "componentProps": {
+                    "tag": "h2",
+                    "text": "Help and learning"
+                   }
+                  },
+                  {
+                   "baseStyles": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "0px"
+                   },
+                   "componentId": "pr-help-links",
+                   "componentName": "Repeater",
+                   "componentProps": {
+                    "data": "{{ helpLinks }}",
+                    "dataKey": "href",
+                    "emptyStateMessage": ""
+                   },
+                   "componentSlots": {
+                    "default": {
+                     "parentBlockId": "pr-help-links",
+                     "slotContent": [
+                      {
+                       "baseStyles": {
+                        "alignItems": "center",
+                        "backgroundImage": "linear-gradient(var(--outline-gray-1), var(--outline-gray-1))",
+                        "backgroundPosition": "center bottom",
+                        "backgroundRepeat": "no-repeat",
+                        "backgroundSize": "calc(100% - 16px) 1px",
+                        "borderRadius": "10px",
+                        "color": "inherit",
+                        "display": "flex",
+                        "gap": "12px",
+                        "margin": "0 -8px",
+                        "padding": "14px 8px",
+                        "textDecoration": "none"
+                       },
+                       "blockName": "ConnectLink",
+                       "classes": [
+                        "hover:bg-surface-gray-1"
+                       ],
+                       "componentId": "pr-help-link",
+                       "componentName": "ConnectLink",
+                       "componentProps": {
+                        "href": "{{ dataItem.href }}"
+                       },
+                       "componentSlots": {
+                        "default": {
+                         "parentBlockId": "pr-help-link",
+                         "slotContent": [
+                          {
+                           "baseStyles": {
+                            "alignItems": "center",
+                            "backgroundColor": "var(--surface-gray-2)",
+                            "borderRadius": "8px",
+                            "display": "flex",
+                            "flexShrink": "0",
+                            "height": "28px",
+                            "justifyContent": "center",
+                            "width": "28px"
+                           },
+                           "children": [
+                            {
+                             "baseStyles": {
+                              "color": "var(--ink-gray-7)",
+                              "height": "16px",
+                              "width": "16px"
+                             },
+                             "componentId": "pr-help-icon",
+                             "componentName": "Icon",
+                             "componentProps": {
+                              "icon": "{{ dataItem.icon }}"
+                             }
+                            }
+                           ],
+                           "componentId": "pr-help-icon-wrap",
+                           "componentName": "container",
+                           "originalElement": "div"
+                          },
+                          {
+                           "baseStyles": {
+                            "display": "flex",
+                            "flex": "1",
+                            "flexDirection": "column",
+                            "gap": "2px",
+                            "minWidth": "0px"
+                           },
+                           "children": [
+                            {
+                             "baseStyles": {
+                              "color": "var(--ink-gray-8)",
+                              "fontSize": "14px",
+                              "fontWeight": "500",
+                              "letterSpacing": "0.02em",
+                              "lineHeight": "22px"
+                             },
+                             "componentId": "pr-help-label",
+                             "componentName": "TextBlock",
+                             "componentProps": {
+                              "tag": "p",
+                              "text": "{{ dataItem.label }}"
+                             }
+                            },
+                            {
+                             "baseStyles": {
+                              "color": "var(--ink-gray-6)",
+                              "fontSize": "13px",
+                              "fontWeight": "420",
+                              "letterSpacing": "0.02em",
+                              "lineHeight": "20px"
+                             },
+                             "componentId": "pr-help-note",
+                             "componentName": "TextBlock",
+                             "componentProps": {
+                              "tag": "p",
+                              "text": "{{ dataItem.note }}"
+                             }
+                            }
+                           ],
+                           "componentId": "pr-help-text",
+                           "componentName": "container",
+                           "originalElement": "div"
+                          },
+                          {
+                           "baseStyles": {
+                            "color": "var(--ink-gray-5)",
+                            "flexShrink": "0",
+                            "height": "16px",
+                            "width": "16px"
+                           },
+                           "componentId": "pr-help-arrow",
+                           "componentName": "Icon",
+                           "componentProps": {
+                            "icon": "lucide-arrow-up-right"
+                           }
+                          }
+                         ],
+                         "slotId": "pr-help-link:default",
+                         "slotName": "default"
+                        }
+                       },
+                       "isCustomVueComponent": true
+                      }
+                     ]
+                    }
+                   },
+                   "visibilityCondition": "helpLinks.length"
+                  }
+                 ],
+                 "componentId": "pr-help",
+                 "componentName": "container",
+                 "originalElement": "div"
+                }
+               ],
+               "componentId": "pr-home",
+               "componentName": "container",
+               "originalElement": "div",
+               "visibilityCondition": "!openFolder"
+              },
+              {
+               "baseStyles": {
+                "display": "flex",
+                "flexDirection": "column",
+                "gap": "12px"
+               },
+               "children": [
+                {
+                 "baseStyles": {
+                  "color": "var(--ink-gray-5)",
+                  "fontSize": "14px",
+                  "fontWeight": "420",
+                  "letterSpacing": "0.02em",
+                  "lineHeight": "22px",
+                  "padding": "16px 0"
+                 },
+                 "componentId": "pr-files-message",
+                 "componentName": "TextBlock",
+                 "componentProps": {
+                  "tag": "p",
+                  "text": "{{ filesMessage }}"
+                 },
+                 "visibilityCondition": "filesMessage"
+                },
+                {
+                 "baseStyles": {
+                  "alignSelf": "flex-start"
+                 },
+                 "componentEvents": {
+                  "click": {
+                   "action": "Run Script",
+                   "event": "click",
+                   "script": "showAllFolders();"
+                  }
+                 },
+                 "componentId": "pr-back",
+                 "componentName": "Button",
+                 "componentProps": {
+                  "label": "Back to Resources",
+                  "size": "sm",
+                  "variant": "subtle"
+                 },
+                 "componentSlots": {},
+                 "visibilityCondition": "hasFilesError"
+                },
+                {
+                 "baseStyles": {
+                  "display": "grid",
+                  "gap": "12px",
+                  "gridTemplateColumns": "repeat(3, minmax(0, 1fr))"
+                 },
+                 "componentId": "pr-files",
+                 "componentName": "Repeater",
+                 "componentProps": {
+                  "data": "{{ files }}",
+                  "dataKey": "name",
+                  "emptyStateMessage": ""
+                 },
+                 "componentSlots": {
+                  "default": {
+                   "parentBlockId": "pr-files",
+                   "slotContent": [
+                    {
+                     "attributes": {
+                      "title": "{{ dataItem.downloadLabel }}"
+                     },
+                     "baseStyles": {
+                      "backgroundColor": "transparent",
+                      "border": "1px solid var(--outline-gray-2)",
+                      "borderRadius": "10px",
+                      "color": "inherit",
+                      "cursor": "pointer",
+                      "display": "flex",
+                      "flexDirection": "column",
+                      "minWidth": "0px",
+                      "overflow": "hidden",
+                      "textDecoration": "none",
+                      "width": "100%"
+                     },
+                     "blockName": "ConnectLink",
+                     "classes": [
+                      "hover:bg-surface-gray-1"
+                     ],
+                     "componentId": "pr-file",
+                     "componentName": "ConnectLink",
+                     "componentProps": {
+                      "href": "{{ dataItem.href }}"
+                     },
+                     "componentSlots": {
+                      "default": {
+                       "parentBlockId": "pr-file",
+                       "slotContent": [
+                        {
+                         "baseStyles": {
+                          "alignItems": "center",
+                          "aspectRatio": "16 / 9",
+                          "backgroundColor": "var(--surface-gray-2)",
+                          "display": "flex",
+                          "justifyContent": "center"
+                         },
+                         "children": [
+                          {
+                           "baseStyles": {
+                            "color": "{{ dataItem.color }}",
+                            "height": "20px",
+                            "width": "20px"
+                           },
+                           "componentId": "pr-file-icon",
+                           "componentName": "Icon",
+                           "componentProps": {
+                            "icon": "{{ dataItem.icon }}"
+                           }
+                          }
+                         ],
+                         "componentId": "pr-file-preview",
+                         "componentName": "container",
+                         "originalElement": "div"
+                        },
+                        {
+                         "baseStyles": {
+                          "display": "flex",
+                          "flexDirection": "column",
+                          "gap": "2px",
+                          "minWidth": "0px",
+                          "padding": "10px 12px"
+                         },
+                         "children": [
+                          {
+                           "baseStyles": {
+                            "color": "var(--ink-gray-8)",
+                            "fontSize": "14px",
+                            "fontWeight": "500",
+                            "letterSpacing": "0.02em",
+                            "lineHeight": "22px",
+                            "overflow": "hidden",
+                            "textOverflow": "ellipsis",
+                            "whiteSpace": "nowrap"
+                           },
+                           "componentId": "pr-file-title",
+                           "componentName": "TextBlock",
+                           "componentProps": {
+                            "tag": "p",
+                            "text": "{{ dataItem.title }}"
+                           }
+                          },
+                          {
+                           "baseStyles": {
+                            "color": "var(--ink-gray-6)",
+                            "fontSize": "13px",
+                            "fontWeight": "420",
+                            "letterSpacing": "0.02em",
+                            "lineHeight": "20px"
+                           },
+                           "componentId": "pr-file-meta",
+                           "componentName": "TextBlock",
+                           "componentProps": {
+                            "tag": "p",
+                            "text": "{{ dataItem.meta }}"
+                           }
+                          }
+                         ],
+                         "componentId": "pr-file-text",
+                         "componentName": "container",
+                         "originalElement": "div"
+                        }
+                       ],
+                       "slotId": "pr-file:default",
+                       "slotName": "default"
+                      }
+                     },
+                     "isCustomVueComponent": true
+                    }
+                   ]
+                  }
+                 },
+                 "mobileStyles": {
+                  "gridTemplateColumns": "repeat(2, minmax(0, 1fr))"
+                 },
+                 "visibilityCondition": "files.length"
+                }
+               ],
+               "componentId": "pr-folder-view",
+               "componentName": "container",
+               "originalElement": "div",
+               "visibilityCondition": "openFolder"
+              }
+             ],
+             "componentId": "pr-page",
+             "componentName": "container",
+             "originalElement": "div"
+            }
+           ],
+           "componentId": "body",
+           "componentName": "container",
+           "mobileStyles": {
+            "padding": "20px 16px 48px"
+           },
+           "originalElement": "div"
+          }
+         ],
+         "slotId": "pr-body-scroll:default",
+         "slotName": "default"
+        }
+       },
+       "isCustomVueComponent": true
+      }
+     ],
+     "componentId": "main",
+     "componentName": "container",
+     "originalElement": "div"
+    }
+   ],
+   "componentId": "root",
+   "componentName": "container",
+   "originalElement": "div"
+  }
+ ],
+ "creation": "2026-12-01 00:50:48.000000",
+ "docstatus": 0,
+ "doctype": "Studio Page",
+ "frappe_app": "connect",
+ "idx": 0,
+ "is_standard": 1,
+ "modified": "2026-12-01 00:50:48.000000",
+ "modified_by": "Administrator",
+ "name": "partner_resources",
+ "owner": "Administrator",
+ "page_name": "page-f665bd7c",
+ "page_title": "Partner Resources",
+ "published": 1,
+ "resources": [],
+ "route": "/resources",
+ "studio_app": "connect"
+}

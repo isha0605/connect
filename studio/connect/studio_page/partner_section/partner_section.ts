@@ -8,7 +8,6 @@ import { useMyContext } from "@app/utils/myContext"
 const SECTIONS = {
 	dashboard: { label: "Dashboard", icon: "lucide-layout-dashboard" },
 	certifications: { label: "Certifications", icon: "lucide-award" },
-	resources: { label: "Resources", icon: "lucide-book-open" },
 	audits: { label: "Audits", icon: "lucide-clipboard-check" },
 }
 
