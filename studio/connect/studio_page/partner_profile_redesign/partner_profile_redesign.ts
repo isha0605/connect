@@ -6,7 +6,7 @@
 import { computed, nextTick, onScopeDispose, ref, watch } from "vue"
 import { partnerConnect } from "@app/utils/partnerConnect"
 import { viewerCurrency } from "@app/utils/money"
-import { useProfileView } from "@app/utils/profileView"
+import { REVIEWS_SHOWN, useProfileView } from "@app/utils/profileView"
 import { toggleShortlist } from "@app/utils/shortlist"
 import { onPreviewChange, readPreview, withPreview } from "@app/utils/profilePreview"
 import { goToSignIn } from "@app/utils/signIn"
@@ -204,10 +204,10 @@ export default function setup(context) {
 	})
 	onScopeDispose(() => window.removeEventListener("keydown", onGalleryKey))
 
-	// The first two reviews until "View all"; the list and the rule under each row read this one list.
+	// The first reviews until "Show all"; the list and the rule under each row read this one list.
 	const shownReviews = computed(() => {
 		const reviews = context.partnerReviews?.data || []
-		return context.showAllReviews.value ? reviews : reviews.slice(0, 2)
+		return context.showAllReviews.value ? reviews : reviews.slice(0, REVIEWS_SHOWN)
 	})
 
 	return {

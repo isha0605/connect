@@ -397,6 +397,7 @@
         "minHeight": "0px",
         "opacity": "{{ (partner.data || partner.error) ? '1' : '0' }}",
         "overflowY": "auto",
+        "paddingBottom": "48px",
         "scrollbarGutter": "stable",
         "transform": "{{ (partner.data || partner.error) ? 'none' : 'translateY(4px)' }}",
         "transition": "opacity 200ms cubic-bezier(0.23, 1, 0.32, 1), transform 200ms cubic-bezier(0.23, 1, 0.32, 1)"
@@ -404,7 +405,7 @@
        "children": [
         {
          "baseStyles": {
-          "alignItems": "flex-start",
+          "alignItems": "{{ partner.data && partner.data.tagline ? 'flex-start' : 'center' }}",
           "display": "flex",
           "flexDirection": "row",
           "gap": "12px",
@@ -720,23 +721,89 @@
           "gap": "16px",
           "margin": "0 auto",
           "maxWidth": "800px",
+          "order": "{{ (partnerReviews.data || []).length ? 0 : 1 }}",
           "padding": "96px 0 0",
           "width": "100%"
          },
          "children": [
           {
            "baseStyles": {
-            "color": "var(--ink-gray-8)",
-            "fontWeight": "500"
+            "alignItems": "center",
+            "display": "flex",
+            "flexDirection": "row",
+            "gap": "12px",
+            "justifyContent": "space-between",
+            "minHeight": "28px",
+            "width": "100%"
            },
-           "componentId": "reviews-heading",
-           "componentName": "TextBlock",
-           "componentProps": {
-            "fontSize": "text-lg",
-            "tag": "span",
-            "text": "Reviews"
+           "children": [
+            {
+             "baseStyles": {
+              "color": "var(--ink-gray-8)",
+              "fontWeight": "600"
+             },
+             "componentId": "reviews-heading",
+             "componentName": "TextBlock",
+             "componentProps": {
+              "fontSize": "text-base",
+              "tag": "h2",
+              "text": "Reviews"
+             },
+             "componentSlots": {}
+            },
+            {
+             "baseStyles": {},
+             "componentEvents": {
+              "click": {
+               "action": "Run Script",
+               "event": "click",
+               "script": "openReview();"
+              }
+             },
+             "componentId": "reviews-write-btn",
+             "componentName": "Button",
+             "componentProps": {
+              "iconLeft": "lucide-plus",
+              "label": "Write a review",
+              "variant": "subtle"
+             },
+             "componentSlots": {}
+            }
+           ],
+           "componentId": "reviews-head",
+           "componentName": "container",
+           "componentProps": {},
+           "componentSlots": {},
+           "originalElement": "div"
+          },
+          {
+           "baseStyles": {
+            "alignItems": "center",
+            "border": "1px solid var(--outline-gray-1)",
+            "borderRadius": "12px",
+            "display": "flex",
+            "flexDirection": "column",
+            "paddingBottom": "0",
+            "width": "100%"
            },
-           "componentSlots": {}
+           "children": [
+            {
+             "componentId": "reviews-empty-state",
+             "componentName": "emptystate",
+             "componentProps": {
+              "icon": "lucide-star",
+              "message": "No reviews yet"
+             },
+             "componentSlots": {},
+             "isStudioComponent": true
+            }
+           ],
+           "componentId": "reviews-empty-box",
+           "componentName": "container",
+           "componentProps": {},
+           "componentSlots": {},
+           "originalElement": "div",
+           "visibilityCondition": "partnerReviews.data && !partnerReviews.data.length"
           },
           {
            "baseStyles": {
@@ -752,15 +819,17 @@
               "display": "flex",
               "flexDirection": "row",
               "gap": "8px",
+              "marginBottom": "8px",
               "width": "100%"
              },
              "children": [
               {
                "baseStyles": {
+                "alignItems": "center",
                 "display": "flex",
                 "flex": "1 0 0",
-                "flexDirection": "column",
-                "gap": "4px"
+                "flexDirection": "row",
+                "gap": "6px"
                },
                "children": [
                 {
@@ -768,18 +837,19 @@
                   "alignItems": "center",
                   "display": "{{ (partnerReviews.data || []).length ? 'flex' : 'none' }}",
                   "flexDirection": "row",
-                  "gap": "8px"
+                  "gap": "6px"
                  },
                  "children": [
                   {
                    "baseStyles": {
-                    "color": "var(--ink-gray-7)",
+                    "color": "var(--ink-gray-8)",
+                    "fontVariantNumeric": "tabular-nums",
                     "fontWeight": "500"
                    },
                    "componentId": "reviews-rating-value",
                    "componentName": "TextBlock",
                    "componentProps": {
-                    "fontSize": "text-3xl",
+                    "fontSize": "text-6xl",
                     "tag": "span",
                     "text": "{{ partner.data && partner.data.rating ? partner.data.rating.toFixed(1) : '0.0' }}"
                    },
@@ -787,17 +857,20 @@
                   },
                   {
                    "baseStyles": {
-                    "color": "#f5a623",
+                    "backgroundColor": "var(--ink-amber-5)",
                     "flexShrink": "0",
                     "height": "16px",
+                    "maskImage": "{{ filledStarMask }}",
+                    "maskPosition": "center",
+                    "maskRepeat": "no-repeat",
+                    "maskSize": "contain",
                     "width": "16px"
                    },
                    "componentId": "reviews-rating-star",
-                   "componentName": "Icon",
-                   "componentProps": {
-                    "icon": "lucide-star"
-                   },
-                   "componentSlots": {}
+                   "componentName": "container",
+                   "componentProps": {},
+                   "componentSlots": {},
+                   "originalElement": "div"
                   }
                  ],
                  "componentId": "reviews-rating-row-top",
@@ -808,14 +881,15 @@
                 },
                 {
                  "baseStyles": {
-                  "color": "var(--ink-gray-6, #525252)"
+                  "color": "var(--ink-gray-6)",
+                  "marginLeft": "8px"
                  },
                  "componentId": "reviews-count",
                  "componentName": "TextBlock",
                  "componentProps": {
-                  "fontSize": "text-p-base",
+                  "fontSize": "text-base",
                   "tag": "span",
-                  "text": "{{ !partnerReviews.data ? '' : !partnerReviews.data.length ? 'No reviews yet. Be the first to write one.' : partnerReviews.data.length === 1 ? '1 review' : partnerReviews.data.length + ' reviews' }}"
+                  "text": "{{ (partnerReviews.data || []).length === 1 ? '1 review' : (partnerReviews.data || []).length + ' reviews' }}"
                  },
                  "componentSlots": {}
                 }
@@ -825,26 +899,6 @@
                "componentProps": {},
                "componentSlots": {},
                "originalElement": "div"
-              },
-              {
-               "baseStyles": {
-                "backgroundColor": "var(--surface-gray-2, #f3f3f3)"
-               },
-               "componentEvents": {
-                "click": {
-                 "action": "Run Script",
-                 "event": "click",
-                 "script": "openReview();"
-                }
-               },
-               "componentId": "reviews-write-btn",
-               "componentName": "Button",
-               "componentProps": {
-                "iconLeft": "lucide-plus",
-                "label": "Write a review",
-                "variant": "subtle"
-               },
-               "componentSlots": {}
               }
              ],
              "componentId": "reviews-summary-row",
@@ -1195,52 +1249,31 @@
                   "borderBottom": "{{ item === shownReviews.at(-1) ? 'none' : '1px solid var(--outline-gray-1)' }}",
                   "display": "flex",
                   "flexDirection": "column",
-                  "gap": "12px",
-                  "padding": "24px 0",
+                  "padding": "{{ index === 0 ? '0 0 20px' : '20px 0' }}",
                   "width": "100%"
                  },
                  "children": [
                   {
                    "baseStyles": {
-                    "alignItems": "flex-start",
+                    "alignItems": "center",
                     "display": "flex",
                     "flexDirection": "row",
-                    "gap": "8px",
+                    "gap": "12px",
                     "width": "100%"
                    },
                    "children": [
                     {
-                     "baseStyles": {
-                      "alignItems": "center",
-                      "backgroundColor": "#facb3c",
-                      "borderRadius": "9999px",
-                      "display": "flex",
-                      "flexShrink": "0",
-                      "height": "28px",
-                      "justifyContent": "center",
-                      "width": "28px"
-                     },
-                     "children": [
-                      {
-                       "baseStyles": {
-                        "color": "#171717",
-                        "fontWeight": "600"
-                       },
-                       "componentId": "review-avatar-initial",
-                       "componentName": "TextBlock",
-                       "componentProps": {
-                        "fontSize": "text-sm",
-                        "tag": "span",
-                        "text": "{{ (item.reviewer_name || '?').charAt(0).toUpperCase() }}"
-                       },
-                       "componentSlots": {}
-                      }
+                     "baseStyles": {},
+                     "classes": [
+                      "shrink-0"
                      ],
                      "componentId": "review-avatar",
-                     "componentName": "container",
-                     "componentProps": {},
-                     "componentSlots": {},
-                     "originalElement": "div"
+                     "componentName": "Avatar",
+                     "componentProps": {
+                      "label": "{{ item.reviewer_name }}",
+                      "size": "xl"
+                     },
+                     "componentSlots": {}
                     },
                     {
                      "baseStyles": {
@@ -1262,7 +1295,7 @@
                        "children": [
                         {
                          "baseStyles": {
-                          "color": "var(--ink-gray-7)",
+                          "color": "var(--ink-gray-8)",
                           "fontWeight": "500"
                          },
                          "componentId": "review-reviewer-name",
@@ -1278,9 +1311,9 @@
                          "componentId": "review-verification",
                          "componentName": "Badge",
                          "componentProps": {
-                          "label": "{{ item.verification }}",
-                          "size": "sm",
-                          "theme": "green",
+                          "label": "{{ item.verification === 'Confirmed by customer' ? 'Verified client' : item.verification }}",
+                          "size": "md",
+                          "theme": "gray",
                           "variant": "subtle"
                          },
                          "componentSlots": {},
@@ -1295,16 +1328,17 @@
                       },
                       {
                        "baseStyles": {
-                        "color": "var(--ink-gray-6, #525252)"
+                        "color": "var(--ink-gray-6)"
                        },
                        "componentId": "review-customer-name",
                        "componentName": "TextBlock",
                        "componentProps": {
-                        "fontSize": "text-p-base",
+                        "fontSize": "text-base",
                         "tag": "span",
                         "text": "{{ item.customer_name || item.customer }}"
                        },
-                       "componentSlots": {}
+                       "componentSlots": {},
+                       "visibilityCondition": "item.customer_name || item.customer"
                       }
                      ],
                      "componentId": "review-header-body",
@@ -1315,13 +1349,14 @@
                     },
                     {
                      "baseStyles": {
-                      "color": "var(--ink-gray-5)",
+                      "alignSelf": "{{ item.customer_name || item.customer ? 'flex-start' : 'center' }}",
+                      "color": "var(--ink-gray-6)",
                       "flexShrink": "0"
                      },
                      "componentId": "review-reviewed-on",
                      "componentName": "TextBlock",
                      "componentProps": {
-                      "fontSize": "text-p-sm",
+                      "fontSize": "text-sm",
                       "tag": "span",
                       "text": "{{ (() => { const d = new Date(item.reviewed_on); const days = Math.floor((Date.now() - d) / 86400000); if (days < 1) return 'Today'; if (days < 30) return days + (days === 1 ? ' day ago' : ' days ago'); const months = Math.floor(days / 30); if (months < 12) return months + (months === 1 ? ' month ago' : ' months ago'); const years = Math.floor(months / 12); return years + (years === 1 ? ' year ago' : ' years ago'); })() }}"
                      },
@@ -1336,23 +1371,11 @@
                   },
                   {
                    "baseStyles": {
-                    "color": "var(--ink-gray-6, #525252)"
-                   },
-                   "componentId": "review-quote",
-                   "componentName": "TextBlock",
-                   "componentProps": {
-                    "fontSize": "text-p-base",
-                    "tag": "p",
-                    "text": "{{ item.quote }}"
-                   },
-                   "componentSlots": {}
-                  },
-                  {
-                   "baseStyles": {
                     "alignItems": "center",
                     "display": "flex",
                     "flexDirection": "row",
-                    "gap": "16px"
+                    "gap": "16px",
+                    "marginTop": "20px"
                    },
                    "children": [
                     {
@@ -1360,31 +1383,35 @@
                       "alignItems": "center",
                       "display": "flex",
                       "flexDirection": "row",
-                      "gap": "4px"
+                      "gap": "6px"
                      },
                      "children": [
                       {
                        "baseStyles": {
-                        "color": "#f5a623",
+                        "backgroundColor": "var(--ink-amber-5)",
                         "flexShrink": "0",
                         "height": "16px",
+                        "maskImage": "{{ filledStarMask }}",
+                        "maskPosition": "center",
+                        "maskRepeat": "no-repeat",
+                        "maskSize": "contain",
                         "width": "16px"
                        },
                        "componentId": "review-rating-star",
-                       "componentName": "Icon",
-                       "componentProps": {
-                        "icon": "lucide-star"
-                       },
-                       "componentSlots": {}
+                       "componentName": "container",
+                       "componentProps": {},
+                       "componentSlots": {},
+                       "originalElement": "div"
                       },
                       {
                        "baseStyles": {
-                        "color": "var(--ink-gray-7)"
+                        "color": "var(--ink-gray-8)",
+                        "fontWeight": "500"
                        },
                        "componentId": "review-rating-value",
                        "componentName": "TextBlock",
                        "componentProps": {
-                        "fontSize": "text-p-sm",
+                        "fontSize": "text-base",
                         "tag": "span",
                         "text": "{{ item.rating ? item.rating.toFixed(1) : '0.0' }}"
                        },
@@ -1402,7 +1429,7 @@
                       "alignItems": "center",
                       "display": "{{ item.rating >= 4 ? 'flex' : 'none' }}",
                       "flexDirection": "row",
-                      "gap": "4px"
+                      "gap": "6px"
                      },
                      "children": [
                       {
@@ -1421,12 +1448,12 @@
                       },
                       {
                        "baseStyles": {
-                        "color": "var(--ink-gray-7)"
+                        "color": "var(--ink-gray-6)"
                        },
                        "componentId": "review-recommend-label",
                        "componentName": "TextBlock",
                        "componentProps": {
-                        "fontSize": "text-p-sm",
+                        "fontSize": "text-base",
                         "tag": "span",
                         "text": "Would recommend"
                        },
@@ -1445,6 +1472,20 @@
                    "componentProps": {},
                    "componentSlots": {},
                    "originalElement": "div"
+                  },
+                  {
+                   "baseStyles": {
+                    "color": "var(--ink-gray-7)",
+                    "marginTop": "6px"
+                   },
+                   "componentId": "review-quote",
+                   "componentName": "TextBlock",
+                   "componentProps": {
+                    "fontSize": "text-p-base",
+                    "tag": "p",
+                    "text": "{{ item.quote }}"
+                   },
+                   "componentSlots": {}
                   }
                  ],
                  "componentId": "review-row",
@@ -1461,63 +1502,31 @@
             },
             {
              "baseStyles": {
-              "alignItems": "center",
-              "borderRadius": "8px",
-              "cursor": "pointer",
-              "display": "{{ (partnerReviews.data || []).length > 2 && !showAllReviews ? 'flex' : 'none' }}",
-              "flexDirection": "row",
-              "gap": "8px",
-              "marginTop": "12px",
-              "padding": "6px 8px"
+              "alignSelf": "flex-start",
+              "display": "{{ showAllReviews || (partnerReviews.data || []).length > shownReviews.length ? 'flex' : 'none' }}"
              },
-             "children": [
-              {
-               "baseStyles": {
-                "color": "var(--ink-gray-7)"
-               },
-               "componentId": "reviews-view-all-label",
-               "componentName": "TextBlock",
-               "componentProps": {
-                "fontSize": "text-base",
-                "tag": "span",
-                "text": "View all"
-               },
-               "componentSlots": {}
-              },
-              {
-               "baseStyles": {
-                "color": "var(--ink-gray-6)",
-                "flexShrink": "0",
-                "height": "16px",
-                "width": "16px"
-               },
-               "componentId": "reviews-view-all-chevron",
-               "componentName": "Icon",
-               "componentProps": {
-                "icon": "lucide-chevron-right"
-               },
-               "componentSlots": {}
-              }
-             ],
              "componentEvents": {
               "click": {
                "action": "Run Script",
                "event": "click",
-               "script": "showAllReviews.value = true;"
+               "script": "showAllReviews.value = !showAllReviews.value;"
               }
              },
              "componentId": "reviews-view-all",
-             "componentName": "container",
-             "componentProps": {},
-             "componentSlots": {},
-             "originalElement": "div"
+             "componentName": "Button",
+             "componentProps": {
+              "label": "{{ showAllReviews ? 'Show fewer' : 'Show all ' + (partnerReviews.data || []).length }}",
+              "variant": "subtle"
+             },
+             "componentSlots": {}
             }
            ],
            "componentId": "reviews-body-card",
            "componentName": "container",
            "componentProps": {},
            "componentSlots": {},
-           "originalElement": "div"
+           "originalElement": "div",
+           "visibilityCondition": "(partnerReviews.data || []).length"
           }
          ],
          "componentId": "reviews-section",
@@ -1540,7 +1549,6 @@
           "gap": "96px",
           "margin": "0 auto",
           "maxWidth": "800px",
-          "paddingBottom": "96px",
           "paddingTop": "96px",
           "width": "100%"
          },
@@ -1557,7 +1565,7 @@
           "paddingLeft": "16px",
           "paddingRight": "16px"
          },
-         "visibilityCondition": "profile"
+         "visibilityCondition": "profile && (featureRows.length || Number(storyCount) > 0)"
         }
        ],
        "classes": [
@@ -1803,7 +1811,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-29 21:00:58.000000",
+ "modified": "2026-11-30 17:59:48.902457",
  "modified_by": "Administrator",
  "name": "partner_profile_redesign",
  "owner": "Administrator",

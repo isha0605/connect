@@ -1948,17 +1948,15 @@
              {
               "baseStyles": {
                "color": "var(--ink-gray-7)",
-               "fontSize": "14px",
                "fontWeight": "500",
-               "letterSpacing": "0.02em",
-               "lineHeight": "1.5",
                "whiteSpace": "pre-line"
               },
               "componentId": "answer-heading",
               "componentName": "TextBlock",
               "componentProps": {
                "tag": "span",
-               "text": "{{ dataItem.label }}"
+               "text": "{{ dataItem.label }}",
+               "fontSize": "text-base"
               },
               "componentSlots": {}
              }
@@ -1980,36 +1978,16 @@
             "children": [
              {
               "baseStyles": {
-               "color": "{{ dataItem.empty ? 'var(--ink-gray-5)' : 'var(--ink-gray-6)' }}",
-               "fontSize": "14px",
-               "fontWeight": "420",
-               "letterSpacing": "0.02em",
-               "lineHeight": "22px"
+               "color": "var(--ink-gray-6)"
               },
               "componentId": "answer-text",
               "componentName": "TextBlock",
               "componentProps": {
                "tag": "p",
-               "text": "{{ dataItem.text }}"
+               "text": "{{ dataItem.text }}",
+               "fontSize": "text-p-base"
               },
               "componentSlots": {}
-             },
-             {
-              "baseStyles": {
-               "color": "var(--ink-gray-5)",
-               "fontSize": "12px",
-               "fontWeight": "420",
-               "letterSpacing": "0.02em",
-               "lineHeight": "16px"
-              },
-              "componentId": "answer-default",
-              "componentName": "TextBlock",
-              "componentProps": {
-               "tag": "p",
-               "text": "Frappe's default text. Write your own in Edit."
-              },
-              "componentSlots": {},
-              "visibilityCondition": "dataItem.defaulted && showEmptyNotes"
              }
             ],
             "componentId": "answer-text-col",
@@ -2479,7 +2457,8 @@
     "componentName": "container",
     "componentProps": {},
     "componentSlots": {},
-    "originalElement": "div"
+    "originalElement": "div",
+    "visibilityCondition": "answers.length || isEditing"
    }
   ],
   "componentProps": {},
@@ -2494,7 +2473,7 @@
  "inputs": [],
  "is_disabled": 0,
  "is_standard": 1,
- "modified": "2026-11-29 20:58:02.000000",
+ "modified": "2026-11-30 16:29:15.576904",
  "modified_by": "Administrator",
  "name": "partnerprofilesections",
  "owner": "Administrator"
