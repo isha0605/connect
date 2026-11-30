@@ -21,12 +21,11 @@ import {
 	uploadImage,
 } from "@app/utils/partnerProfile"
 import { useProfileAutosave } from "@app/utils/profileAutosave"
-import { openInNewTab, useProfileView } from "@app/utils/profileView"
+import { REVIEWS_SHOWN, openInNewTab, useProfileView } from "@app/utils/profileView"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
 
 const SUBMIT_STORY_URL = "https://frappe.io/partners"
-const REVIEWS_SHOWN = 4
 
 // What the editor shows for reviews, since the sample profile has none.
 const SAMPLE_REVIEWS = [
@@ -362,6 +361,7 @@ export default function setup(context) {
 		hasMoreReviews: computed(() => reviews.value.length > REVIEWS_SHOWN),
 		storyMenu,
 		submitStory: () => openInNewTab(SUBMIT_STORY_URL),
+		askForReview: () => router.push("/customers"),
 		// editing in place
 		draft,
 		counter: (path) => limitCounter(draft.value, path),
