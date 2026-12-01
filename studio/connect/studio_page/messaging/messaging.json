@@ -8392,40 +8392,6 @@
                   },
                   {
                    "baseStyles": {
-                    "display": "flex",
-                    "flexDirection": "row",
-                    "gap": "12px",
-                    "marginBottom": "14px"
-                   },
-                   "children": [
-                    {
-                     "baseStyles": {
-                      "flex": "1",
-                      "minWidth": "0px"
-                     },
-                     "componentId": "crm-lead-status-input",
-                     "componentName": "TextInput",
-                     "componentProps": {
-                      "label": "Default lead status",
-                      "modelValue": {
-                       "$type": "variable",
-                       "name": "crmLeadStatus"
-                      },
-                      "placeholder": "New",
-                      "size": "md",
-                      "variant": "outline"
-                     },
-                     "componentSlots": {}
-                    }
-                   ],
-                   "componentId": "crm-lead-status-row",
-                   "componentName": "container",
-                   "componentProps": {},
-                   "componentSlots": {},
-                   "originalElement": "div"
-                  },
-                  {
-                   "baseStyles": {
                     "marginBottom": "0px"
                    },
                    "children": [
@@ -8433,7 +8399,7 @@
                      "componentId": "crm-enabled-toggle",
                      "componentName": "Checkbox",
                      "componentProps": {
-                      "label": "Create leads from new conversations",
+                      "label": "Sync with CRM",
                       "modelValue": {
                        "$type": "variable",
                        "name": "crmEnabled"
@@ -8485,13 +8451,13 @@
                      "componentId": "crm-save-btn",
                      "componentName": "Button",
                      "componentProps": {
-                      "disabled": "{{ crmSiteUrl === originalCrmSiteUrl && crmApiKey === originalCrmApiKey && crmLeadStatus === originalCrmLeadStatus && crmEnabled === originalCrmEnabled && !crmApiSecret }}",
+                      "disabled": "{{ crmSiteUrl === originalCrmSiteUrl && crmApiKey === originalCrmApiKey && crmEnabled === originalCrmEnabled && !crmApiSecret }}",
                       "iconLeft": "lucide-check",
                       "label": "Save",
                       "loading": "{{ crmSaving }}",
                       "loadingText": "Saving...",
                       "theme": "gray",
-                      "tooltip": "{{ (crmSiteUrl === originalCrmSiteUrl && crmApiKey === originalCrmApiKey && crmLeadStatus === originalCrmLeadStatus && crmEnabled === originalCrmEnabled && !crmApiSecret) ? 'Nothing has changed' : '' }}",
+                      "tooltip": "{{ (crmSiteUrl === originalCrmSiteUrl && crmApiKey === originalCrmApiKey && crmEnabled === originalCrmEnabled && !crmApiSecret) ? 'Nothing has changed' : '' }}",
                       "variant": "solid"
                      },
                      "componentSlots": {}
@@ -15668,7 +15634,7 @@
  "frappe_app": "connect",
  "idx": 1,
  "is_standard": 1,
- "modified": "2026-11-29 22:21:00.000000",
+ "modified": "2026-12-01 15:30:00.000000",
  "modified_by": "tridots@example.com",
  "name": "messaging",
  "owner": "Administrator",

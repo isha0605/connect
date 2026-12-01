@@ -258,7 +258,6 @@ export default function setup(context) {
 	const crmSiteUrl = ref("")
 	const crmApiKey = ref("")
 	const crmApiSecret = ref("")
-	const crmLeadStatus = ref("")
 	const crmEnabled = ref(false)
 	const crmSecretStored = ref(false)
 	const crmWebhookConnected = ref(false)
@@ -270,21 +269,18 @@ export default function setup(context) {
 	// because applyCrmSettings already runs after both the initial load and a successful save.
 	const originalCrmSiteUrl = ref("")
 	const originalCrmApiKey = ref("")
-	const originalCrmLeadStatus = ref("")
 	const originalCrmEnabled = ref(false)
 
 	function applyCrmSettings(s) {
 		if (!s) return
 		crmSiteUrl.value = s.site_url || ""
 		crmApiKey.value = s.api_key || ""
-		crmLeadStatus.value = s.default_lead_status || ""
 		crmEnabled.value = !!s.enabled
 		crmSecretStored.value = !!s.api_secret_set
 		crmWebhookConnected.value = !!s.reply_webhook_connected
 		crmApiSecret.value = ""
 		originalCrmSiteUrl.value = crmSiteUrl.value
 		originalCrmApiKey.value = crmApiKey.value
-		originalCrmLeadStatus.value = crmLeadStatus.value
 		originalCrmEnabled.value = crmEnabled.value
 	}
 
@@ -312,8 +308,8 @@ export default function setup(context) {
 
 	function saveCrmSettings() {
 		crmError.value = ""
-		if (!crmSiteUrl.value || !crmApiKey.value || !crmLeadStatus.value) {
-			crmError.value = "Site URL, API key and default lead status are all required."
+		if (!crmSiteUrl.value || !crmApiKey.value) {
+			crmError.value = "Site URL and API key are required."
 			return
 		}
 		if (!crmSecretStored.value && !crmApiSecret.value) {
@@ -325,7 +321,6 @@ export default function setup(context) {
 				site_url: crmSiteUrl.value,
 				api_key: crmApiKey.value,
 				api_secret: crmApiSecret.value,
-				default_lead_status: crmLeadStatus.value,
 				enabled: crmEnabled.value ? 1 : 0,
 			})
 			.then((s) => {
@@ -3910,12 +3905,10 @@ export default function setup(context) {
 		crmSiteUrl,
 		crmApiKey,
 		crmApiSecret,
-		crmLeadStatus,
 		crmEnabled,
 		crmSecretStored,
 		originalCrmSiteUrl,
 		originalCrmApiKey,
-		originalCrmLeadStatus,
 		originalCrmEnabled,
 		crmSaving,
 		crmError,

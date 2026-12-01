@@ -15,7 +15,7 @@ PARTNER = "_Test CRM Lead Partner"
 OTHER_PARTNER = "_Test CRM Lead Other Partner"
 BUYER = "crm.lead.buyer@example.test"
 COMPANY = "CRM Lead Buyer Co"
-SETTINGS = frappe._dict(name="_test_frappe_crm", partner=FRAPPE, default_lead_status="New")
+SETTINGS = frappe._dict(name="_test_frappe_crm", partner=FRAPPE)
 
 
 class NotesCRM(FakeCRM):
@@ -100,7 +100,8 @@ class IntegrationTestPartnerLeadsInFrappeCRM(IntegrationTestCase):
 
 		[lead] = crm.posted("/api/resource/CRM Lead")
 		self.assertEqual((lead["organization"], lead["email"]), (COMPANY, BUYER))
-		self.assertEqual((lead["source"], lead["status"]), ("Connect Partner Lead", "New"))
+		# No CRM status is matched to Open, so the CRM gives the lead its own default status.
+		self.assertEqual((lead["source"], lead.get("status")), ("Connect Partner Lead", None))
 		notes = crm.posted("/api/resource/FCRM Note")
 		self.assertEqual([note["title"] for note in notes], [PARTNER, OTHER_PARTNER])
 		self.assertEqual({note["reference_docname"] for note in notes}, {"CRM-LEAD-NEW"})

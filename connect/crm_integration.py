@@ -83,7 +83,7 @@ def crm_settings(partner):
 	return frappe.db.get_value(
 		"Partner CRM Settings",
 		{"partner": partner, "enabled": 1},
-		["name", "partner", "crm_type", "site_url", "api_key", "default_lead_status"],
+		["name", "partner", "crm_type", "site_url", "api_key"],
 		as_dict=True,
 	)
 
@@ -336,10 +336,12 @@ def crm_user(settings, consultant):
 def _create_lead(thread_doc, settings, customer, user):
 	"""Makes the thread's Lead, owned by `user` when they're on the CRM. The CRM assigns the
 	Lead to its owner itself. Returns the Lead and its owner."""
+	from connect.crm_stage_sync import new_lead_status
+
 	owner = crm_user(settings, user)
 	payload = {
 		**_lead_identity(thread_doc, customer),
-		"status": settings.default_lead_status,
+		"status": new_lead_status(settings.partner),
 		"source": lead_source(
 			settings, STARTER_PACK_LEAD_SOURCE if thread_doc.consultant else CHAT_LEAD_SOURCE
 		),

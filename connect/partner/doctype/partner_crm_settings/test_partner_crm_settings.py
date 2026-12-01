@@ -406,7 +406,6 @@ class IntegrationTestCRMConnectionCheck(IntegrationTestCase):
 				"site_url": "https://crm.example.com",
 				"api_key": "_test_key",
 				"api_secret": "_test_secret",
-				"default_lead_status": "New",
 				**values,
 			}
 		)
@@ -437,9 +436,6 @@ class IntegrationTestCRMConnectionCheck(IntegrationTestCase):
 
 	def test_a_site_without_crm_is_named(self):
 		self.assert_refused(StatusCRM(statuses_error=CRMRequestError(404, "no doctype")), "isn't installed")
-
-	def test_a_missing_lead_status_lists_the_ones_there(self):
-		self.assert_refused(StatusCRM(), "Use one of: New, Contacted", default_lead_status="new")
 
 	def test_an_api_user_without_rights_to_add_the_webhook_is_named(self):
 		settings = frappe._dict(name="_test", partner="_test", site_url="https://crm.example.com")
@@ -636,7 +632,6 @@ def _insert_crm_settings(partner):
 				"site_url": "http://crm.example.com",
 				"api_key": "_test_key",
 				"api_secret": "_test_secret",
-				"default_lead_status": "New",
 				# Pre-set so on_update's sync_reply_webhook short-circuits instead of trying to register a
 				# webhook against the fake CRM host and stalling the suite on a real HTTP timeout.
 				"crm_reply_webhook_id": "_test_webhook",

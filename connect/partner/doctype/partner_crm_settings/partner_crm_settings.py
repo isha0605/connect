@@ -26,7 +26,7 @@ class PartnerCRMSettings(Document):
 			api_secret=self.get_password("api_secret", raise_exception=False),
 		)
 		self._check_login(settings)
-		self._check_lead_status(settings)
+		self._check_crm_installed(settings)
 		refresh_status_map(self, settings)
 
 	def _check_login(self, settings) -> None:
@@ -41,28 +41,20 @@ class PartnerCRMSettings(Document):
 		except requests.RequestException:
 			frappe.throw(_("Couldn't reach {0}. Check the Site URL.").format(self.site_url))
 
-	def _check_lead_status(self, settings) -> None:
+	def _check_crm_installed(self, settings) -> None:
 		try:
-			rows = crm_request(
+			crm_request(
 				settings,
 				"GET",
 				"/api/resource/CRM Lead Status",
-				params={"fields": '["name"]', "limit_page_length": 0},
-			).json()["data"]
+				params={"fields": '["name"]', "limit_page_length": 1},
+			)
 		except CRMRequestError as e:
 			if e.status_code == 403:
 				frappe.throw(
 					_("Your CRM's API user can't read lead statuses. Give it the System Manager role.")
 				)
 			frappe.throw(_("Frappe CRM isn't installed on {0}.").format(self.site_url))
-
-		statuses = [row["name"] for row in rows]
-		if self.default_lead_status not in statuses:
-			frappe.throw(
-				_('Your CRM has no lead status "{0}". Use one of: {1}.').format(
-					self.default_lead_status, ", ".join(statuses)
-				)
-			)
 
 
 def _my_partner_as_admin():
@@ -89,7 +81,6 @@ def get_my_settings():
 			"crm_type": "Frappe CRM",
 			"site_url": "",
 			"api_key": "",
-			"default_lead_status": "",
 			"api_secret_set": 0,
 			"reply_webhook_connected": 0,
 			"status_map": [],
@@ -104,7 +95,6 @@ def get_my_settings():
 		"crm_type": doc.crm_type,
 		"site_url": doc.site_url or "",
 		"api_key": doc.api_key or "",
-		"default_lead_status": doc.default_lead_status or "",
 		"api_secret_set": 1 if doc.get_password("api_secret", raise_exception=False) else 0,
 		# written by crm_integration.sync_reply_webhook once the remote Webhook is registered
 		"reply_webhook_connected": 1 if doc.crm_reply_webhook_id else 0,
@@ -116,7 +106,7 @@ def get_my_settings():
 	}
 
 
-def save_my_settings(site_url, api_key, default_lead_status, api_secret=None, enabled=0, status_map=None):
+def save_my_settings(site_url, api_key, api_secret=None, enabled=0, status_map=None):
 	"""Creates or updates the partner's CRM credentials, keeping api_secret write-only so a URL edit doesn't force re-entering it.
 	`status_map` is the stage the partner picked for each CRM status; the statuses themselves
 	are read from the CRM on save."""
@@ -124,12 +114,11 @@ def save_my_settings(site_url, api_key, default_lead_status, api_secret=None, en
 
 	site_url = (site_url or "").strip().rstrip("/")
 	api_key = (api_key or "").strip()
-	default_lead_status = (default_lead_status or "").strip()
 	api_secret = (api_secret or "").strip()
 	enabled = int(enabled or 0)
 
-	if not site_url or not api_key or not default_lead_status:
-		frappe.throw(_("Site URL, API key and default lead status are all required"))
+	if not site_url or not api_key:
+		frappe.throw(_("Site URL and API key are required"))
 	if not site_url.startswith(("http://", "https://")):
 		frappe.throw(_("Site URL must start with http:// or https://"))
 
@@ -145,7 +134,6 @@ def save_my_settings(site_url, api_key, default_lead_status, api_secret=None, en
 
 	doc.site_url = site_url
 	doc.api_key = api_key
-	doc.default_lead_status = default_lead_status
 	doc.enabled = enabled
 	if api_secret:
 		doc.api_secret = api_secret

@@ -13,6 +13,7 @@ from connect.crm_stage_sync import (
 	CONVERT_TO_DEAL,
 	CRM_DEAL,
 	CRM_LEAD,
+	new_lead_status,
 	queue_stage_sync,
 	record_crm_status,
 	refresh_status_map,
@@ -142,6 +143,17 @@ class IntegrationTestCRMStageSync(IntegrationTestCase):
 		self.assertEqual(stages[(CRM_LEAD, "Contacted")], "Follow Up")
 		self.assertFalse(stages[(CRM_LEAD, "Junk")])
 
+	def test_a_new_lead_starts_on_the_status_matched_to_open(self):
+		self.assertEqual(new_lead_status(PARTNER), "New")
+		self.match({(CRM_LEAD, "New"): None, (CRM_LEAD, "Contacted"): "Open"})
+		self.settings.save(ignore_permissions=True)
+		self.assertEqual(new_lead_status(PARTNER), "Contacted")
+
+	def test_with_nothing_matched_to_open_the_crm_picks_the_status(self):
+		self.match({(CRM_LEAD, "New"): None})
+		self.settings.save(ignore_permissions=True)
+		self.assertIsNone(new_lead_status(PARTNER))
+
 	def test_a_stage_connect_doesnt_have_is_refused(self):
 		self.settings.status_map[0].stage = "Hot"
 		self.assertRaises(frappe.ValidationError, self.settings.save, ignore_permissions=True)
@@ -252,7 +264,7 @@ class IntegrationTestCRMStageSync(IntegrationTestCase):
 	def test_the_partner_saves_their_stage_choices(self):
 		frappe.set_user(OWNER)
 		choices = [{"crm_doctype": CRM_LEAD, "crm_status": "New", "stage": "Open"}]
-		saved = save_my_settings("http://crm.example.com", "_test_key", "New", status_map=frappe.as_json(choices))
+		saved = save_my_settings("http://crm.example.com", "_test_key", status_map=frappe.as_json(choices))
 		new = next(row for row in saved["status_map"] if row["crm_status"] == "New")
 		self.assertEqual(new["stage"], "Open")
 		self.assertIn("Negotiation", saved["stages"])
