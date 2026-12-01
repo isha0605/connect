@@ -126,6 +126,7 @@ class TestHiring(IntegrationTestCase):
 	def test_hiring_asks_the_partner_and_waits(self, enqueue):
 		project = self.request()
 		self.assertEqual(self.states(), ("Hiring", "Hire Requested"))
+		self.assertEqual(frappe.db.get_value("Partner Lead", self.quote.lead, "stage"), "Ready to Close")
 		self.assertFalse(project["hired"]["confirmed"])
 		self.assertIsNone(project["hired"]["central_setup_url"])
 		self.assertFalse(frappe.db.get_value("Customer Project", self.project.name, "cloud_link_status"))
@@ -309,13 +310,13 @@ class TestHiring(IntegrationTestCase):
 		)
 		self.assertIn("Reason: Budget changed", self.last_system_message())
 
-	def test_asking_again_reopens_the_lead_and_clears_the_withdrawal(self, enqueue):
+	def test_asking_again_makes_the_lead_ready_to_close_and_clears_the_withdrawal(self, enqueue):
 		self.request()
 		cancel_hire_request(self.project.name, "Budget changed")
 		self.request()
 		quote = frappe.db.get_value("Project Quote", self.quote.name, ["lead", "hire_withdrawn_on"], as_dict=True)
 		self.assertIsNone(quote.hire_withdrawn_on)
-		self.assertEqual(frappe.db.get_value("Partner Lead", quote.lead, "stage"), "Open")
+		self.assertEqual(frappe.db.get_value("Partner Lead", quote.lead, "stage"), "Ready to Close")
 
 	def last_system_message(self):
 		return frappe.get_all(

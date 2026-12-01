@@ -62,6 +62,18 @@ class PartnerLead(Document):
 			self.flags.won_by_hire = True
 			self._save_as_system()
 
+	def ready_to_close(self):
+		"""The customer asked to hire the partner. A won lead stays won."""
+		if self.stage not in ("Won", "Ready to Close"):
+			self.stage = "Ready to Close"
+			self._save_as_system()
+
+	def end_hire_request(self):
+		"""The hire request ended without a hire, so the lead is worked again."""
+		if self.stage == "Ready to Close":
+			self.stage = "Open"
+			self._save_as_system()
+
 	def lose(self, reason: str):
 		"""The partner declined the customer's brief. A lead already won or closed stays as it is."""
 		if self.stage not in CLOSED_STAGES:

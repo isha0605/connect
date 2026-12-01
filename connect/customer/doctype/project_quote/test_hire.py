@@ -55,7 +55,7 @@ class TestHireOwnership(IntegrationTestCase):
 
 	def test_a_hire_shows_on_the_project_the_lead_and_the_partners_customers(self):
 		self.set_quote("Hire Requested")
-		self.assertEqual(self.records(), ("Hiring", self.quote.name, PARTNER, "Open", False))
+		self.assertEqual(self.records(), ("Hiring", self.quote.name, PARTNER, "Ready to Close", False))
 
 		self.set_quote("Hired")
 		self.assertEqual(self.records(), ("Hired", self.quote.name, PARTNER, "Won", True))

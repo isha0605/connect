@@ -31,7 +31,7 @@ OPEN_FOR_PARTNER_STATUSES = ("Awaiting", "Quoted", "Interested", "Hire Requested
 DECLINED_LOST_REASON = "Not taking new clients"
 # The customer set the quote aside; Restore reopens only a lead lost for this reason.
 CUSTOMER_DECLINED_LOST_REASON = "Customer declined the quote"
-# The customer took back their hire request; asking the partner again reopens only a lead lost for this reason.
+# The customer took back their hire request.
 HIRE_WITHDRAWN_LOST_REASON = "Customer withdrew the hire request"
 MAX_WEEKS = 104
 NOTE_LIMIT = 300
@@ -90,7 +90,7 @@ class ProjectQuote(Document):
 			self._lose_lead(DECLINED_LOST_REASON)
 		if self.has_value_changed("status"):
 			self._follow_customer_decision()
-			self._follow_hire_withdrawal()
+			self._follow_hire_request()
 		if self.lead and any(self.has_value_changed(field) for field in FRAPPE_CRM_FIELDS):
 			from connect.crm_partner_leads import queue_partner_lead_sync
 
@@ -213,14 +213,18 @@ class ProjectQuote(Document):
 			if lead.stage == "Lost" and lead.lost_reason == CUSTOMER_DECLINED_LOST_REASON:
 				lead.reopen()
 
-	def _follow_hire_withdrawal(self):
-		"""Withdrawing the hire request loses the partner's lead; asking them again reopens it."""
-		if self.hire_withdrawn_on and self.has_value_changed("hire_withdrawn_on"):
+	def _follow_hire_request(self):
+		"""A hire request makes the partner's lead Ready to Close. Withdrawing it loses the lead;
+		a decline or expiry opens it again."""
+		before = self.get_doc_before_save()
+		if not self.lead or self.status == "Hired":
+			return
+		if self.status == "Hire Requested":
+			frappe.get_doc("Partner Lead", self.lead).ready_to_close()
+		elif self.hire_withdrawn_on and self.has_value_changed("hire_withdrawn_on"):
 			self._lose_lead(HIRE_WITHDRAWN_LOST_REASON)
-		elif self.status == "Hire Requested" and self.lead:
-			lead = frappe.get_doc("Partner Lead", self.lead)
-			if lead.stage == "Lost" and lead.lost_reason == HIRE_WITHDRAWN_LOST_REASON:
-				lead.reopen()
+		elif before and before.status == "Hire Requested":
+			frappe.get_doc("Partner Lead", self.lead).end_hire_request()
 
 	def _check_hire_change(self):
 		"""One hire per project, and a completed project's hire is final."""
