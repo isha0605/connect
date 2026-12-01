@@ -9,9 +9,9 @@ import { toast } from "frappe-ui"
 import {
 	BILLING,
 	STAGES,
-	WANTS_TO_LINK,
+	AWAITING_APPROVAL,
 	approveLink,
-	isWaitingToLink,
+	isAwaitingApproval,
 	longDate,
 	money,
 	toCustomer,
@@ -39,8 +39,8 @@ const DETAIL_FIELDS = [
 	{ key: "industry", label: "Industry", type: "text" },
 	{ key: "country", label: "Country", type: "text" },
 ]
-// A linked customer moves between these by hand; Wants to link only leaves through Approve link.
-const LINKED_STAGES = Object.keys(STAGES).filter((stage) => stage !== WANTS_TO_LINK)
+// A linked customer moves between these by hand; Awaiting approval only leaves through Approve link.
+const LINKED_STAGES = Object.keys(STAGES).filter((stage) => stage !== AWAITING_APPROVAL)
 
 export default function setup(context) {
 	startTracking(context)
@@ -85,7 +85,7 @@ export default function setup(context) {
 	}
 
 	// ── Top bar: owner, stage and Approve link ──────────────────────────────
-	const isWaiting = computed(() => Boolean(customer.value && isWaitingToLink(customer.value)))
+	const isWaiting = computed(() => Boolean(customer.value && isAwaitingApproval(customer.value)))
 	const stageMenu = computed(() =>
 		LINKED_STAGES.map((stage) => ({
 			label: stage,
@@ -299,7 +299,7 @@ export default function setup(context) {
 		linkedLabel: computed(() => {
 			const c = customer.value
 			if (!c) return ""
-			if (isWaitingToLink(c)) return "Waiting for your approval"
+			if (isAwaitingApproval(c)) return "Waiting for your approval"
 			return c.linkedOn ? longDate(c.linkedOn) : "Linked"
 		}),
 		isDemo: computed(() => Boolean(customer.value?.isDemo && customer.value.sites.length)),

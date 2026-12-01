@@ -11,12 +11,12 @@ from connect.permissions import _has_partner_access
 
 
 # Waiting for the team to approve linking the customer's Frappe Cloud account.
-WANTS_TO_LINK = "Wants to link"
+AWAITING_APPROVAL = "Awaiting approval"
 
 
 class PartnerCustomer(Document):
 	"""A customer a partner works with. A Connect customer becomes one when the partner accepts
-	their hire request. They start as Wants to link, and Onboarding once the team approves
+	their hire request. They start as Awaiting approval, and Onboarding once the team approves
 	the link. One per partner and customer."""
 
 	def validate(self):
@@ -37,14 +37,14 @@ class PartnerCustomer(Document):
 			going_live.unmark_projects_live(self)
 
 	def is_linked(self) -> bool:
-		return self.stage != WANTS_TO_LINK
+		return self.stage != AWAITING_APPROVAL
 
 	def _validate_stage_change(self):
-		"""A link is approved once, into Onboarding, and never taken back to Wants to link."""
+		"""A link is approved once, into Onboarding, and never taken back to Awaiting approval."""
 		before = self.get_doc_before_save().stage
-		if self.stage == WANTS_TO_LINK:
-			frappe.throw(_("A linked customer can't go back to Wants to link."))
-		if before == WANTS_TO_LINK:
+		if self.stage == AWAITING_APPROVAL:
+			frappe.throw(_("A linked customer can't go back to Awaiting approval."))
+		if before == AWAITING_APPROVAL:
 			if self.stage != "Onboarding":
 				frappe.throw(_("Approve the link first: the customer starts at Onboarding."))
 			self.linked_on = now_datetime()
@@ -70,7 +70,7 @@ def add_won_customer(quote) -> str:
 				"doctype": "Partner Customer",
 				"partner": quote.partner,
 				"customer": customer,
-				"stage": WANTS_TO_LINK,
+				"stage": AWAITING_APPROVAL,
 				"source": "Connect",
 				"assigned_to": quote.lead and frappe.db.get_value("Partner Lead", quote.lead, "assigned_to"),
 				"quote": quote.name,

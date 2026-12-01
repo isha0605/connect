@@ -80,7 +80,7 @@ def _conversation(row, threads: list[str], quotes: list) -> dict:
 
 def update_customer(name: str, stage=None, assigned_to=None) -> dict:
 	"""Sets what the team changed. A None value is left as it is; an empty owner unassigns.
-	Moving a customer who wants to link to Onboarding approves the link."""
+	Moving a customer awaiting approval to Onboarding approves the link."""
 	row = _get_customer_row(name)
 	doc = frappe.get_doc("Partner Customer", row.name)
 	if stage is not None:

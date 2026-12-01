@@ -1,7 +1,7 @@
 import re
 import zlib
 
-from connect.partner.doctype.partner_customer.partner_customer import WANTS_TO_LINK
+from connect.partner.doctype.partner_customer.partner_customer import AWAITING_APPROVAL
 
 CURRENCY = "INR"
 
@@ -20,7 +20,7 @@ def customer_billing(records: list) -> dict[str, dict]:
 
 def _demo_billing(record) -> dict:
 	# Frappe Cloud shares a customer's sites with the partner only once the link is approved.
-	if record.stage == WANTS_TO_LINK:
+	if record.stage == AWAITING_APPROVAL:
 		return {"sites": [], "mrr": 0, "currency": CURRENCY, "is_demo": True}
 
 	slug = re.sub(r"[^a-z0-9]+", "-", (record.customer_name or record.customer).lower()).strip("-")
