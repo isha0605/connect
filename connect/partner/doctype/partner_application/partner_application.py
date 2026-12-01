@@ -317,10 +317,7 @@ def unregister():
 @frappe.whitelist()
 def get_certificate_link_status():
 	from connect.partner.doctype.certificate_application.certificate_application import free_certification_status
-	from connect.partner.doctype.certificate_link_request.certificate_link_request import (
-		certificate_url,
-		course_page_url,
-	)
+	from connect.partner.doctype.certificate_link_request.certificate_link_request import course_page_url
 	from connect.partner.doctype.partner.partner import _my_partner
 	from connect.partner.doctype.partner_certificate.partner_certificate import course_label, is_expired
 
@@ -331,13 +328,13 @@ def get_certificate_link_status():
 		filters={"partner": partner},
 		fields=[
 			"name", "course", "partner_member_email", "partner_member_name", "issue_date", "expiry_date",
-			"school_certificate_id",
+			"school_certificate_id", "certificate_link",
 		],
 		order_by="issue_date desc",
 	)
 	for certificate in linked_certificates:
 		certificate.course_label = course_label(certificate.course)
-		certificate.certificate_url = certificate_url(certificate.course, certificate.school_certificate_id)
+		certificate.certificate_url = certificate.certificate_link
 		certificate.is_expired = is_expired(certificate.expiry_date)
 	link_requests = frappe.get_all(
 		"Certificate Link Request",

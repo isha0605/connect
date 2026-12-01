@@ -1,6 +1,8 @@
 # Copyright (c) 2026, Isha and Contributors
 # See license.txt
 
+from urllib.parse import urlencode
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
@@ -28,11 +30,13 @@ def is_school_enabled() -> bool:
 	return bool(frappe.db.get_single_value("Integration Settings", "school_enabled"))
 
 
-def certificate_url(course: str | None, school_certificate_id: str | None) -> str | None:
-	"""The certificate's public page on Frappe School."""
-	if not (course and school_certificate_id):
-		return None
-	return f"{_school_url()}/courses/{course}/{school_certificate_id}"
+def school_certificate_link(school_certificate_id: str, template: str | None) -> str:
+	"""The certificate's PDF on Frappe School, in its own print format: the link Frappe School's
+	sync gives frappe.io. Frappe School has no certificate page any more."""
+	query = {"doctype": "LMS Certificate", "name": school_certificate_id}
+	if template:
+		query["format"] = template
+	return f"{_school_url()}/api/method/frappe.utils.print_format.download_pdf?{urlencode(query)}"
 
 
 def course_page_url(certificate_type: str) -> str:
@@ -147,7 +151,7 @@ def school_certificates(user_email: str, courses: list[str]) -> list[dict]:
 		return client.get_list(
 			"LMS Certificate",
 			filters=[["member", "=", user_email], ["course", "in", courses]],
-			fields=["name", "course", "issue_date", "expiry_date", "member", "member_name"],
+			fields=["name", "course", "issue_date", "expiry_date", "member", "member_name", "template"],
 			order_by="issue_date desc",
 		)
 	except Exception:
@@ -176,6 +180,7 @@ def _fetch_school_certificate(user_email: str, courses: list[str]) -> tuple[str,
 	row_values = {
 		"course": course,
 		"school_certificate_id": match.get("name"),
+		"certificate_link": school_certificate_link(match.get("name"), match.get("template")),
 		"issue_date": match.get("issue_date"),
 		"expiry_date": match.get("expiry_date"),
 		"partner_member_email": user_email,
