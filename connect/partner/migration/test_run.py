@@ -106,6 +106,7 @@ def lms_certificate(name, **values):
 		"issue_date": "2025-02-01",
 		"expiry_date": "2027-02-01",
 		"frappe_school_certificate_id": name,
+		"link": f"https://school.frappe.io/api/method/frappe.utils.print_format.download_pdf?name={name}",
 		**values,
 	}
 
@@ -266,7 +267,7 @@ class TestMigration(IntegrationTestCase):
 		certificate = frappe.db.get_value(
 			"Partner Certificate",
 			{"partner_member_email": SCHOOL_HOLDER},
-			["partner", "course", "expiry_date", "school_certificate_id"],
+			["partner", "course", "expiry_date", "school_certificate_id", "certificate_link"],
 			as_dict=True,
 		)
 		self.assertEqual(
@@ -278,6 +279,7 @@ class TestMigration(IntegrationTestCase):
 			),
 			(PARTNER_ID, "frappe-developer-certification", "2027-02-01", "CERT-0001"),
 		)
+		self.assertTrue(certificate.certificate_link.endswith("download_pdf?name=CERT-0001"))
 		self.assertEqual(frappe.db.get_value("Partner", PARTNER_ID, "framework_certified"), 1)
 
 	def test_the_same_certificate_on_both_sites_is_kept_once(self):
@@ -296,6 +298,19 @@ class TestMigration(IntegrationTestCase):
 		)
 		for record in ("frappe.io:LMS Certificate:CERT-0002", "Press:Partner Certificate:PCERT-NEW"):
 			self.assertEqual(frappe.db.get_value("Migration Record", record, "target_name"), certificate)
+
+	def test_a_certificate_linked_from_the_other_site_gets_the_link_it_was_missing(self):
+		exports = make_exports()
+		exports[("frappe.io", "LMS Certificate")] = [
+			lms_certificate("CERT-0004", member_email=HOLDER, course="erpnext-distribution", link=None)
+		]
+
+		self.migrate(exports)
+
+		link = frappe.db.get_value(
+			"Partner Certificate", {"partner_member_email": HOLDER}, "certificate_link"
+		)
+		self.assertEqual(link, certificate("PCERT-NEW", "2025-01-10")["certificate_link"])
 
 	def test_a_certificate_without_a_course_is_listed_and_its_partner_still_comes_over(self):
 		exports = make_exports()

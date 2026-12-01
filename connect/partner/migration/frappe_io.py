@@ -174,8 +174,11 @@ CERTIFICATE = Mapping(
 		"issue_date": "issue_date",
 		"expiry_date": "expiry_date",
 		"frappe_school_certificate_id": "school_certificate_id",
+		"link": "certificate_link",
 	},
 	read_by_rules=frozenset({"partner"}),
+	# The link only opens the certificate's PDF: a bad one shouldn't hold back the certificate.
+	may_drop=frozenset({"certificate_link"}),
 )
 _HOLDER_EMAIL = "member_email"
 

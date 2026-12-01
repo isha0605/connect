@@ -42,7 +42,7 @@ def migrate_certificate(
 	existing = frappe.db.get_value(
 		"Partner Certificate",
 		{"partner_member_email": email, "course": course},
-		["name", "partner"],
+		["name", "partner", "certificate_link"],
 		as_dict=True,
 	)
 
@@ -50,10 +50,14 @@ def migrate_certificate(
 		report.add("conflicts", f"{label} belongs to {existing.partner}")
 		return
 	if existing:
-		frappe.db.set_value("Partner Certificate", existing.name, "partner", partner)
+		# The other source may have had no link for it.
+		link = existing.certificate_link or values.get("certificate_link")
+		frappe.db.set_value(
+			"Partner Certificate", existing.name, {"partner": partner, "certificate_link": link}
+		)
 		remember(mapping, source_name, existing.name)
 		report.add("certificates_linked", f"{label} → {existing.name}")
 		return
 
-	name, outcome = save(mapping, source_name, {**values, "partner": partner})
+	name, outcome = save(mapping, source_name, {**values, "partner": partner}, report=report)
 	report.add(f"certificates_{outcome.replace(' ', '_')}", f"{label} → {name}")

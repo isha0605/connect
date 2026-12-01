@@ -89,9 +89,18 @@ CERTIFICATE = Mapping(
 	source_doctype="Partner Certificate",
 	target_doctype="Partner Certificate",
 	fields={
-		field: field for field in ("course", "partner_member_email", "partner_member_name", "issue_date")
+		field: field
+		for field in (
+			"course",
+			"partner_member_email",
+			"partner_member_name",
+			"issue_date",
+			"certificate_link",
+		)
 	},
-	read_by_rules=frozenset({"team", "certificate_link"}),
+	read_by_rules=frozenset({"team"}),
+	# The link only opens the certificate's PDF: a bad one shouldn't hold back the certificate.
+	may_drop=frozenset({"certificate_link"}),
 )
 AUDIT = Mapping(
 	source=SOURCE,
