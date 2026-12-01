@@ -264,6 +264,47 @@ def get_partner_application_permission_query_conditions(user, doctype=None):
 	return _current_admin_partner_sql(user, "tabPartner Application")
 
 
+def has_partner_resource_folder_permission(doc, ptype="read", user=None, **kwargs):
+	"""Controllers can only deny access on top of the 'Connect Partner' role baseline, never grant it."""
+	user = user or frappe.session.user
+	return _is_frappe_staff(user) or _is_on_a_partner_team(user)
+
+
+def get_partner_resource_folder_permission_query_conditions(user, doctype=None):
+	user = user or frappe.session.user
+	if _is_frappe_staff(user) or _is_on_a_partner_team(user):
+		return ""
+	return "1 = 0"
+
+
+def has_partner_resource_permission(doc, ptype="read", user=None, **kwargs):
+	"""Controllers can only deny access on top of the 'Connect Partner' role baseline, never grant it.
+	Frappe sends the resource's private file only when this allows reading the resource."""
+	user = user or frappe.session.user
+	if _is_frappe_staff(user):
+		return True
+	return bool(doc.is_published) and _is_on_a_partner_team(user)
+
+
+def get_partner_resource_permission_query_conditions(user, doctype=None):
+	user = user or frappe.session.user
+	if _is_frappe_staff(user):
+		return ""
+	if not _is_on_a_partner_team(user):
+		return "1 = 0"
+	return "`tabPartner Resource`.is_published = 1"
+
+
+def _is_frappe_staff(user) -> bool:
+	return frappe.get_cached_value("User", user, "user_type") == "System User"
+
+
+def _is_on_a_partner_team(user) -> bool:
+	# Not the 'Connect Partner' role: someone removed from a team keeps it, as the role is taken
+	# away only when the membership record is deleted.
+	return bool(_current_partner(user))
+
+
 def _current_admin_partner_sql(user, table) -> str:
 	"""SQL for rows of `table` that belong to the partner the user works for now and runs."""
 	membership = get_current_membership(user)

@@ -165,6 +165,8 @@ permission_query_conditions = {
 	"Requirement": "connect.customer.doctype.requirement.requirement.get_permission_query_conditions",
 	"Partner CRM Settings": "connect.permissions.get_partner_crm_settings_permission_query_conditions",
 	"Partner Application": "connect.permissions.get_partner_application_permission_query_conditions",
+	"Partner Resource Folder": "connect.permissions.get_partner_resource_folder_permission_query_conditions",
+	"Partner Resource": "connect.permissions.get_partner_resource_permission_query_conditions",
 }
 
 has_permission = {
@@ -181,6 +183,8 @@ has_permission = {
 	"Requirement": "connect.customer.doctype.requirement.requirement.has_permission",
 	"Partner CRM Settings": "connect.permissions.has_partner_crm_settings_permission",
 	"Partner Application": "connect.permissions.has_partner_application_permission",
+	"Partner Resource Folder": "connect.permissions.has_partner_resource_folder_permission",
+	"Partner Resource": "connect.permissions.has_partner_resource_permission",
 }
 
 # Search
