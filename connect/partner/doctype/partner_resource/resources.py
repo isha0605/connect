@@ -6,7 +6,7 @@ from collections import Counter
 import frappe
 from frappe import _
 
-FILE_FIELDS = ["name", "title", "file_type", "file"]
+FILE_FIELDS = ["name", "title", "file_type", "file", "link"]
 
 
 def resource_folders() -> list[dict]:
@@ -24,8 +24,8 @@ def resource_folders() -> list[dict]:
 
 
 def folder_resources(folder: str) -> dict:
-	"""One folder on the Resources page: its files in sort order, with the private link that
-	downloads each one."""
+	"""One folder on the Resources page: its files and links in sort order, with the private link
+	that downloads each file."""
 	found = frappe.get_list(
 		"Partner Resource Folder", filters={"name": folder}, fields=["name", "description"]
 	)
@@ -38,7 +38,7 @@ def folder_resources(folder: str) -> dict:
 		fields=FILE_FIELDS,
 		order_by="sort_order asc, title asc",
 	)
-	sizes = _file_sizes([row.file for row in files])
+	sizes = _file_sizes([row.file for row in files if row.file])
 	return {
 		**found[0],
 		"files": [
@@ -48,6 +48,7 @@ def folder_resources(folder: str) -> dict:
 				"file_type": row.file_type,
 				"file_url": row.file,
 				"file_size_bytes": sizes.get(row.file),
+				"link": row.link,
 			}
 			for row in files
 		],
