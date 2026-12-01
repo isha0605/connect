@@ -16,6 +16,7 @@ import {
 	MultiSelect,
 	Spinner,
 	TextInput,
+	TimePicker,
 	call,
 	dialog,
 	toast,
@@ -290,11 +291,6 @@ const WEEKDAYS = [
 	{ key: "sunday", label: "Sun" },
 ]
 const AFTER_HOURS = ["Do nothing", "Suggest sending silently", "Always send silently"]
-// Half-hour steps, as HH:mm.
-const TIMES = Array.from({ length: 48 }, (_, i) => {
-	const h = String(Math.floor(i / 2)).padStart(2, "0")
-	return `${h}:${i % 2 ? "30" : "00"}`
-})
 const saved = ref(null)
 const workDays = ref([])
 const workStart = ref("09:00")
@@ -533,7 +529,7 @@ const HEADINGS = {
 	users: { title: "Users", description: "People at your company" },
 	hours: {
 		title: "Working hours",
-		description: "Set when you're at work. Outside these hours, Connect can suggest sending your messages silently.",
+		description: "Customers see when you're away, and your reply-time SLA pauses outside these hours.",
 	},
 	company: {
 		title: "Company details",
@@ -734,28 +730,23 @@ onBeforeUnmount(() => window.removeEventListener("connect:open-settings", openSe
 
 					<!-- Working hours -->
 					<template v-else-if="tab === 'hours'">
-						<span class="mb-1.5 block text-base text-ink-gray-7">Work days</span>
-						<div class="mb-4 flex flex-wrap gap-1.5">
-							<button
+						<span id="work-days-label" class="mb-1.5 block text-base text-ink-gray-7">Days</span>
+						<div class="mb-4 flex flex-wrap gap-1.5" role="group" aria-labelledby="work-days-label">
+							<Button
 								v-for="d in WEEKDAYS"
 								:key="d.key"
-								type="button"
-								class="h-8 rounded-lg px-3.5 text-base text-ink-gray-8 transition-colors"
-								:class="workDays.includes(d.key) ? 'bg-surface-gray-2' : 'hover:bg-surface-gray-1'"
+								:label="d.label"
+								:variant="workDays.includes(d.key) ? 'solid' : 'subtle'"
+								:aria-pressed="workDays.includes(d.key)"
 								@click="toggleDay(d.key)"
-							>
-								{{ d.label }}
-							</button>
+							/>
 						</div>
 						<div class="mb-4 flex gap-3">
-							<FormControl v-model="workStart" class="min-w-0 flex-1" label="Starts" type="select" :options="TIMES" size="md" variant="outline" />
-							<FormControl v-model="workEnd" class="min-w-0 flex-1" label="Ends" type="select" :options="TIMES" size="md" variant="outline" />
+							<TimePicker v-model="workStart" class="min-w-0 flex-1" label="From" :interval="30" size="md" variant="outline" />
+							<TimePicker v-model="workEnd" class="min-w-0 flex-1" label="To" :interval="30" size="md" variant="outline" />
 						</div>
-						<FormControl v-model="afterHours" class="mb-1.5" label="Messaging after hours" type="select" :options="AFTER_HOURS" size="md" />
-						<span class="block text-p-sm text-ink-gray-5">
-							Choose what happens when you message outside your working hours. Silent messages are delivered but
-							don't notify anyone; they'll see them when they're back.
-						</span>
+						<FormControl v-model="afterHours" class="mb-1.5" label="Your messages after hours" type="select" :options="AFTER_HOURS" size="md" />
+						<span class="block text-p-sm text-ink-gray-5">Silent messages arrive without a notification.</span>
 						<span v-if="hoursChanged && hoursError" class="mt-3 block text-p-sm text-ink-red-4">{{ hoursError }}</span>
 						<div class="mt-5 flex justify-end">
 							<Button
