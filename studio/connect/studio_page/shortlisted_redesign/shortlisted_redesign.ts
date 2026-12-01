@@ -2,9 +2,10 @@
 // that partner (partnerConnect.ts), and a guest's shortlist is added to their account once they
 // sign in.
 
-import { watch } from "vue"
+import { computed, watch } from "vue"
 import { carryGuestShortlist } from "@app/utils/guestShortlist"
 import { hourlyRate, viewerCurrency } from "@app/utils/money"
+import { partnerSummary } from "@app/utils/partnerCard"
 import { partnerConnect } from "@app/utils/partnerConnect"
 import { removeGuestSavedRow, removeSavedRow } from "@app/utils/shortlist"
 import { useMyContext } from "@app/utils/myContext"
@@ -23,12 +24,21 @@ export default function setup(context) {
 		context.localShortlistDetails.update({ params: { names: JSON.stringify(names || []) } }),
 	)
 
+	// The account's partners, then any a guest saved in this browser that the account doesn't have yet.
+	const savedRows = computed(() => {
+		const saved = context.myShortlistFull.data || []
+		const guestOnly = (context.localShortlistDetails.data || []).filter((row) => !saved.some((savedRow) => savedRow.name === row.name))
+		return saved.concat(guestOnly)
+	})
+
 	// The cards show each partner's rate in their own currency, with a rough amount in the customer's.
 	const rateFor = (amount, currency) => hourlyRate(amount, currency, viewerCurrency(myContext.data))
 	return {
 		myContext,
 		...partnerConnect(context),
 		hourlyRate: rateFor,
+		savedRows,
+		partnerSummary,
 		removeSavedPartner: (partner) => removeSavedPartner(context, partner),
 	}
 }
