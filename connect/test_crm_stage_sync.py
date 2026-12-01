@@ -182,9 +182,9 @@ class IntegrationTestCRMStageSync(IntegrationTestCase):
 		self.assertFalse(crm.sent("POST", CONVERT_TO_DEAL))
 
 	def test_an_unmatched_stage_is_noted_on_the_lead_and_cleared_once_one_syncs(self):
-		crm = self.move("Closed")
+		crm = self.move("Proposal/Quotation")
 		self.assertFalse(crm.sent("PUT", "/api/resource/"))
-		self.assertIn("Closed", self.lead_doc().crm_stage_note)
+		self.assertIn("Proposal/Quotation", self.lead_doc().crm_stage_note)
 
 		self.move("Follow Up")
 		self.assertFalse(self.lead_doc().crm_stage_note)
