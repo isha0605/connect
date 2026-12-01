@@ -119,7 +119,6 @@ export default function setup(context) {
 			folders.value.map((row) => ({
 				name: row.name,
 				to: { query: { folder: row.name } },
-				description: row.description || "",
 				count: `${row.file_count} ${row.file_count === 1 ? "file" : "files"}`,
 			})),
 		),
