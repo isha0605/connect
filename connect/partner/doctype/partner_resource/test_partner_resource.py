@@ -54,6 +54,19 @@ class IntegrationTestPartnerResource(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			make_resource("https://example.com/deck.pdf")
 
+	def test_a_link_takes_the_place_of_a_file(self):
+		resource = make_resource(None, link="https://example.com/webinar")
+		self.assertEqual(resource.file_type, "Link")
+
+	def test_a_resource_needs_exactly_one_https_file_or_link(self):
+		for file_url, link in (
+			(None, None),
+			(make_file("both-deck.pptx"), "https://example.com/webinar"),
+			(None, "http://example.com/webinar"),
+		):
+			with self.assertRaises(frappe.ValidationError, msg=(file_url, link)):
+				make_resource(file_url, link=link)
+
 	def test_the_file_type_is_set_from_the_file_name(self):
 		for file_name, file_type in (
 			("/private/files/overview.PPTX", "Slides"),

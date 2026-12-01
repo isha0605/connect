@@ -13,6 +13,7 @@ const FILE_TYPES = {
 	Slides: { icon: "lucide-presentation", color: "var(--ink-orange-6)" },
 	Image: { icon: "lucide-image", color: "var(--ink-violet-6)" },
 	ZIP: { icon: "lucide-file-archive", color: "var(--ink-gray-6)" },
+	Link: { icon: "lucide-link", color: "var(--ink-blue-6)" },
 	Other: { icon: "lucide-file", color: "var(--ink-gray-6)" },
 }
 
@@ -33,16 +34,18 @@ function formatSize(bytes) {
 	return `${power < 2 ? Math.round(size) : size.toFixed(1)} ${units[power]}`
 }
 
+// A link shows the site it opens, so a partner knows where they are going.
 function toFile(row) {
 	const type = FILE_TYPES[row.file_type] || FILE_TYPES.Other
+	const details = row.link ? new URL(row.link).hostname : formatSize(row.file_size_bytes)
 	return {
 		name: row.name,
 		title: row.title,
-		downloadLabel: `Download ${row.title}`,
-		href: row.file_url,
+		downloadLabel: `${row.link ? "Open" : "Download"} ${row.title}`,
+		href: row.link || row.file_url,
 		icon: type.icon,
 		color: type.color,
-		meta: [row.file_type, formatSize(row.file_size_bytes)].filter(Boolean).join(" · "),
+		meta: [row.file_type, details].filter(Boolean).join(" · "),
 	}
 }
 

@@ -17,6 +17,7 @@ DECKS = "_Test Page Decks"
 BROCHURES = "_Test Page Brochures"
 DRAFTS_ONLY = "_Test Page Drafts Only"
 EMPTY = "_Test Page Empty"
+LINKS = "_Test Page Links"
 TEST_FOLDERS = (DECKS, BROCHURES, DRAFTS_ONLY, EMPTY)
 
 
@@ -65,6 +66,17 @@ class IntegrationTestResourcesPage(IntegrationTestCase):
 		self.assertEqual((first["file_type"], first["file_url"]), ("Slides", self.first.file))
 		self.assertEqual(
 			first["file_size_bytes"], frappe.db.get_value("File", {"file_url": self.first.file}, "file_size")
+		)
+
+	def test_a_folder_lists_a_link_with_its_address_and_no_file(self):
+		make_folder(LINKS, sort_order=0)
+		make_resource(None, folder=LINKS, title="Webinar", link="https://example.com/webinar", is_published=1)
+
+		frappe.set_user(MEMBER)
+		row = folder_resources(LINKS)["files"][0]
+		self.assertEqual(
+			(row["file_type"], row["link"], row["file_url"], row["file_size_bytes"]),
+			("Link", "https://example.com/webinar", None, None),
 		)
 
 	def test_an_unknown_folder_says_it_does_not_exist(self):

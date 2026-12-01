@@ -3,7 +3,7 @@
  "allow_rename": 0,
  "autoname": "hash",
  "creation": "2026-12-01 12:00:00.000000",
- "description": "A file partners can download from the Resources page, such as a pitch deck or brochure. The file is private: only people allowed to read this record can download it.",
+ "description": "A file or link partners open from the Resources page, such as a pitch deck or a webinar recording. A file is private: only people allowed to read this record can download it.",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -14,6 +14,7 @@
   "sort_order",
   "file_section",
   "file",
+  "link",
   "file_type"
  ],
  "fields": [
@@ -58,29 +59,35 @@
   {
    "fieldname": "file_section",
    "fieldtype": "Section Break",
+   "label": "File or Link"
+  },
+  {
+   "description": "Upload it as a private file. Leave empty when you add a link.",
+   "fieldname": "file",
+   "fieldtype": "Attach",
    "label": "File"
   },
   {
-   "description": "Upload it as a private file.",
-   "fieldname": "file",
-   "fieldtype": "Attach",
-   "label": "File",
-   "reqd": 1
+   "description": "A page partners open in a new tab, such as a webinar recording. Use it instead of a file.",
+   "fieldname": "link",
+   "fieldtype": "Data",
+   "label": "Link",
+   "options": "URL"
   },
   {
-   "description": "Set from the file name.",
+   "description": "Set from the file name, or Link for a link.",
    "fieldname": "file_type",
    "fieldtype": "Select",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "File Type",
-   "options": "PDF\nSlides\nImage\nZIP\nOther",
+   "options": "PDF\nSlides\nImage\nZIP\nLink\nOther",
    "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-01 13:00:00.000000",
+ "modified": "2026-12-01 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Partner",
  "name": "Partner Resource",
