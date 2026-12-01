@@ -1004,28 +1004,6 @@ class IntegrationTestStarterPackImplementation(IntegrationTestCase):
 		finally:
 			frappe.set_user("Administrator")
 
-	def test_the_sidebar_shows_projects_only_once_there_is_one(self):
-		from connect.account import get_my_context
-
-		def context_as(user):
-			frappe.set_user(user)
-			try:
-				return get_my_context()
-			finally:
-				frappe.set_user("Administrator")
-
-		self.assertFalse(context_as("Guest")["has_projects"])
-
-		order = self.paid_order()
-		user, customer, _admin = self.signed_in_buyer(order)
-		# Orders from earlier tests in this class belong to the same buyer.
-		for key in ("user", "customer"):
-			frappe.db.set_value("Starter Pack Order", {key: user if key == "user" else customer}, "payment_status", "Unpaid")
-		self.assertFalse(context_as(user)["has_projects"])
-
-		order.db_set("payment_status", "Paid")
-		self.assertEqual(context_as(user)["projects_route"], "/projects")
-
 	def test_the_return_page_has_the_project(self):
 		order = self.paid_order()
 		result = get_order(order.name)

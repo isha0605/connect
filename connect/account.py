@@ -103,15 +103,11 @@ def get_my_context():
 		# The sidebar offers "Switch company" only to someone on more than one partner's team.
 		partner_membership["can_switch"] = len(get_active_memberships(user)) > 1
 	signed_in = user != "Guest"
-	projects_route = get_projects_route(user, customer) if signed_in else None
 	return {
 		"user": user,
 		"full_name": frappe.db.get_value("User", user, "full_name") if signed_in else None,
 		"customer": customer_membership,
 		"partner": partner_membership,
-		# The sidebar's Projects item: shown once the buyer has something to show there.
-		"has_projects": bool(projects_route),
-		"projects_route": projects_route,
 		"unread_notifications": unread_notification_count(user) if signed_in else 0,
 	}
 
@@ -152,20 +148,3 @@ def partner_home_route(level: str, is_approved: bool) -> str:
 	return "/partner-listing"
 
 
-def get_projects_route(user, customer=None):
-	"""Where the sidebar's Projects goes — the projects list — once the buyer has something
-	there: a paid Starter Pack order, a project of their own, or saved requirements. Else
-	nowhere (no Projects)."""
-	or_filters = {"user": user}
-	if customer:
-		or_filters["customer"] = customer
-	has_order = frappe.get_all(
-		"Starter Pack Order",
-		filters={"payment_status": ["in", ["Paid", "Partially Refunded"]]},
-		or_filters=or_filters,
-		limit=1,
-		pluck="name",
-	)
-	if has_order or frappe.db.exists("Customer Project", {"user": user}):
-		return "/projects"
-	return None
