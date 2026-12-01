@@ -96,7 +96,7 @@
            "baseStyles": {
             "display": "flex",
             "flexDirection": "column",
-            "paddingBottom": "{{ ((myShortlist.data || []).concat((localShortlist || []).filter(name => !(myShortlist.data || []).includes(name)))).length ? '96px' : '0px' }}"
+            "paddingBottom": "{{ (myShortlist.data || []).length ? '96px' : '0px' }}"
            },
            "children": [
             {
@@ -1149,7 +1149,7 @@
                            "children": [
                             {
                              "attributes": {
-                              "aria-label": "{{ ((myShortlist.data || []).includes(item.name) || (localShortlist || []).includes(item.name)) ? 'Remove ' + item.company_name + ' from saved' : 'Save ' + item.company_name }}"
+                              "aria-label": "{{ (myShortlist.data || []).includes(item.name) ? 'Remove ' + item.company_name + ' from saved' : 'Save ' + item.company_name }}"
                              },
                              "baseStyles": {
                               "alignItems": "center",
@@ -1170,7 +1170,7 @@
                              "componentName": "Button",
                              "componentProps": {
                               "size": "md",
-                              "tooltip": "{{ ((myShortlist.data || []).includes(item.name) || (localShortlist || []).includes(item.name)) ? 'Remove from saved' : 'Save' }}",
+                              "tooltip": "{{ (myShortlist.data || []).includes(item.name) ? 'Remove from saved' : 'Save' }}",
                               "variant": "ghost"
                              },
                              "componentSlots": {
@@ -1187,14 +1187,15 @@
                                  "componentId": "Button-shortlist-gold-icon",
                                  "componentName": "HTML",
                                  "componentProps": {
-                                  "html": "{{ '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"' + (((myShortlist.data || []).includes(item.name) || (localShortlist || []).includes(item.name)) ? 'currentColor' : 'none') + '\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\"/></svg>' }}"
+                                  "html": "{{ '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"' + ((myShortlist.data || []).includes(item.name) ? 'currentColor' : 'none') + '\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\"/></svg>' }}"
                                  },
                                  "componentSlots": {}
                                 }
                                ],
                                "slotId": "Button-shortlist-gold:icon"
                               }
-                             }
+                             },
+                             "visibilityCondition": "myContext.data?.customer"
                             },
                             {
                              "baseStyles": {},
@@ -1646,7 +1647,7 @@
                            "children": [
                             {
                              "attributes": {
-                              "aria-label": "{{ ((myShortlist.data || []).includes(item.name) || (localShortlist || []).includes(item.name)) ? 'Remove ' + item.company_name + ' from saved' : 'Save ' + item.company_name }}"
+                              "aria-label": "{{ (myShortlist.data || []).includes(item.name) ? 'Remove ' + item.company_name + ' from saved' : 'Save ' + item.company_name }}"
                              },
                              "baseStyles": {
                               "alignItems": "center",
@@ -1667,7 +1668,7 @@
                              "componentName": "Button",
                              "componentProps": {
                               "size": "md",
-                              "tooltip": "{{ ((myShortlist.data || []).includes(item.name) || (localShortlist || []).includes(item.name)) ? 'Remove from saved' : 'Save' }}",
+                              "tooltip": "{{ (myShortlist.data || []).includes(item.name) ? 'Remove from saved' : 'Save' }}",
                               "variant": "ghost"
                              },
                              "componentSlots": {
@@ -1684,14 +1685,15 @@
                                  "componentId": "Button-shortlist-gold-icon-b2",
                                  "componentName": "HTML",
                                  "componentProps": {
-                                  "html": "{{ '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"' + (((myShortlist.data || []).includes(item.name) || (localShortlist || []).includes(item.name)) ? 'currentColor' : 'none') + '\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\"/></svg>' }}"
+                                  "html": "{{ '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"' + ((myShortlist.data || []).includes(item.name) ? 'currentColor' : 'none') + '\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\"/></svg>' }}"
                                  },
                                  "componentSlots": {}
                                 }
                                ],
                                "slotId": "Button-shortlist-gold-b2:icon"
                               }
-                             }
+                             },
+                             "visibilityCondition": "myContext.data?.customer"
                             },
                             {
                              "baseStyles": {},
@@ -2245,7 +2247,7 @@
                              "children": [
                               {
                                "attributes": {
-                                "aria-label": "{{ ((myShortlist.data || []).includes(item.name) || (localShortlist || []).includes(item.name)) ? 'Remove ' + item.company_name + ' from saved' : 'Save ' + item.company_name }}"
+                                "aria-label": "{{ (myShortlist.data || []).includes(item.name) ? 'Remove ' + item.company_name + ' from saved' : 'Save ' + item.company_name }}"
                                },
                                "baseStyles": {
                                 "alignItems": "center",
@@ -2266,7 +2268,7 @@
                                "componentName": "Button",
                                "componentProps": {
                                 "size": "md",
-                                "tooltip": "{{ ((myShortlist.data || []).includes(item.name) || (localShortlist || []).includes(item.name)) ? 'Remove from saved' : 'Save' }}",
+                                "tooltip": "{{ (myShortlist.data || []).includes(item.name) ? 'Remove from saved' : 'Save' }}",
                                 "variant": "ghost"
                                },
                                "componentSlots": {
@@ -2283,14 +2285,15 @@
                                    "componentId": "Button-shortlist-gold-icon-ctryfb",
                                    "componentName": "HTML",
                                    "componentProps": {
-                                    "html": "{{ '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"' + (((myShortlist.data || []).includes(item.name) || (localShortlist || []).includes(item.name)) ? 'currentColor' : 'none') + '\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\"/></svg>' }}"
+                                    "html": "{{ '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"' + ((myShortlist.data || []).includes(item.name) ? 'currentColor' : 'none') + '\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\"/></svg>' }}"
                                    },
                                    "componentSlots": {}
                                   }
                                  ],
                                  "slotId": "Button-shortlist-gold-ctryfb:icon"
                                 }
-                               }
+                               },
+                               "visibilityCondition": "myContext.data?.customer"
                               },
                               {
                                "baseStyles": {},
@@ -2823,7 +2826,7 @@
                              "children": [
                               {
                                "attributes": {
-                                "aria-label": "{{ ((myShortlist.data || []).includes(item.name) || (localShortlist || []).includes(item.name)) ? 'Remove ' + item.company_name + ' from saved' : 'Save ' + item.company_name }}"
+                                "aria-label": "{{ (myShortlist.data || []).includes(item.name) ? 'Remove ' + item.company_name + ' from saved' : 'Save ' + item.company_name }}"
                                },
                                "baseStyles": {
                                 "alignItems": "center",
@@ -2844,7 +2847,7 @@
                                "componentName": "Button",
                                "componentProps": {
                                 "size": "md",
-                                "tooltip": "{{ ((myShortlist.data || []).includes(item.name) || (localShortlist || []).includes(item.name)) ? 'Remove from saved' : 'Save' }}",
+                                "tooltip": "{{ (myShortlist.data || []).includes(item.name) ? 'Remove from saved' : 'Save' }}",
                                 "variant": "ghost"
                                },
                                "componentSlots": {
@@ -2861,14 +2864,15 @@
                                    "componentId": "Button-shortlist-gold-icon-fb",
                                    "componentName": "HTML",
                                    "componentProps": {
-                                    "html": "{{ '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"' + (((myShortlist.data || []).includes(item.name) || (localShortlist || []).includes(item.name)) ? 'currentColor' : 'none') + '\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\"/></svg>' }}"
+                                    "html": "{{ '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"' + ((myShortlist.data || []).includes(item.name) ? 'currentColor' : 'none') + '\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\"/></svg>' }}"
                                    },
                                    "componentSlots": {}
                                   }
                                  ],
                                  "slotId": "Button-shortlist-gold-fb:icon"
                                 }
-                               }
+                               },
+                               "visibilityCondition": "myContext.data?.customer"
                               },
                               {
                                "baseStyles": {},
@@ -3401,7 +3405,7 @@
                              "children": [
                               {
                                "attributes": {
-                                "aria-label": "{{ ((myShortlist.data || []).includes(item.name) || (localShortlist || []).includes(item.name)) ? 'Remove ' + item.company_name + ' from saved' : 'Save ' + item.company_name }}"
+                                "aria-label": "{{ (myShortlist.data || []).includes(item.name) ? 'Remove ' + item.company_name + ' from saved' : 'Save ' + item.company_name }}"
                                },
                                "baseStyles": {
                                 "alignItems": "center",
@@ -3422,7 +3426,7 @@
                                "componentName": "Button",
                                "componentProps": {
                                 "size": "md",
-                                "tooltip": "{{ ((myShortlist.data || []).includes(item.name) || (localShortlist || []).includes(item.name)) ? 'Remove from saved' : 'Save' }}",
+                                "tooltip": "{{ (myShortlist.data || []).includes(item.name) ? 'Remove from saved' : 'Save' }}",
                                 "variant": "ghost"
                                },
                                "componentSlots": {
@@ -3439,14 +3443,15 @@
                                    "componentId": "Button-shortlist-gold-icon-appfb",
                                    "componentName": "HTML",
                                    "componentProps": {
-                                    "html": "{{ '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"' + (((myShortlist.data || []).includes(item.name) || (localShortlist || []).includes(item.name)) ? 'currentColor' : 'none') + '\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\"/></svg>' }}"
+                                    "html": "{{ '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"' + ((myShortlist.data || []).includes(item.name) ? 'currentColor' : 'none') + '\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\"/></svg>' }}"
                                    },
                                    "componentSlots": {}
                                   }
                                  ],
                                  "slotId": "Button-shortlist-gold-appfb:icon"
                                 }
-                               }
+                               },
+                               "visibilityCondition": "myContext.data?.customer"
                               },
                               {
                                "baseStyles": {},
@@ -3777,11 +3782,12 @@
        "componentId": "saved-partners-bar",
        "componentName": "SavedPartnersBar",
        "componentProps": {
-        "names": "{{ (myShortlist.data || []).concat((localShortlist || []).filter(name => !(myShortlist.data || []).includes(name))) }}",
+        "names": "{{ myShortlist.data || [] }}",
         "route": "/saved-partners"
        },
        "componentSlots": {},
-       "isCustomVueComponent": true
+       "isCustomVueComponent": true,
+       "visibilityCondition": "myContext.data?.customer"
       }
      ],
      "componentId": "container-pd-content-wrapper",
@@ -3830,7 +3836,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-01 18:00:00.000000",
+ "modified": "2026-12-01 19:30:00.000000",
  "modified_by": "Administrator",
  "name": "partner_directory_redesign",
  "owner": "Administrator",
@@ -3919,7 +3925,7 @@
    "fetch_document_using_filters": 0,
    "limit": 0,
    "method": "GET",
-   "on_success": "function onSuccess(data) {\n  if (bootstrapped.value) return;\n  bootstrapped.value = true;\n  if (route.query.category || route.query.region || route.query.country) {\n    if (route.query.category) { selectedCategories.value = [].concat(route.query.category); }\n    if (route.query.country) { selectedCountries.value = [route.query.country]; }\n    if (route.query.region) { const REGION_TO_COUNTRIES = { 'India': ['India'], 'Asia': ['Philippines','Indonesia','Myanmar','Pakistan','Singapore','Australia','Bangladesh','China','Sri Lanka','Thailand','Vietnam'], 'Middle East': ['Saudi Arabia','United Arab Emirates','Egypt','Qatar','Kuwait','Oman','Bahrain','Iraq','Jordan','Libya','Yemen'], 'Africa': ['Kenya','Tanzania','Congo, The Democratic Republic of the','Ghana','Mauritius','Nigeria','South Africa','Uganda'], 'Europe': ['Germany','France','Italy','Malta','Netherlands','Spain','Switzerland','United Kingdom'], 'Americas': ['United States','Canada'] }; let wizardRegions = []; try { wizardRegions = JSON.parse(route.query.region); } catch (e) { wizardRegions = [route.query.region]; } const mappedCountries = wizardRegions.flatMap(r => REGION_TO_COUNTRIES[r] || []); if (mappedCountries.length) { selectedCountries.value = mappedCountries; } }\n  } else { try { const saved = JSON.parse(localStorage.getItem('connect_directory_filters') || 'null'); if (saved) { searchTerm.value = saved.searchTerm || ''; tierFilter.value = saved.tierFilter || ''; selectedCountries.value = saved.selectedCountries || []; selectedCategories.value = [...new Set(saved.selectedCategories || [])]; selectedApps.value = saved.selectedApps || []; } } catch (e) {} }\n  try { mockLoggedIn.value = localStorage.getItem('connect_mock_logged_in') === '1'; } catch (e) {}\n  try { localShortlist.value = JSON.parse(localStorage.getItem('connect_local_shortlist') || '[]'); } catch (e) { localShortlist.value = []; }\n  directoryLimit.value = 9; const baseParams = { limit: directoryLimit.value, search: searchTerm.value, tier: tierFilter.value, country: JSON.stringify(selectedCountries.value), product: JSON.stringify(selectedApps.value), business_process: businessProcessFilter.value, implementation_type: implementationTypeFilter.value, language: languageFilter.value, min_rating: minRatingFilter.value, max_response_time: maxResponseTimeFilter.value }; const params = { ...baseParams, category: JSON.stringify(selectedCategories.value) }; directoryPartners.update({ params }); directoryPartners.reload().then(() => { const excludeNames = (directoryPartners.data || []).map(p => p.name); categoryFallback.update({ params: { ...baseParams, category: '', exclude: JSON.stringify(excludeNames) } }); categoryFallback.reload(); if ((selectedCountries.value || []).length) { countryFallback.update({ params: { ...params, country: '', exclude: JSON.stringify(excludeNames) } }); countryFallback.reload(); } appFallback.update({ params: { ...params, product: '', exclude: JSON.stringify(excludeNames) } }); appFallback.reload(); }); filterFacets.update({ params }); filterFacets.reload();\n}",
+   "on_success": "function onSuccess(data) {\n  if (bootstrapped.value) return;\n  bootstrapped.value = true;\n  if (route.query.category || route.query.region || route.query.country) {\n    if (route.query.category) { selectedCategories.value = [].concat(route.query.category); }\n    if (route.query.country) { selectedCountries.value = [route.query.country]; }\n    if (route.query.region) { const REGION_TO_COUNTRIES = { 'India': ['India'], 'Asia': ['Philippines','Indonesia','Myanmar','Pakistan','Singapore','Australia','Bangladesh','China','Sri Lanka','Thailand','Vietnam'], 'Middle East': ['Saudi Arabia','United Arab Emirates','Egypt','Qatar','Kuwait','Oman','Bahrain','Iraq','Jordan','Libya','Yemen'], 'Africa': ['Kenya','Tanzania','Congo, The Democratic Republic of the','Ghana','Mauritius','Nigeria','South Africa','Uganda'], 'Europe': ['Germany','France','Italy','Malta','Netherlands','Spain','Switzerland','United Kingdom'], 'Americas': ['United States','Canada'] }; let wizardRegions = []; try { wizardRegions = JSON.parse(route.query.region); } catch (e) { wizardRegions = [route.query.region]; } const mappedCountries = wizardRegions.flatMap(r => REGION_TO_COUNTRIES[r] || []); if (mappedCountries.length) { selectedCountries.value = mappedCountries; } }\n  } else { try { const saved = JSON.parse(localStorage.getItem('connect_directory_filters') || 'null'); if (saved) { searchTerm.value = saved.searchTerm || ''; tierFilter.value = saved.tierFilter || ''; selectedCountries.value = saved.selectedCountries || []; selectedCategories.value = [...new Set(saved.selectedCategories || [])]; selectedApps.value = saved.selectedApps || []; } } catch (e) {} }\n  try { mockLoggedIn.value = localStorage.getItem('connect_mock_logged_in') === '1'; } catch (e) {}\n  directoryLimit.value = 9; const baseParams = { limit: directoryLimit.value, search: searchTerm.value, tier: tierFilter.value, country: JSON.stringify(selectedCountries.value), product: JSON.stringify(selectedApps.value), business_process: businessProcessFilter.value, implementation_type: implementationTypeFilter.value, language: languageFilter.value, min_rating: minRatingFilter.value, max_response_time: maxResponseTimeFilter.value }; const params = { ...baseParams, category: JSON.stringify(selectedCategories.value) }; directoryPartners.update({ params }); directoryPartners.reload().then(() => { const excludeNames = (directoryPartners.data || []).map(p => p.name); categoryFallback.update({ params: { ...baseParams, category: '', exclude: JSON.stringify(excludeNames) } }); categoryFallback.reload(); if ((selectedCountries.value || []).length) { countryFallback.update({ params: { ...params, country: '', exclude: JSON.stringify(excludeNames) } }); countryFallback.reload(); } appFallback.update({ params: { ...params, product: '', exclude: JSON.stringify(excludeNames) } }); appFallback.reload(); }); filterFacets.update({ params }); filterFacets.reload();\n}",
    "resource_name": "filterFacets",
    "resource_type": "API Resource",
    "url": "/api/method/connect.api.partner.list_directory_filter_facets"
@@ -4030,11 +4036,6 @@
    "initial_value": "false",
    "variable_name": "mockLoggedIn",
    "variable_type": "Boolean"
-  },
-  {
-   "initial_value": "[]",
-   "variable_name": "localShortlist",
-   "variable_type": "Object"
   },
   {
    "initial_value": "9",
