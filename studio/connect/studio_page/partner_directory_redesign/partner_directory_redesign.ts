@@ -1,10 +1,9 @@
 // Partner Directory: Connect on a card opens the New project dialog for that partner
-// (partnerConnect.ts), and a guest's shortlist is added to their account once they sign in.
+// (partnerConnect.ts), and a customer saves a partner with the bookmark.
 
-import { carryGuestShortlist } from "@app/utils/guestShortlist"
 import { hourlyRate, viewerCurrency } from "@app/utils/money"
 import { partnerConnect } from "@app/utils/partnerConnect"
-import { toggleGuestShortlist, toggleShortlist } from "@app/utils/shortlist"
+import { toggleShortlist } from "@app/utils/shortlist"
 import { useMyContext } from "@app/utils/myContext"
 
 // Partners added each time the visitor scrolls near the end of the list. The filter scripts start
@@ -13,18 +12,13 @@ const PARTNERS_PER_LOAD = 9
 
 export default function setup(context) {
 	const myContext = useMyContext()
-	carryGuestShortlist(context, {
-		localShortlist: context.localShortlist,
-		onAdded: () => context.myShortlist.reload(),
-	})
 	// The cards show each partner's rate in their own currency, with a rough amount in the customer's.
 	const rateFor = (amount, currency) => hourlyRate(amount, currency, viewerCurrency(myContext.data))
 	return {
 		myContext,
 		...partnerConnect(context),
 		hourlyRate: rateFor,
-		toggleSavedPartner: (partner) =>
-			myContext.data?.customer ? toggleShortlist(context, partner) : toggleGuestShortlist(context, partner),
+		toggleSavedPartner: (partner) => toggleShortlist(context, partner),
 		loadMorePartners: () => loadMorePartners(context),
 	}
 }

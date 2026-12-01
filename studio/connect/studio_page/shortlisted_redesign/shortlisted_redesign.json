@@ -129,12 +129,12 @@
                 },
                 {
                  "baseStyles": {
-                  "display": "{{ savedRows.length ? 'flex' : 'none' }}"
+                  "display": "{{ (myShortlistFull.data || []).length ? 'flex' : 'none' }}"
                  },
                  "componentId": "badge-saved-count-slp",
                  "componentName": "Badge",
                  "componentProps": {
-                  "label": "{{ savedRows.length }}",
+                  "label": "{{ (myShortlistFull.data || []).length }}",
                   "theme": "gray",
                   "variant": "subtle",
                   "size": "md"
@@ -172,7 +172,7 @@
               {
                "baseStyles": {
                 "--list-gap": "14px",
-                "display": "{{ savedRows.length ? 'block' : 'none' }}",
+                "display": "{{ (myShortlistFull.data || []).length ? 'block' : 'none' }}",
                 "isolation": "isolate"
                },
                "children": [
@@ -194,7 +194,7 @@
                    "componentId": "ListRows-91e783f6b-sl",
                    "componentName": "ListRows",
                    "componentProps": {
-                    "items": "{{ savedRows }}",
+                    "items": "{{ myShortlistFull.data || [] }}",
                     "rowKey": "name"
                    },
                    "componentSlots": {
@@ -716,7 +716,7 @@
               {
                "baseStyles": {
                 "alignItems": "center",
-                "display": "{{ savedRows.length ? 'none' : 'flex' }}",
+                "display": "{{ (myShortlistFull.data || []).length ? 'none' : 'flex' }}",
                 "flexDirection": "column",
                 "gap": "12px",
                 "justifyContent": "center",
@@ -816,7 +816,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-01 18:00:00.000000",
+ "modified": "2026-12-01 19:30:00.000000",
  "modified_by": "Administrator",
  "name": "shortlisted_redesign",
  "owner": "Administrator",
@@ -841,16 +841,6 @@
    "resource_name": "myShortlistFull",
    "resource_type": "API Resource",
    "url": "/api/method/connect.api.customer.list_my_shortlist"
-  },
-  {
-   "auto": 1,
-   "fetch_document_using_filters": 0,
-   "limit": 0,
-   "method": "GET",
-   "params": "{\"names\": \"[]\"}",
-   "resource_name": "localShortlistDetails",
-   "resource_type": "API Resource",
-   "url": "/api/method/connect.api.partner.list_partners_by_names"
   }
  ],
  "route": "/saved-partners",
@@ -875,11 +865,6 @@
    "initial_value": "false",
    "variable_name": "mockLoggedIn",
    "variable_type": "Boolean"
-  },
-  {
-   "initial_value": "[]",
-   "variable_name": "localShortlist",
-   "variable_type": "Object"
   },
   {
    "initial_value": "false",
