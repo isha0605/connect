@@ -223,7 +223,8 @@ export default function setup(context) {
 		return [
 			isNarrow.value && { label: "Message", icon: "lucide-message-square", onClick: () => readThread(row) },
 			row.brochure && { label: "Open brochure", icon: "lucide-file-text", onClick: () => openBrochure(row) },
-			row.status !== "Not Interested" && { label: "Not interested", icon: "lucide-ban", onClick: () => notInterested(row) },
+			// A partner who declined the hire is out of the running, so there's nothing to set aside.
+			!["Not Interested", "Hire Declined"].includes(row.status) && { label: "Not interested", icon: "lucide-ban", onClick: () => notInterested(row) },
 		].filter(Boolean)
 	}
 
@@ -344,7 +345,6 @@ export default function setup(context) {
 	const hired = computed(() => project.value?.hired || null)
 	const isAwaitingPartner = computed(() => project.value?.status === "Hiring")
 	const isHired = computed(() => !!hired.value?.confirmed)
-	const declinedHire = computed(() => project.value?.declined_hire || null)
 	// While quotes are listed, the heading, tabs and column header stay put and only the rows scroll.
 	const isChoosing = computed(() => isShared.value && !isHired.value && !isAwaitingPartner.value)
 	const pinsQuoteList = computed(() => hasQuotes.value && isChoosing.value)
@@ -357,12 +357,6 @@ export default function setup(context) {
 	const awaitingLine = computed(() => {
 		const name = hired.value?.company_name || "Your partner"
 		return `${name} has 7 days to accept or decline your hire request. You'll get a notification either way.`
-	})
-
-	const declinedLine = computed(() => {
-		if (!declinedHire.value) return ""
-		const reason = (declinedHire.value.reason || "").trim().replace(/[.!]+$/, "")
-		return `${declinedHire.value.company_name} declined: ${reason}. Choose another partner to work with.`
 	})
 
 	// The dialog is the confirmation, and the partner reads the reason in their thread.
@@ -623,8 +617,6 @@ export default function setup(context) {
 		isChoosing,
 		pinsQuoteList,
 		awaitingLine,
-		declinedHire,
-		declinedLine,
 		cancelRequestOpen,
 		cancelReason,
 		cancelling,

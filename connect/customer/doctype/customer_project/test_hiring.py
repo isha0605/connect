@@ -9,6 +9,7 @@ from frappe.utils import add_days, now_datetime
 
 from connect.customer.doctype.customer_project.customer_project import (
 	get_project,
+	list_quotes,
 	my_projects,
 	set_quote_status,
 	start_project_with_partner,
@@ -180,9 +181,8 @@ class TestHiring(IntegrationTestCase):
 		frappe.set_user(BUYER)
 		project = get_project(self.project.name)
 		self.assertIsNone(project["hired"])
-		self.assertEqual(
-			project["declined_hire"], {"company_name": PARTNER, "reason": "We're fully booked until March."}
-		)
+		row = next(row for row in list_quotes(self.project.name) if row.name == self.quote.name)
+		self.assertEqual((row.status, row.decline_reason), ("Hire Declined", "We're fully booked until March."))
 
 	def test_the_customer_is_emailed_why_the_partner_declined(self, enqueue):
 		from connect.customer.doctype.customer_project.project_notifications import send_hire_declined_email

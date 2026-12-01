@@ -325,55 +325,6 @@
              "originalElement": "div"
             },
             {
-             "baseStyles": {
-              "alignItems": "flex-start",
-              "backgroundColor": "var(--surface-amber-1)",
-              "borderRadius": "10px",
-              "boxSizing": "border-box",
-              "display": "{{ declinedHire && !isHired && !isAwaitingPartner ? 'flex' : 'none' }}",
-              "gap": "8px",
-              "marginTop": "{{ isChoosing ? '0px' : '22px' }}",
-              "padding": "12px 14px",
-              "width": "100%",
-              "marginBottom": "{{ isChoosing ? '24px' : '0px' }}"
-             },
-             "children": [
-              {
-               "baseStyles": {
-                "color": "var(--ink-amber-3)",
-                "flexShrink": "0",
-                "marginTop": "2px"
-               },
-               "componentId": "cs-declined-icon",
-               "componentName": "Icon",
-               "componentProps": {
-                "icon": "lucide-circle-alert",
-                "size": "16"
-               },
-               "componentSlots": {}
-              },
-              {
-               "baseStyles": {
-                "color": "var(--ink-gray-8)",
-                "fontSize": "14px",
-                "lineHeight": "20.6px"
-               },
-               "componentId": "cs-declined-text",
-               "componentName": "TextBlock",
-               "componentProps": {
-                "tag": "p",
-                "text": "{{ declinedLine }}"
-               },
-               "componentSlots": {}
-              }
-             ],
-             "componentId": "cs-declined",
-             "componentName": "container",
-             "componentProps": {},
-             "componentSlots": {},
-             "originalElement": "div"
-            },
-            {
              "componentId": "cs-quotes",
              "componentName": "container",
              "componentProps": {},
@@ -810,6 +761,21 @@
                               "shrink-0"
                              ],
                              "visibilityCondition": "dataItem.hire_withdrawn_on"
+                            },
+                            {
+                             "componentId": "cs-quote-rejected",
+                             "componentName": "Badge",
+                             "componentSlots": {},
+                             "componentProps": {
+                              "label": "Rejected",
+                              "theme": "red",
+                              "variant": "subtle",
+                              "size": "sm"
+                             },
+                             "classes": [
+                              "shrink-0"
+                             ],
+                             "visibilityCondition": "dataItem.status === 'Hire Declined'"
                             }
                            ],
                            "originalElement": "div"
@@ -858,6 +824,22 @@
                              "visibilityCondition": "dataItem.quoted_before_update"
                             }
                            ]
+                          },
+                          {
+                           "componentId": "cs-quote-decline-reason",
+                           "componentName": "TextBlock",
+                           "componentSlots": {},
+                           "componentProps": {
+                            "tag": "p",
+                            "text": "{{ 'Reason: ' + dataItem.decline_reason }}",
+                            "fontSize": "text-sm"
+                           },
+                           "classes": [
+                            "mt-1",
+                            "mb-4",
+                            "text-ink-gray-6"
+                           ],
+                           "visibilityCondition": "dataItem.status === 'Hire Declined' && dataItem.decline_reason"
                           },
                           {
                            "componentId": "cs-quote-narrow-offer",
@@ -971,7 +953,7 @@
                            "script": "hirePartner(dataItem);"
                           }
                          },
-                         "visibilityCondition": "!dataItem.isInvited && dataItem.status !== 'Not Interested'"
+                         "visibilityCondition": "!dataItem.isInvited && dataItem.status !== 'Not Interested' && dataItem.status !== 'Hire Declined'"
                         },
                         {
                          "componentId": "cs-quote-restore",
@@ -2626,7 +2608,7 @@
  "frappe_app": "connect",
  "idx": 1,
  "is_standard": 1,
- "modified": "2026-12-01 12:00:00.000000",
+ "modified": "2026-12-01 13:15:00.000000",
  "modified_by": "Administrator",
  "name": "custom_implementation",
  "owner": "Administrator",

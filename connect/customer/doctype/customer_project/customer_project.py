@@ -323,7 +323,6 @@ def project_dict(doc: CustomerProject) -> dict:
 		"created_on": with_timezone(doc.creation),
 		"order": booked_order(doc.name),
 		"hired": hired_partner(doc),
-		"declined_hire": declined_hire(doc),
 		"hire_reason": doc.hire_reason,
 		"hire_reasons": list(HIRE_REASONS),
 		"hire_note_limit": HIRE_NOTE_LIMIT,
@@ -363,8 +362,8 @@ def quote_counts(project: str) -> dict:
 
 
 def list_quotes(name: str) -> list[dict]:
-	"""The project's quotes, cheapest first, including those set aside as Not Interested, and
-	the invited partners who have not quoted, listed below the quotes. Quotes in different
+	"""The project's quotes, cheapest first, including those set aside as Not Interested or whose
+	partner declined the hire, and the invited partners who have not quoted, listed below the quotes. Quotes in different
 	currencies can't be compared, so they're grouped by currency, rupees first."""
 	doc = get_own_project(name)
 	Quote = frappe.qb.DocType("Project Quote")
@@ -379,12 +378,13 @@ def list_quotes(name: str) -> list[dict]:
 		.select(
 			Quote.name, Quote.partner, Quote.thread, Quote.status, Quote.amount, Quote.currency,
 			Quote.timeline_weeks, Quote.note, Quote.quoted_on, Quote.quoted_before_update, Quote.hire_withdrawn_on,
+			Quote.decline_reason,
 			Partner.company_name, Partner.tier, Partner.city, Partner.country, Partner.logo,
 			Partner.verification_status,
 			Message.attachment.as_("brochure"), Message.file_name.as_("brochure_name"),
 		)
 		.where(Quote.customer_project == doc.name)
-		.where(Quote.status.isin(QUOTE_STATUSES + INVITED_QUOTE_STATUSES))
+		.where(Quote.status.isin((*QUOTE_STATUSES, "Hire Declined", *INVITED_QUOTE_STATUSES)))
 		.orderby(Quote.currency, order=Order.asc)
 		.orderby(Quote.amount, order=Order.asc)
 		.run(as_dict=True)
@@ -537,30 +537,6 @@ def is_partner_reviewed(doc: CustomerProject) -> bool:
 	asks for a review only until it has one."""
 	customer = get_customer_for_user(doc.user)
 	return bool(customer) and bool(frappe.db.exists("Partner Review", {"partner": doc.partner, "customer": customer}))
-
-
-def declined_hire(doc: CustomerProject) -> dict | None:
-	"""The partner who last declined this project, and why, for step 2's notice while the
-	customer picks someone else."""
-	if doc.status != "Shared":
-		return None
-	Quote = frappe.qb.DocType("Project Quote")
-	Partner = frappe.qb.DocType("Partner")
-	rows = (
-		frappe.qb.from_(Quote)
-		.left_join(Partner)
-		.on(Partner.name == Quote.partner)
-		.select(Quote.partner, Partner.company_name, Quote.decline_reason, Quote.responded_on)
-		.where(Quote.customer_project == doc.name)
-		.where(Quote.status == "Hire Declined")
-		.orderby(Quote.responded_on, order=Order.desc)
-		.limit(1)
-		.run(as_dict=True)
-	)
-	if not rows:
-		return None
-	row = rows[0]
-	return {"company_name": row.company_name or row.partner, "reason": row.decline_reason}
 
 
 def referral_code(project: str, partner: str) -> str:
