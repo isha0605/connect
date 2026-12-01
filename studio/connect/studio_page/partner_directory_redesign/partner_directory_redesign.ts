@@ -3,6 +3,7 @@
 
 import { carryGuestShortlist } from "@app/utils/guestShortlist"
 import { hourlyRate, viewerCurrency } from "@app/utils/money"
+import { partnerSummary } from "@app/utils/partnerCard"
 import { partnerConnect } from "@app/utils/partnerConnect"
 import { toggleGuestShortlist, toggleShortlist } from "@app/utils/shortlist"
 import { useMyContext } from "@app/utils/myContext"
@@ -23,6 +24,7 @@ export default function setup(context) {
 		myContext,
 		...partnerConnect(context),
 		hourlyRate: rateFor,
+		partnerSummary,
 		toggleSavedPartner: (partner) =>
 			myContext.data?.customer ? toggleShortlist(context, partner) : toggleGuestShortlist(context, partner),
 		loadMorePartners: () => loadMorePartners(context),
