@@ -358,27 +358,47 @@ export default function setup(context) {
 		const name = hired.value?.company_name || "Your partner"
 		return `${name} has 7 days to accept or decline your hire request. You'll get a notification either way.`
 	})
+
 	const declinedLine = computed(() => {
 		if (!declinedHire.value) return ""
 		const reason = (declinedHire.value.reason || "").trim().replace(/[.!]+$/, "")
 		return `${declinedHire.value.company_name} declined: ${reason}. Choose another partner to work with.`
 	})
 
+	// The dialog is the confirmation, and the partner reads the reason in their thread.
+	const cancelRequestOpen = ref(false)
+	const cancelReason = ref("")
 	const cancelling = ref(false)
+	function askCancelHireRequest() {
+		cancelReason.value = ""
+		cancelRequestOpen.value = true
+	}
+
 	function cancelHireRequest() {
-		if (cancelling.value) return
+		const reason = cancelReason.value.trim()
+		if (cancelling.value || !reason) return
 		cancelling.value = true
-		call("connect.api.projects.cancel_hire_request", { name: projectName })
+		call("connect.api.projects.cancel_hire_request", { name: projectName, reason })
 			.then((data) => {
+				cancelRequestOpen.value = false
 				project.value = data
 				loadQuotes()
-				toast.success(`Hire request to ${data.company_name} cancelled`)
+				toast.success(`Hire request to ${data.company_name} withdrawn`)
 			})
 			.catch((error) => toast.error(error?.messages?.[0] || "Couldn't cancel the request. Try again."))
 			.finally(() => {
 				cancelling.value = false
 			})
 	}
+
+	// Every hire step posts in the partner's thread, so a message there means the project moved:
+	// the partner answered, or the customer withdrew from another tab.
+	function onThreadMessage(payload) {
+		const threads = new Set([hired.value?.thread, ...quotes.value.map((row) => row.thread)])
+		if (payload?.thread && threads.has(payload.thread)) loadProject(projectName)
+	}
+	context.socket?.on("connect_new_message", onThreadMessage)
+	onScopeDispose(() => context.socket?.off("connect_new_message", onThreadMessage))
 
 	// ---- Hired: hired, built, live — with the one optional thing to do on the middle step ----
 	// The partner marks the project live from their customer record; the customer confirms it.
@@ -605,7 +625,10 @@ export default function setup(context) {
 		awaitingLine,
 		declinedHire,
 		declinedLine,
+		cancelRequestOpen,
+		cancelReason,
 		cancelling,
+		askCancelHireRequest,
 		cancelHireRequest,
 		stageTitle,
 		stageStep,

@@ -290,7 +290,7 @@
                   "click": {
                    "action": "Run Script",
                    "event": "click",
-                   "script": "cancelHireRequest();"
+                   "script": "askCancelHireRequest();"
                   }
                  },
                  "componentId": "cs-awaiting-cancel",
@@ -795,6 +795,21 @@
                               }
                              },
                              "visibilityCondition": "dataItem.tier === 'Silver' || dataItem.tier === 'Bronze'"
+                            },
+                            {
+                             "componentId": "cs-quote-withdrawn",
+                             "componentName": "Badge",
+                             "componentSlots": {},
+                             "componentProps": {
+                              "label": "Request withdrawn",
+                              "theme": "orange",
+                              "variant": "subtle",
+                              "size": "sm"
+                             },
+                             "classes": [
+                              "shrink-0"
+                             ],
+                             "visibilityCondition": "dataItem.hire_withdrawn_on"
                             }
                            ],
                            "originalElement": "div"
@@ -1502,7 +1517,7 @@
                         "click": {
                          "action": "Run Script",
                          "event": "click",
-                         "script": "cancelHireRequest();"
+                         "script": "askCancelHireRequest();"
                         }
                        },
                        "componentId": "hp-cancel-request",
@@ -2489,6 +2504,113 @@
        ]
       }
      ]
+    },
+    {
+     "componentId": "cancel-request-dialog",
+     "componentName": "Dialog",
+     "componentSlots": {},
+     "componentProps": {
+      "modelValue": {
+       "$type": "variable",
+       "name": "cancelRequestOpen"
+      },
+      "size": "lg",
+      "title": "{{ 'Withdraw hire request to ' + (hired ? hired.company_name : 'this partner') + '?' }}"
+     },
+     "children": [
+      {
+       "componentId": "cancel-request-body",
+       "componentName": "container",
+       "componentProps": {},
+       "componentSlots": {},
+       "originalElement": "div",
+       "classes": [
+        "flex",
+        "flex-col",
+        "gap-4"
+       ],
+       "children": [
+        {
+         "componentId": "cancel-request-text",
+         "componentName": "TextBlock",
+         "componentSlots": {},
+         "classes": [
+          "text-ink-gray-6"
+         ],
+         "componentProps": {
+          "tag": "p",
+          "fontSize": "text-p-base",
+          "text": "{{ (hired ? hired.company_name : 'The partner') + ' will see that you withdrew the hire request, with the reason you give. You can send a hire request again to this partner or to any other partner.' }}"
+         }
+        },
+        {
+         "componentId": "cancel-request-reason",
+         "componentName": "Textarea",
+         "componentSlots": {},
+         "componentProps": {
+          "label": "Reason",
+          "required": true,
+          "modelValue": {
+           "$type": "variable",
+           "name": "cancelReason"
+          },
+          "placeholder": "For example: our budget changed",
+          "rows": 3
+         }
+        },
+        {
+         "componentId": "cancel-request-actions",
+         "componentName": "container",
+         "componentProps": {},
+         "componentSlots": {},
+         "originalElement": "div",
+         "classes": [
+          "flex",
+          "justify-end",
+          "gap-2",
+          "pt-2"
+         ],
+         "children": [
+          {
+           "componentId": "cancel-request-keep",
+           "componentName": "Button",
+           "componentProps": {
+            "label": "Keep request",
+            "variant": "subtle"
+           },
+           "componentSlots": {},
+           "componentEvents": {
+            "click": {
+             "action": "Run Script",
+             "event": "click",
+             "script": "cancelRequestOpen.value = false;"
+            }
+           }
+          },
+          {
+           "componentId": "cancel-request-confirm",
+           "componentName": "Button",
+           "componentProps": {
+            "label": "Withdraw request",
+            "variant": "solid",
+            "theme": "red",
+            "loading": "{{ cancelling }}",
+            "disabled": "{{ !cancelReason.trim() }}"
+           },
+           "componentSlots": {},
+           "componentEvents": {
+            "click": {
+             "action": "Run Script",
+             "event": "click",
+             "script": "cancelHireRequest();"
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
     }
    ],
    "componentId": "proj-body",
@@ -2504,7 +2626,7 @@
  "frappe_app": "connect",
  "idx": 1,
  "is_standard": 1,
- "modified": "2026-11-29 22:21:00.000000",
+ "modified": "2026-12-01 12:00:00.000000",
  "modified_by": "Administrator",
  "name": "custom_implementation",
  "owner": "Administrator",

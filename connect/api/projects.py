@@ -87,9 +87,9 @@ def hire_partner(quote):
 
 
 @frappe.whitelist(methods=["POST"])
-def cancel_hire_request(name):
+def cancel_hire_request(name, reason):
 	from connect.customer.doctype.customer_project.hiring import cancel_hire_request
-	return cancel_hire_request(name)
+	return cancel_hire_request(name, reason)
 
 
 @frappe.whitelist()

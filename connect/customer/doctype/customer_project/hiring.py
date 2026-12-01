@@ -30,7 +30,15 @@ def hire_partner(quote: str) -> dict:
 	if row.status not in OPEN_QUOTE_STATUSES:
 		frappe.throw(_("Only a partner who has quoted can be hired."))
 
-	row.update({"status_before_hire": row.status, "status": "Hire Requested", "decline_reason": None})
+	row.update(
+		{
+			"status_before_hire": row.status,
+			"status": "Hire Requested",
+			"decline_reason": None,
+			"hire_withdrawn_on": None,
+			"hire_withdrawal_reason": None,
+		}
+	)
 	# Only System Managers write projects and quotes; get_own_project checked the caller owns this one.
 	# The quote owns the hire: saving it puts the project in Hiring.
 	row.save(ignore_permissions=True)
@@ -58,14 +66,21 @@ def respond_to_hire(quote: str, accept, reason: str | None = None) -> dict:
 	return {"quote": row.name, "status": row.status}
 
 
-def cancel_hire_request(name: str) -> dict:
-	"""The customer takes back a hire request the partner hasn't answered yet."""
+def cancel_hire_request(name: str, reason: str) -> dict:
+	"""The customer takes back a hire request the partner hasn't answered yet. The partner reads
+	their reason in the thread, and their lead is lost until the customer asks again."""
 	doc = get_own_project(name)
 	if doc.status != "Hiring":
 		frappe.throw(_("There's no hire request waiting for an answer."))
+	reason = (reason or "").strip()
+	if not reason:
+		frappe.throw(_("Tell the partner why you're withdrawing the request."))
 
 	company_name = _company_name(doc.partner)
-	_withdraw(doc, _("The hire request for {0} was cancelled.").format(doc.project_name))
+	message = _("{0} withdrew the hire request for {1}. Reason: {2}").format(
+		_customer_company(doc), doc.project_name, reason
+	)
+	_withdraw(doc, message, {"hire_withdrawn_on": now_datetime(), "hire_withdrawal_reason": reason})
 	doc.reload()
 	return {"company_name": company_name, **project_dict(doc)}
 
@@ -202,10 +217,11 @@ def _decline(doc, row, reason: str):
 	)
 
 
-def _withdraw(doc, message: str):
-	"""Puts the quote back where it was before the request, and the project back to Shared."""
+def _withdraw(doc, message: str, withdrawal: dict | None = None):
+	"""Puts the quote back where it was before the request, and the project back to Shared.
+	`withdrawal` records the customer's own cancel; an expired request has none."""
 	row = frappe.get_doc("Project Quote", doc.hired_quote)
-	row.update({"status": row.status_before_hire or "Quoted", "status_before_hire": None})
+	row.update({"status": row.status_before_hire or "Quoted", "status_before_hire": None, **(withdrawal or {})})
 	# The customer's own cancel (get_own_project checked) or the daily expiry job. The project is freed.
 	row.save(ignore_permissions=True)
 	_post_system_message(row.thread, message)
@@ -255,7 +271,7 @@ def send_hire_request_email(admin: str, project: str, quote: str):
 	"""Background job: a hire request is easy to miss in the in-app notification alone."""
 	doc = frappe.get_doc("Customer Project", project)
 	row = frappe.get_doc("Project Quote", quote)
-	company = frappe.db.get_value("Customer", get_customer_for_user(doc.user), "customer_name") or doc.user
+	company = _customer_company(doc)
 	amount = quote_amount(row.amount, row.currency)
 	try:
 		frappe.sendmail(
@@ -276,3 +292,7 @@ def send_hire_request_email(admin: str, project: str, quote: str):
 
 def _company_name(partner: str | None) -> str:
 	return (frappe.db.get_value("Partner", partner, "company_name") if partner else None) or partner or ""
+
+
+def _customer_company(doc) -> str:
+	return frappe.db.get_value("Customer", get_customer_for_user(doc.user), "customer_name") or doc.user

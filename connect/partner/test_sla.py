@@ -214,7 +214,7 @@ class IntegrationTestHireSLA(SLAFixture):
 
 	def cancel(self):
 		frappe.set_user(BUYER)
-		cancel_hire_request(self.project.name)
+		cancel_hire_request(self.project.name, "Budget changed")
 		frappe.set_user("Administrator")
 
 	def test_a_hire_request_starts_its_own_clock(self):

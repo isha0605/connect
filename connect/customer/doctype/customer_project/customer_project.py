@@ -378,7 +378,7 @@ def list_quotes(name: str) -> list[dict]:
 		.on(Message.name == Quote.quote_message)
 		.select(
 			Quote.name, Quote.partner, Quote.thread, Quote.status, Quote.amount, Quote.currency,
-			Quote.timeline_weeks, Quote.note, Quote.quoted_on, Quote.quoted_before_update,
+			Quote.timeline_weeks, Quote.note, Quote.quoted_on, Quote.quoted_before_update, Quote.hire_withdrawn_on,
 			Partner.company_name, Partner.tier, Partner.city, Partner.country, Partner.logo,
 			Partner.verification_status,
 			Message.attachment.as_("brochure"), Message.file_name.as_("brochure_name"),
