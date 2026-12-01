@@ -16,6 +16,7 @@ PARTNER_ID = "_Test Migrated Partner Private Limited"
 OWNER = "migrated.owner@example.test"
 NEW_OWNER = "migrated.new.owner@example.test"
 HOLDER = "migrated.holder@example.test"
+SCHOOL_HOLDER = "migrated.school.holder@example.test"
 OLD_PARTNER_ID = "_Test Old Migrated Partner LLP"
 OLD_OWNER = "migrated.old.owner@example.test"
 TEAM = "_test-migrated-team"
@@ -94,6 +95,21 @@ def certificate(name, issue_date, **values):
 	}
 
 
+def lms_certificate(name, **values):
+	"""frappe.io's copy of a Frappe School certificate, linked to the partner its holder works for."""
+	return {
+		"name": name,
+		"partner": PARTNER_ID,
+		"member_email": SCHOOL_HOLDER,
+		"member_name": "Ravi Holder",
+		"course": "frappe-developer-certification",
+		"issue_date": "2025-02-01",
+		"expiry_date": "2027-02-01",
+		"frappe_school_certificate_id": name,
+		**values,
+	}
+
+
 def audit(**values):
 	return {
 		"name": "ADT-0001",
@@ -131,6 +147,7 @@ def make_exports() -> dict[tuple[str, str], list[dict]]:
 				route="partners/india/_test-old-migrated",
 			),
 		],
+		("frappe.io", "LMS Certificate"): [],
 		("Press", "Team"): [
 			team(),
 			# Approved before Press kept onboarding records: its email is all that ties it to its partner.
@@ -238,6 +255,60 @@ class TestMigration(IntegrationTestCase):
 			frappe.db.get_value("Partner Non Conformance", {"partner_audit": audit_name}, "statement"),
 			"No sales playbook",
 		)
+
+	def test_a_frappe_io_certificate_comes_over_to_its_partner(self):
+		exports = make_exports()
+		exports[("frappe.io", "LMS Certificate")] = [lms_certificate("CERT-0001")]
+
+		report = self.migrate(exports)
+
+		self.assertFalse(report.has_problems(), dict(report.lines))
+		certificate = frappe.db.get_value(
+			"Partner Certificate",
+			{"partner_member_email": SCHOOL_HOLDER},
+			["partner", "course", "expiry_date", "school_certificate_id"],
+			as_dict=True,
+		)
+		self.assertEqual(
+			(
+				certificate.partner,
+				certificate.course,
+				str(certificate.expiry_date),
+				certificate.school_certificate_id,
+			),
+			(PARTNER_ID, "frappe-developer-certification", "2027-02-01", "CERT-0001"),
+		)
+		self.assertEqual(frappe.db.get_value("Partner", PARTNER_ID, "framework_certified"), 1)
+
+	def test_the_same_certificate_on_both_sites_is_kept_once(self):
+		exports = make_exports()
+		exports[("frappe.io", "LMS Certificate")] = [
+			lms_certificate("CERT-0002", member_email=HOLDER, course="erpnext-distribution")
+		]
+
+		report = self.migrate(exports)
+
+		(certificate,) = frappe.get_all(
+			"Partner Certificate", filters={"partner_member_email": HOLDER}, pluck="name"
+		)
+		self.assertIn(
+			f"PCERT-NEW: {HOLDER} / erpnext-distribution → {certificate}", report.lines["certificates_linked"]
+		)
+		for record in ("frappe.io:LMS Certificate:CERT-0002", "Press:Partner Certificate:PCERT-NEW"):
+			self.assertEqual(frappe.db.get_value("Migration Record", record, "target_name"), certificate)
+
+	def test_a_certificate_without_a_course_is_listed_and_its_partner_still_comes_over(self):
+		exports = make_exports()
+		exports[("frappe.io", "LMS Certificate")] = [lms_certificate("CERT-0003", course=None)]
+
+		report = self.migrate(exports)
+
+		self.assertEqual(
+			report.lines["certificates_incomplete"],
+			[f"CERT-0003: {SCHOOL_HOLDER} / None: no holder email or course"],
+		)
+		self.assertTrue(frappe.db.exists("Partner", PARTNER_ID))
+		self.assertFalse(frappe.db.exists("Partner Certificate", {"partner_member_email": SCHOOL_HOLDER}))
 
 	def test_a_long_non_conformance_statement_comes_over_whole(self):
 		statement = "Lead qualification details are not captured formally for reference and analysis. " * 3

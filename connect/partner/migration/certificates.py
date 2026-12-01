@@ -34,6 +34,11 @@ def migrate_certificate(
 	Frappe School certificates, so this is how they meet."""
 	email, course = values.get("partner_member_email"), values.get("course")
 	label = f"{source_name}: {email} / {course}"
+	# Without both, the certificate can't be told apart or saved, and must not cost its partner.
+	if not (email and course):
+		report.add("certificates_incomplete", f"{label}: no holder email or course")
+		return
+
 	existing = frappe.db.get_value(
 		"Partner Certificate",
 		{"partner_member_email": email, "course": course},

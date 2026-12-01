@@ -1,11 +1,14 @@
 import re
+from collections import defaultdict
 
 import frappe
 
+from connect.partner.doctype.partner_certificate.partner_certificate import recount_certificates
+from connect.partner.migration.certificates import get_newest, migrate_certificate, report_older_copies
 from connect.partner.migration.mapping import Mapping, Table
 from connect.partner.migration.owners import add_owner
 from connect.partner.migration.report import Report
-from connect.partner.migration.sources import get_all
+from connect.partner.migration.sources import get_all, get_where_in
 from connect.partner.migration.store import (
 	DELETED_IN_CONNECT,
 	each_partner,
@@ -158,19 +161,45 @@ PARTNER = Mapping(
 	),
 )
 
-MAPPINGS = (PARTNER,)
+# frappe.io's copy of the Frappe School certificates, each linked to the partner its holder works
+# for. Frappe Cloud has the same certificates, but often without their partner's team.
+CERTIFICATE = Mapping(
+	source=SOURCE,
+	source_doctype="LMS Certificate",
+	target_doctype="Partner Certificate",
+	fields={
+		"member_email": "partner_member_email",
+		"member_name": "partner_member_name",
+		"course": "course",
+		"issue_date": "issue_date",
+		"expiry_date": "expiry_date",
+		"frappe_school_certificate_id": "school_certificate_id",
+	},
+	read_by_rules=frozenset({"partner"}),
+)
+_HOLDER_EMAIL = "member_email"
+
+MAPPINGS = (PARTNER, CERTIFICATE)
 
 
 def fetch_rows(client) -> dict[str, list[dict]]:
-	"""Every enabled frappe.io partner, in one request. Each linked industry and country becomes
-	the one row of its Connect table."""
+	"""Every enabled frappe.io partner, in one request, and their certificates. Each linked industry
+	and country becomes the one row of its Connect table."""
 	partners = get_all(client, PARTNER.source_doctype, PARTNER.get_source_fields(), {"enabled": 1})
 	for partner in partners:
 		for source_field, table in PARTNER.tables.items():
 			(target_field,) = table.mapping.fields.values()
 			value = partner.get(source_field)
 			partner[source_field] = [{target_field: value}] if value else []
-	return {PARTNER.source_doctype: partners}
+
+	certificates = get_where_in(
+		client,
+		CERTIFICATE.source_doctype,
+		CERTIFICATE.get_source_fields(),
+		"partner",
+		[partner["name"] for partner in partners],
+	)
+	return {PARTNER.source_doctype: partners, CERTIFICATE.source_doctype: certificates}
 
 
 def get_partner_emails(rows: dict[str, list[dict]]) -> set[str]:
@@ -191,19 +220,31 @@ def get_migrated_partner_emails() -> set[str]:
 
 
 def migrate(rows: dict[str, list[dict]], report: Report) -> None:
-	"""Brings over each frappe.io partner under its frappe.io ID, with its owner and manager. frappe.io
-	runs first: Press finds these partners by email."""
+	"""Brings over each frappe.io partner under its frappe.io ID, with its owner, manager and
+	certificates. frappe.io runs first: Press finds these partners by email."""
+	certificates = get_newest(rows[CERTIFICATE.source_doctype], _HOLDER_EMAIL)
+	report_older_copies(rows[CERTIFICATE.source_doctype], certificates, _HOLDER_EMAIL, report)
+	certificates_by_partner = defaultdict(list)
+	for certificate in certificates:
+		certificates_by_partner[certificate["partner"]].append(certificate)
+
 	for row in rows[PARTNER.source_doctype]:
 		with each_partner(get_label(PARTNER, row["name"]), report):
-			_migrate_partner(row, report)
+			_migrate_partner(row, certificates_by_partner[row["name"]], report)
 
 
 def get_expected_names(rows: dict[str, list[dict]]) -> dict[str, list[str]]:
-	"""The source records a clean run migrates, by DocType: every partner read."""
-	return {PARTNER.source_doctype: [row["name"] for row in rows[PARTNER.source_doctype]]}
+	"""The source records a clean run migrates, by DocType: every partner read, and the newest copy
+	of each certificate."""
+	return {
+		PARTNER.source_doctype: [row["name"] for row in rows[PARTNER.source_doctype]],
+		CERTIFICATE.source_doctype: [
+			row["name"] for row in get_newest(rows[CERTIFICATE.source_doctype], _HOLDER_EMAIL)
+		],
+	}
 
 
-def _migrate_partner(row: dict, report: Report) -> None:
+def _migrate_partner(row: dict, certificates: list[dict], report: Report) -> None:
 	values = PARTNER.get_values(row)
 	country = values.get("country")
 	values["partner_managers"] = _get_managers(row, report)
@@ -222,8 +263,15 @@ def _migrate_partner(row: dict, report: Report) -> None:
 		report=report,
 	)
 	report.add(f"partners_{outcome.replace(' ', '_')}", f"frappe.io {row['name']} → {partner}")
-	if outcome != DELETED_IN_CONNECT:
-		add_owner(partner, row.get("email"), row.get("partner_name"), country, report)
+	if outcome == DELETED_IN_CONNECT:
+		return
+
+	add_owner(partner, row.get("email"), row.get("partner_name"), country, report)
+	for certificate in certificates:
+		values = CERTIFICATE.get_values(certificate)
+		migrate_certificate(CERTIFICATE, certificate["name"], values, partner, report)
+	if certificates:
+		recount_certificates(partner)
 
 
 def _keep_connect_values(partner: str, values: dict) -> dict:

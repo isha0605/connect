@@ -78,8 +78,26 @@ class TestFrappeIoSource(IntegrationTestCase):
 		self.assertEqual(linked["industry_type"], [{"industry": "Retail"}])
 		self.assertEqual(linked["custom_countries_served"], [{"country": "India"}])
 		self.assertEqual((unlinked["industry_type"], unlinked["custom_countries_served"]), ([], []))
-		self.assertEqual(client.requests, 1)
+		# The second request reads the partners' certificates.
+		self.assertEqual(client.requests, 2)
 		self.assertNotIn("account_number", linked)
+
+	def test_only_the_read_partners_certificates_are_read(self):
+		client = FakeClient(
+			{
+				"Partner": [{"name": "Enabled LLP", "enabled": 1}, {"name": "Disabled LLP", "enabled": 0}],
+				"LMS Certificate": [
+					{"name": "CERT-1", "partner": "Enabled LLP", "member_email": "a@a.test", "is_paid": 1},
+					{"name": "CERT-2", "partner": "Disabled LLP", "member_email": "b@b.test"},
+					{"name": "CERT-3", "partner": None, "member_email": "c@c.test"},
+				],
+			}
+		)
+
+		(certificate,) = read(frappe_io, client)["LMS Certificate"]
+
+		self.assertEqual((certificate["name"], certificate["member_email"]), ("CERT-1", "a@a.test"))
+		self.assertNotIn("is_paid", certificate)
 
 	def test_a_missing_connection_stops_before_anything_is_read(self):
 		with self.assertRaisesRegex(frappe.ValidationError, "frappe.io connection"):
