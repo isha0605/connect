@@ -7,9 +7,12 @@ It moves:
 | Site | DocType | Connect record |
 | --- | --- | --- |
 | frappe.io | Partner, enabled only, with its industry and country served | Partner, with the person at its email as its owner |
+| frappe.io | LMS Certificate linked to one of those partners: frappe.io's copy of the Frappe School certificates | Partner Certificate on that partner |
 | Frappe Cloud | Team with partner privileges (`erpnext_partner`) whose `partner_email` or `user` is a migrated partner's email, or that has an onboarding pending review. A customer's team also has its partner's email, so a team without partner privileges is not read by email. Only name, user and partner_email are read | Links each team to its partner by email |
 | Frappe Cloud | Partner Onboarding with the status Pending Review: teams that applied and are not partners yet | Partner Application, pending review, on a new partner |
 | Frappe Cloud | Partner Certificate, Partner Audit and Partner Non Conformance of those teams | Partner Certificate, Partner Audit and Partner Non Conformance |
+
+Both sites hold copies of the same Frappe School certificates. Frappe Cloud often has a certificate without its partner's team, so only frappe.io can place it. Connect keeps one certificate per holder email and course: when the second site has the same one, the run links it instead of copying it again.
 
 The tool reads frappe.io first, then asks Frappe Cloud only for the records of those partners and applicants. It reads lists, not one record at a time, so a run takes about 25 requests for 400 partners.
 
@@ -21,7 +24,7 @@ Do this once. In Desk, open **Integration Settings**:
 
 | Section | Site URL | API key and secret |
 | --- | --- | --- |
-| **frappe.io Settings** | `https://frappe.io` | A frappe.io API user that can read **Partner** |
+| **frappe.io Settings** | `https://frappe.io` | A frappe.io API user that can read **Partner** and **LMS Certificate** |
 | **Press Settings** | `https://frappecloud.com` | The Press API user that Connect already uses. It must also read **Team**, **Partner Onboarding**, **Partner Certificate**, **Partner Audit** and **Partner Non Conformance**, and download their private files |
 
 Tick **Enabled** in both sections. Read access is enough. Give both API users read-only roles.
@@ -67,6 +70,8 @@ These kinds of problem need action. A clean trial run has none of them:
 These kinds are information only:
 
 - `skipped`: an older copy of a certificate. Connect keeps the newest one for each holder and course.
+- `certificates_incomplete`: a certificate with no holder email or course. It cannot be saved, so it is left out. Fix it on Frappe School if it matters.
+- `certificates_created`, `certificates_linked`: a certificate made in Connect, or one already there that was linked to its partner.
 - `partners_created`, `partners_matched`, `partners_updated`: what happened to each partner.
 - `members_added`: the owners and admins who join their partner.
 - `managers_missing`: a frappe.io success manager who has no Connect login.

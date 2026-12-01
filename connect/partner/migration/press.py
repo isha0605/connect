@@ -6,6 +6,7 @@ from frappe import _
 
 from connect.partner.doctype.partner_application.partner_application import NEW_PARTNER_TIER
 from connect.partner.doctype.partner_certificate.partner_certificate import recount_certificates
+from connect.partner.migration.certificates import get_newest, migrate_certificate, report_older_copies
 from connect.partner.migration.mapping import Mapping
 from connect.partner.migration.owners import add_owner
 from connect.partner.migration.report import Report
@@ -167,14 +168,8 @@ def fetch_rows(client, partner_emails: set[str]) -> dict[str, list[dict]]:
 def migrate(rows: dict[str, list[dict]], report: Report) -> None:
 	"""Brings each Press team's records to its partner: the frappe.io partner with the team's email,
 	or, for a team that applied, a new partner made from its onboarding."""
-	certificates = _get_newest_certificates(rows[CERTIFICATE.source_doctype])
-	newest = {row["name"] for row in certificates}
-	for row in rows[CERTIFICATE.source_doctype]:
-		if row["name"] not in newest:
-			report.add(
-				"skipped",
-				f"Certificate {row['name']}: an older copy of {row.get('partner_member_email')} / {row.get('course')}",
-			)
+	certificates = get_newest(rows[CERTIFICATE.source_doctype], "partner_member_email")
+	report_older_copies(rows[CERTIFICATE.source_doctype], certificates, "partner_member_email", report)
 
 	records = {
 		"onboardings": _group(rows[ONBOARDING.source_doctype], ONBOARDING),
@@ -194,7 +189,7 @@ def get_expected_names(rows: dict[str, list[dict]]) -> dict[str, list[str]]:
 	expected = {
 		mapping.source_doctype: [row["name"] for row in rows[mapping.source_doctype]] for mapping in MAPPINGS
 	}
-	newest = _get_newest_certificates(rows[CERTIFICATE.source_doctype])
+	newest = get_newest(rows[CERTIFICATE.source_doctype], "partner_member_email")
 	expected[CERTIFICATE.source_doctype] = [row["name"] for row in newest]
 	return expected
 
@@ -204,17 +199,6 @@ def _group(rows: list[dict], mapping: Mapping) -> dict[str, list[dict]]:
 	for row in sorted(rows, key=lambda row: row.get("creation") or ""):
 		grouped[row[_TEAM_FIELDS[mapping.source_doctype]]].append(row)
 	return grouped
-
-
-def _get_newest_certificates(rows: list[dict]) -> list[dict]:
-	"""Connect keeps one certificate per holder and course, so only the newest of each comes over."""
-	kept, certificates = set(), []
-	for row in sorted(rows, key=lambda row: row.get("issue_date") or "", reverse=True):
-		key = (row.get("partner_member_email"), row.get("course"))
-		if key not in kept:
-			kept.add(key)
-			certificates.append(row)
-	return certificates
 
 
 def _migrate_team(team: dict, records: dict[str, list[dict]], report: Report) -> None:
@@ -240,7 +224,11 @@ def _migrate_team(team: dict, records: dict[str, list[dict]], report: Report) ->
 		_migrate_application(onboarding, partner, report)
 
 	for certificate in records["certificates"]:
-		_migrate_certificate(certificate, partner, report)
+		values = {
+			**CERTIFICATE.get_values(certificate),
+			"school_certificate_id": _get_school_certificate_id(certificate.get("certificate_link")),
+		}
+		migrate_certificate(CERTIFICATE, certificate["name"], values, partner, report)
 	recount_certificates(partner)
 
 	for audit in records["audits"]:
@@ -306,36 +294,6 @@ def _migrate_application(onboarding: dict, partner: str, report: Report) -> None
 
 def _get_existing_user(user: str | None) -> str | None:
 	return user if user and frappe.db.exists("User", user) else None
-
-
-def _migrate_certificate(certificate: dict, partner: str, report: Report) -> None:
-	"""Connect finds a certificate by holder and course, so one already here is linked to the partner
-	instead of copied again, unless another partner holds it."""
-	email, course = certificate.get("partner_member_email"), certificate.get("course")
-	label = f"{certificate['name']}: {email} / {course}"
-	existing = frappe.db.get_value(
-		"Partner Certificate",
-		{"partner_member_email": email, "course": course},
-		["name", "partner"],
-		as_dict=True,
-	)
-
-	if existing and existing.partner and existing.partner != partner:
-		report.add("conflicts", f"{label} belongs to {existing.partner}")
-		return
-	if existing:
-		frappe.db.set_value("Partner Certificate", existing.name, "partner", partner)
-		remember(CERTIFICATE, certificate["name"], existing.name)
-		report.add("certificates_linked", f"{label} → {existing.name}")
-		return
-
-	values = {
-		**CERTIFICATE.get_values(certificate),
-		"school_certificate_id": _get_school_certificate_id(certificate.get("certificate_link")),
-		"partner": partner,
-	}
-	name, outcome = save(CERTIFICATE, certificate["name"], values)
-	report.add(f"certificates_{outcome.replace(' ', '_')}", f"{label} → {name}")
 
 
 def _get_school_certificate_id(certificate_link: str | None) -> str | None:
