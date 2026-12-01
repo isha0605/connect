@@ -248,7 +248,7 @@ def _requirements_by_lead(leads: list[str]) -> dict[str, list]:
 		"Project Quote",
 		filters={"lead": ["in", leads]},
 		fields=[
-			"name", "lead", "status", "creation", "brief_message",
+			"name", "lead", "status", "creation", "brief_message", "hire_withdrawn_on",
 			"customer_project as project",
 			"customer_project.project_name as project_name",
 			"customer_project.user as customer_user",
@@ -303,7 +303,8 @@ def _list_row(row, requirements: list, partner_side: set[str]) -> dict:
 		"probability": row.probability,
 		"lost_reason": row.lost_reason,
 		"is_hired": any(requirement.status == "Hired" for requirement in requirements),
-		"communication_status": "Open" if waiting else "Replied",
+		# A closed lead waits on nobody, though the customer had the last word.
+		"communication_status": "Open" if waiting and not is_closed else "Replied",
 		"needs_reply": waiting and not is_closed,
 		"last_message_at": row.last_message_at or row.creation,
 	}
@@ -314,7 +315,11 @@ def _requirement_row(requirement) -> dict:
 		"name": requirement.name,
 		"project_name": requirement.project_name,
 		"status": requirement.status,
-		"status_label": _(REQUIREMENT_STATUSES.get(requirement.status, requirement.status)),
+		"status_label": _(
+			"Hire request withdrawn"
+			if requirement.hire_withdrawn_on
+			else REQUIREMENT_STATUSES.get(requirement.status, requirement.status)
+		),
 		"at": requirement.creation,
 	}
 

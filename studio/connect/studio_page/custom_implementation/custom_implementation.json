@@ -290,7 +290,7 @@
                   "click": {
                    "action": "Run Script",
                    "event": "click",
-                   "script": "cancelHireRequest();"
+                   "script": "askCancelHireRequest();"
                   }
                  },
                  "componentId": "cs-awaiting-cancel",
@@ -319,55 +319,6 @@
               }
              ],
              "componentId": "cs-awaiting",
-             "componentName": "container",
-             "componentProps": {},
-             "componentSlots": {},
-             "originalElement": "div"
-            },
-            {
-             "baseStyles": {
-              "alignItems": "flex-start",
-              "backgroundColor": "var(--surface-amber-1)",
-              "borderRadius": "10px",
-              "boxSizing": "border-box",
-              "display": "{{ declinedHire && !isHired && !isAwaitingPartner ? 'flex' : 'none' }}",
-              "gap": "8px",
-              "marginTop": "{{ isChoosing ? '0px' : '22px' }}",
-              "padding": "12px 14px",
-              "width": "100%",
-              "marginBottom": "{{ isChoosing ? '24px' : '0px' }}"
-             },
-             "children": [
-              {
-               "baseStyles": {
-                "color": "var(--ink-amber-3)",
-                "flexShrink": "0",
-                "marginTop": "2px"
-               },
-               "componentId": "cs-declined-icon",
-               "componentName": "Icon",
-               "componentProps": {
-                "icon": "lucide-circle-alert",
-                "size": "16"
-               },
-               "componentSlots": {}
-              },
-              {
-               "baseStyles": {
-                "color": "var(--ink-gray-8)",
-                "fontSize": "14px",
-                "lineHeight": "20.6px"
-               },
-               "componentId": "cs-declined-text",
-               "componentName": "TextBlock",
-               "componentProps": {
-                "tag": "p",
-                "text": "{{ declinedLine }}"
-               },
-               "componentSlots": {}
-              }
-             ],
-             "componentId": "cs-declined",
              "componentName": "container",
              "componentProps": {},
              "componentSlots": {},
@@ -795,6 +746,36 @@
                               }
                              },
                              "visibilityCondition": "dataItem.tier === 'Silver' || dataItem.tier === 'Bronze'"
+                            },
+                            {
+                             "componentId": "cs-quote-withdrawn",
+                             "componentName": "Badge",
+                             "componentSlots": {},
+                             "componentProps": {
+                              "label": "Request withdrawn",
+                              "theme": "orange",
+                              "variant": "subtle",
+                              "size": "sm"
+                             },
+                             "classes": [
+                              "shrink-0"
+                             ],
+                             "visibilityCondition": "dataItem.hire_withdrawn_on"
+                            },
+                            {
+                             "componentId": "cs-quote-rejected",
+                             "componentName": "Badge",
+                             "componentSlots": {},
+                             "componentProps": {
+                              "label": "Rejected",
+                              "theme": "red",
+                              "variant": "subtle",
+                              "size": "sm"
+                             },
+                             "classes": [
+                              "shrink-0"
+                             ],
+                             "visibilityCondition": "dataItem.status === 'Hire Declined'"
                             }
                            ],
                            "originalElement": "div"
@@ -843,6 +824,22 @@
                              "visibilityCondition": "dataItem.quoted_before_update"
                             }
                            ]
+                          },
+                          {
+                           "componentId": "cs-quote-decline-reason",
+                           "componentName": "TextBlock",
+                           "componentSlots": {},
+                           "componentProps": {
+                            "tag": "p",
+                            "text": "{{ 'Reason: ' + dataItem.decline_reason }}",
+                            "fontSize": "text-sm"
+                           },
+                           "classes": [
+                            "mt-1",
+                            "mb-4",
+                            "text-ink-gray-6"
+                           ],
+                           "visibilityCondition": "dataItem.status === 'Hire Declined' && dataItem.decline_reason"
                           },
                           {
                            "componentId": "cs-quote-narrow-offer",
@@ -956,7 +953,7 @@
                            "script": "hirePartner(dataItem);"
                           }
                          },
-                         "visibilityCondition": "!dataItem.isInvited && dataItem.status !== 'Not Interested'"
+                         "visibilityCondition": "!dataItem.isInvited && dataItem.status !== 'Not Interested' && dataItem.status !== 'Hire Declined'"
                         },
                         {
                          "componentId": "cs-quote-restore",
@@ -1502,7 +1499,7 @@
                         "click": {
                          "action": "Run Script",
                          "event": "click",
-                         "script": "cancelHireRequest();"
+                         "script": "askCancelHireRequest();"
                         }
                        },
                        "componentId": "hp-cancel-request",
@@ -2489,6 +2486,113 @@
        ]
       }
      ]
+    },
+    {
+     "componentId": "cancel-request-dialog",
+     "componentName": "Dialog",
+     "componentSlots": {},
+     "componentProps": {
+      "modelValue": {
+       "$type": "variable",
+       "name": "cancelRequestOpen"
+      },
+      "size": "lg",
+      "title": "{{ 'Withdraw hire request to ' + (hired ? hired.company_name : 'this partner') + '?' }}"
+     },
+     "children": [
+      {
+       "componentId": "cancel-request-body",
+       "componentName": "container",
+       "componentProps": {},
+       "componentSlots": {},
+       "originalElement": "div",
+       "classes": [
+        "flex",
+        "flex-col",
+        "gap-4"
+       ],
+       "children": [
+        {
+         "componentId": "cancel-request-text",
+         "componentName": "TextBlock",
+         "componentSlots": {},
+         "classes": [
+          "text-ink-gray-6"
+         ],
+         "componentProps": {
+          "tag": "p",
+          "fontSize": "text-p-base",
+          "text": "{{ (hired ? hired.company_name : 'The partner') + ' will see that you withdrew the hire request, with the reason you give. You can send a hire request again to this partner or to any other partner.' }}"
+         }
+        },
+        {
+         "componentId": "cancel-request-reason",
+         "componentName": "Textarea",
+         "componentSlots": {},
+         "componentProps": {
+          "label": "Reason",
+          "required": true,
+          "modelValue": {
+           "$type": "variable",
+           "name": "cancelReason"
+          },
+          "placeholder": "For example: our budget changed",
+          "rows": 3
+         }
+        },
+        {
+         "componentId": "cancel-request-actions",
+         "componentName": "container",
+         "componentProps": {},
+         "componentSlots": {},
+         "originalElement": "div",
+         "classes": [
+          "flex",
+          "justify-end",
+          "gap-2",
+          "pt-2"
+         ],
+         "children": [
+          {
+           "componentId": "cancel-request-keep",
+           "componentName": "Button",
+           "componentProps": {
+            "label": "Keep request",
+            "variant": "subtle"
+           },
+           "componentSlots": {},
+           "componentEvents": {
+            "click": {
+             "action": "Run Script",
+             "event": "click",
+             "script": "cancelRequestOpen.value = false;"
+            }
+           }
+          },
+          {
+           "componentId": "cancel-request-confirm",
+           "componentName": "Button",
+           "componentProps": {
+            "label": "Withdraw request",
+            "variant": "solid",
+            "theme": "red",
+            "loading": "{{ cancelling }}",
+            "disabled": "{{ !cancelReason.trim() }}"
+           },
+           "componentSlots": {},
+           "componentEvents": {
+            "click": {
+             "action": "Run Script",
+             "event": "click",
+             "script": "cancelHireRequest();"
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
     }
    ],
    "componentId": "proj-body",
@@ -2504,7 +2608,7 @@
  "frappe_app": "connect",
  "idx": 1,
  "is_standard": 1,
- "modified": "2026-11-29 22:21:00.000000",
+ "modified": "2026-12-01 13:15:00.000000",
  "modified_by": "Administrator",
  "name": "custom_implementation",
  "owner": "Administrator",

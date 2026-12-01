@@ -154,7 +154,8 @@ def start_project_with_partner(partner: str, project: str | None = None, answers
 	"""Connect on a partner's profile or card: sends one project to that one partner, as the
 	customer's Requirement card in their chat. The project is an existing one of theirs
 	(`project`, with any answers it lacks given here), or a new one saved from `answers`.
-	Returns the project and the chat."""
+	Returns the project and the chat. A project already sent to them isn't sent again: the
+	chat comes back with the Requirement card (`message`) to carry on from."""
 	from connect.customer.doctype.customer_project.brief import send_brief
 	from connect.messaging.doctype.connect_thread.connect_thread import get_or_open_thread
 	from connect.partner.doctype.partner.partner import VERIFIED
@@ -163,6 +164,9 @@ def start_project_with_partner(partner: str, project: str | None = None, answers
 	customer = get_customer_for_user(frappe.session.user)
 	if not customer:
 		frappe.throw(_("Sign in with your company account to connect with a partner."), frappe.PermissionError)
+	sent = _sent_brief(project, partner) if project else None
+	if sent:
+		return sent
 	# Only an approved partner still on Connect takes new work, and their chats go to their
 	# owners: without any, nobody would read it.
 	listed = frappe.db.get_value("Partner", partner, ["enabled", "verification_status"], as_dict=True)
@@ -192,9 +196,19 @@ def _existing_project_to_send(name: str, partner: str) -> CustomerProject:
 		frappe.throw(_("This project already has a partner."))
 	if doc.status == "Hiring":
 		frappe.throw(_("You've asked a partner to take this project on. Wait for their answer first."))
-	if frappe.db.exists("Project Quote", {"customer_project": doc.name, "partner": partner}):
-		frappe.throw(_("You've already sent this project to them. Carry on in Messages."))
 	return doc
+
+
+def _sent_brief(name: str, partner: str) -> dict | None:
+	"""The caller's project and their chat with `partner`, at its Requirement card, when the
+	project was already sent to them."""
+	doc = get_own_project(name)
+	quote = frappe.db.get_value(
+		"Project Quote", {"customer_project": doc.name, "partner": partner}, ["thread", "brief_message"], as_dict=True
+	)
+	if not quote:
+		return None
+	return {"project": project_dict(doc), "thread": quote.thread, "message": quote.brief_message}
 
 
 def _save_answers(doc: CustomerProject, answers: str | dict | None) -> None:
@@ -323,7 +337,6 @@ def project_dict(doc: CustomerProject) -> dict:
 		"created_on": with_timezone(doc.creation),
 		"order": booked_order(doc.name),
 		"hired": hired_partner(doc),
-		"declined_hire": declined_hire(doc),
 		"hire_reason": doc.hire_reason,
 		"hire_reasons": list(HIRE_REASONS),
 		"hire_note_limit": HIRE_NOTE_LIMIT,
@@ -363,8 +376,8 @@ def quote_counts(project: str) -> dict:
 
 
 def list_quotes(name: str) -> list[dict]:
-	"""The project's quotes, cheapest first, including those set aside as Not Interested, and
-	the invited partners who have not quoted, listed below the quotes. Quotes in different
+	"""The project's quotes, cheapest first, including those set aside as Not Interested or whose
+	partner declined the hire, and the invited partners who have not quoted, listed below the quotes. Quotes in different
 	currencies can't be compared, so they're grouped by currency, rupees first."""
 	doc = get_own_project(name)
 	Quote = frappe.qb.DocType("Project Quote")
@@ -378,13 +391,14 @@ def list_quotes(name: str) -> list[dict]:
 		.on(Message.name == Quote.quote_message)
 		.select(
 			Quote.name, Quote.partner, Quote.thread, Quote.status, Quote.amount, Quote.currency,
-			Quote.timeline_weeks, Quote.note, Quote.quoted_on, Quote.quoted_before_update,
+			Quote.timeline_weeks, Quote.note, Quote.quoted_on, Quote.quoted_before_update, Quote.hire_withdrawn_on,
+			Quote.decline_reason,
 			Partner.company_name, Partner.tier, Partner.city, Partner.country, Partner.logo,
 			Partner.verification_status,
 			Message.attachment.as_("brochure"), Message.file_name.as_("brochure_name"),
 		)
 		.where(Quote.customer_project == doc.name)
-		.where(Quote.status.isin(QUOTE_STATUSES + INVITED_QUOTE_STATUSES))
+		.where(Quote.status.isin((*QUOTE_STATUSES, "Hire Declined", *INVITED_QUOTE_STATUSES)))
 		.orderby(Quote.currency, order=Order.asc)
 		.orderby(Quote.amount, order=Order.asc)
 		.run(as_dict=True)
@@ -537,30 +551,6 @@ def is_partner_reviewed(doc: CustomerProject) -> bool:
 	asks for a review only until it has one."""
 	customer = get_customer_for_user(doc.user)
 	return bool(customer) and bool(frappe.db.exists("Partner Review", {"partner": doc.partner, "customer": customer}))
-
-
-def declined_hire(doc: CustomerProject) -> dict | None:
-	"""The partner who last declined this project, and why, for step 2's notice while the
-	customer picks someone else."""
-	if doc.status != "Shared":
-		return None
-	Quote = frappe.qb.DocType("Project Quote")
-	Partner = frappe.qb.DocType("Partner")
-	rows = (
-		frappe.qb.from_(Quote)
-		.left_join(Partner)
-		.on(Partner.name == Quote.partner)
-		.select(Quote.partner, Partner.company_name, Quote.decline_reason, Quote.responded_on)
-		.where(Quote.customer_project == doc.name)
-		.where(Quote.status == "Hire Declined")
-		.orderby(Quote.responded_on, order=Order.desc)
-		.limit(1)
-		.run(as_dict=True)
-	)
-	if not rows:
-		return None
-	row = rows[0]
-	return {"company_name": row.company_name or row.partner, "reason": row.decline_reason}
 
 
 def referral_code(project: str, partner: str) -> str:

@@ -3,7 +3,7 @@
 // A row opens the lead's page. No Create: every lead here is a customer who sent the partner a
 // brief, with all the briefs they sent since.
 
-import { computed, ref } from "vue"
+import { computed, onScopeDispose, ref } from "vue"
 import { PRM_STAGES, PROBABILITY, lastAt, leadTitle, ownerOptions, requirementBadge, requirementTooltip, stageColor } from "@app/utils/partnerLeads"
 import { matchesFilters } from "@app/utils/listFilters"
 import { clockOrDate } from "@app/utils/partnerRecords"
@@ -107,6 +107,10 @@ export default function setup(context) {
 		}
 	}
 	load()
+
+	// A message in any lead's thread can change its status or stage, as a customer withdrawing a hire does.
+	context.socket?.on("connect_new_message", load)
+	onScopeDispose(() => context.socket?.off("connect_new_message", load))
 
 	async function refresh() {
 		refreshing.value = true

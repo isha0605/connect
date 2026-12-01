@@ -9,6 +9,7 @@ from frappe.utils import add_days, now_datetime
 
 from connect.customer.doctype.customer_project.customer_project import (
 	get_project,
+	list_quotes,
 	my_projects,
 	set_quote_status,
 	start_project_with_partner,
@@ -105,6 +106,8 @@ class TestHiring(IntegrationTestCase):
 				"timeline_weeks": 8,
 			}
 		).insert(ignore_permissions=True)
+		# Every test here shares the thread and its lead, which an earlier accepted hire leaves Won.
+		frappe.db.set_value("Partner Lead", self.quote.lead, {"stage": "Open", "lost_reason": None})
 		frappe.set_user(BUYER)
 
 	def request(self):
@@ -124,6 +127,7 @@ class TestHiring(IntegrationTestCase):
 	def test_hiring_asks_the_partner_and_waits(self, enqueue):
 		project = self.request()
 		self.assertEqual(self.states(), ("Hiring", "Hire Requested"))
+		self.assertEqual(frappe.db.get_value("Partner Lead", self.quote.lead, "stage"), "Ready to Close")
 		self.assertFalse(project["hired"]["confirmed"])
 		self.assertIsNone(project["hired"]["central_setup_url"])
 		self.assertFalse(frappe.db.get_value("Customer Project", self.project.name, "cloud_link_status"))
@@ -177,9 +181,8 @@ class TestHiring(IntegrationTestCase):
 		frappe.set_user(BUYER)
 		project = get_project(self.project.name)
 		self.assertIsNone(project["hired"])
-		self.assertEqual(
-			project["declined_hire"], {"company_name": PARTNER, "reason": "We're fully booked until March."}
-		)
+		row = next(row for row in list_quotes(self.project.name) if row.name == self.quote.name)
+		self.assertEqual((row.status, row.decline_reason), ("Hire Declined", "We're fully booked until March."))
 
 	def test_the_customer_is_emailed_why_the_partner_declined(self, enqueue):
 		from connect.customer.doctype.customer_project.project_notifications import send_hire_declined_email
@@ -223,7 +226,7 @@ class TestHiring(IntegrationTestCase):
 
 	def test_asking_again_leaves_the_older_card_withdrawn(self, enqueue):
 		self.request()
-		cancel_hire_request(self.project.name)
+		cancel_hire_request(self.project.name, "Budget changed")
 		self.request()
 		self.answer(accept=1)
 		older, newer = self.hire_cards()
@@ -249,7 +252,7 @@ class TestHiring(IntegrationTestCase):
 
 	def test_cancelling_puts_the_quote_back_where_it_was(self, enqueue):
 		self.request()
-		cancel_hire_request(self.project.name)
+		cancel_hire_request(self.project.name, "Budget changed")
 		self.assertEqual(self.states(), ("Shared", "Interested"))
 		with self.assertRaises(frappe.ValidationError):
 			self.answer(accept=1)
@@ -258,7 +261,7 @@ class TestHiring(IntegrationTestCase):
 		self.request()
 		frappe.set_user(PARTNER_ADMIN)
 		with self.assertRaises(frappe.PermissionError):
-			cancel_hire_request(self.project.name)
+			cancel_hire_request(self.project.name, "Budget changed")
 
 	def test_a_requested_quote_cant_be_shortlisted_or_dropped(self, enqueue):
 		self.request()
@@ -283,10 +286,51 @@ class TestHiring(IntegrationTestCase):
 		expire_hire_requests()
 		self.assertEqual(self.states(), ("Hiring", "Hire Requested"))
 
+	def test_withdrawing_needs_a_reason(self, enqueue):
+		self.request()
+		with self.assertRaises(frappe.ValidationError):
+			cancel_hire_request(self.project.name, "  ")
+		self.assertEqual(self.states(), ("Hiring", "Hire Requested"))
+
+	def test_withdrawing_tells_the_partner_why_and_loses_their_lead(self, enqueue):
+		# Another open requirement keeps a lead open, and earlier tests leave theirs in this lead.
+		frappe.db.set_value(
+			"Project Quote", {"lead": self.quote.lead, "name": ["!=", self.quote.name]}, "status", "Partner Declined"
+		)
+		self.request()
+		cancel_hire_request(self.project.name, "Budget changed")
+		quote = frappe.db.get_value(
+			"Project Quote", self.quote.name, ["lead", "hire_withdrawn_on", "hire_withdrawal_reason"], as_dict=True
+		)
+		self.assertTrue(quote.hire_withdrawn_on)
+		self.assertEqual(quote.hire_withdrawal_reason, "Budget changed")
+		self.assertEqual(
+			frappe.db.get_value("Partner Lead", quote.lead, ["stage", "lost_reason"]),
+			("Lost", "Customer withdrew the hire request"),
+		)
+		self.assertIn("Reason: Budget changed", self.last_system_message())
+
+	def test_asking_again_makes_the_lead_ready_to_close_and_clears_the_withdrawal(self, enqueue):
+		self.request()
+		cancel_hire_request(self.project.name, "Budget changed")
+		self.request()
+		quote = frappe.db.get_value("Project Quote", self.quote.name, ["lead", "hire_withdrawn_on"], as_dict=True)
+		self.assertIsNone(quote.hire_withdrawn_on)
+		self.assertEqual(frappe.db.get_value("Partner Lead", quote.lead, "stage"), "Ready to Close")
+
+	def last_system_message(self):
+		return frappe.get_all(
+			"Connect Message",
+			filters={"thread": self.quote.thread, "message_type": "System"},
+			pluck="content",
+			order_by="creation desc",
+			limit=1,
+		)[0]
+
 	def test_withdrawing_keeps_when_the_brief_was_first_shared(self, enqueue):
 		shared_on = frappe.db.get_value("Customer Project", self.project.name, "shared_on")
 		self.request()
-		cancel_hire_request(self.project.name)
+		cancel_hire_request(self.project.name, "Budget changed")
 		self.assertEqual(frappe.db.get_value("Customer Project", self.project.name, "shared_on"), shared_on)
 
 
@@ -426,9 +470,14 @@ class TestContactWithExistingProject(IntegrationTestCase):
 		self.assertFalse(frappe.db.exists("Project Quote", {"customer_project": self.project}))
 
 	def test_the_same_project_is_not_sent_to_a_partner_twice(self):
-		self.send()
-		with self.assertRaisesRegex(frappe.ValidationError, "already sent this project"):
-			self.send()
+		first = self.send()
+		again = self.send()
+		quote = frappe.db.get_value(
+			"Project Quote", {"customer_project": self.project}, ["thread", "brief_message"], as_dict=True
+		)
+		self.assertEqual((again["thread"], again["message"]), (quote.thread, quote.brief_message))
+		self.assertEqual(again["thread"], first["thread"])
+		self.assertEqual(frappe.db.count("Project Quote", {"customer_project": self.project}), 1)
 
 	def test_a_project_waiting_on_a_hire_answer_is_not_sent(self):
 		frappe.db.set_value("Customer Project", self.project, "status", "Hiring")
