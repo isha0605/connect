@@ -982,9 +982,16 @@ class IntegrationTestStarterPackImplementation(IntegrationTestCase):
 		self.assertNotEqual(project["status"], "Completed")
 
 	def test_a_teammate_does_not_see_the_buyers_projects(self):
+		from connect.api.projects import list_projects
+		from connect.customer.doctype.customer_project.customer_project import get_project
+
 		paid = self.paid_order()
 		hand_over(paid.name)
-		_user, customer, _admin = self.signed_in_buyer(paid)
+		user, customer, _admin = self.signed_in_buyer(paid)
+		project = frappe.get_doc({"doctype": "Customer Project", "project_name": "_Test Buyer Project"}).insert(
+			ignore_permissions=True
+		)
+		project.db_set("user", user)
 		teammate = make_user("_test_sp_teammate@example.com")
 		if not frappe.db.exists("Customer Team Member", {"user": teammate}):
 			frappe.get_doc({"doctype": "Customer Team Member", "customer": customer, "user": teammate}).insert(
@@ -993,7 +1000,10 @@ class IntegrationTestStarterPackImplementation(IntegrationTestCase):
 
 		frappe.set_user(teammate)
 		try:
-			self.assertNotIn(paid.name, [p["order"] for p in my_orders()])
+			rows = list_projects()
+			self.assertNotIn(paid.name, [row.get("order") for row in rows])
+			self.assertNotIn(project.name, [row.get("project") for row in rows])
+			self.assertRaises(frappe.PermissionError, get_project, project.name)
 		finally:
 			frappe.set_user("Administrator")
 
