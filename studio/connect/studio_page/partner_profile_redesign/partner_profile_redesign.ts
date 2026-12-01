@@ -222,7 +222,9 @@ export default function setup(context) {
 		goToSignIn,
 		// Saving needs an account here, unlike on the directory.
 		toggleSavedPartner: () =>
-			myContext.data?.customer ? toggleShortlist(context, route.params.partner_id) : goToSignIn(),
+			myContext.data?.customer
+				? toggleShortlist(context, { name: route.params.partner_id, company_name: partner.data?.company_name })
+				: goToSignIn(),
 		openMedia: (photo) => openGallery(photo.index),
 		galleryItems,
 		galleryOpen,
