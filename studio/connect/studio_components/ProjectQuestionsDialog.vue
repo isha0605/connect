@@ -205,6 +205,11 @@ function send() {
 		.then((result) => {
 			forgetKept()
 			emit("update:modelValue", false)
+			// Already sent to this partner: carry on at their Requirement card in the chat.
+			if (result.message) {
+				router?.push({ path: "/messaging", query: { thread: result.thread, message: result.message } })
+				return
+			}
 			if (props.partner) {
 				router?.push({ path: "/custom-implementation", query: { project: result.project.name } })
 				toast.success(`Requirement sent to ${partnerName.value}`, {

@@ -97,7 +97,9 @@ function send() {
 	call("connect.api.projects.start_project_with_partner", { partner: props.partner.name, project: picked.value })
 		.then((result) => {
 			close()
-			router?.push({ path: MESSAGES_ROUTE, query: { thread: result.thread } })
+			// Already sent to them: `message` is their Requirement card, which Messaging scrolls to.
+			const query = result.message ? { thread: result.thread, message: result.message } : { thread: result.thread }
+			router?.push({ path: MESSAGES_ROUTE, query })
 		})
 		.catch((error) => {
 			sendError.value = error?.messages?.[0] || "Couldn't send your requirements. Try again."

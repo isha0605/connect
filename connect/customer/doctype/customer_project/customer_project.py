@@ -154,7 +154,8 @@ def start_project_with_partner(partner: str, project: str | None = None, answers
 	"""Connect on a partner's profile or card: sends one project to that one partner, as the
 	customer's Requirement card in their chat. The project is an existing one of theirs
 	(`project`, with any answers it lacks given here), or a new one saved from `answers`.
-	Returns the project and the chat."""
+	Returns the project and the chat. A project already sent to them isn't sent again: the
+	chat comes back with the Requirement card (`message`) to carry on from."""
 	from connect.customer.doctype.customer_project.brief import send_brief
 	from connect.messaging.doctype.connect_thread.connect_thread import get_or_open_thread
 	from connect.partner.doctype.partner.partner import VERIFIED
@@ -163,6 +164,9 @@ def start_project_with_partner(partner: str, project: str | None = None, answers
 	customer = get_customer_for_user(frappe.session.user)
 	if not customer:
 		frappe.throw(_("Sign in with your company account to connect with a partner."), frappe.PermissionError)
+	sent = _sent_brief(project, partner) if project else None
+	if sent:
+		return sent
 	# Only an approved partner still on Connect takes new work, and their chats go to their
 	# owners: without any, nobody would read it.
 	listed = frappe.db.get_value("Partner", partner, ["enabled", "verification_status"], as_dict=True)
@@ -192,9 +196,19 @@ def _existing_project_to_send(name: str, partner: str) -> CustomerProject:
 		frappe.throw(_("This project already has a partner."))
 	if doc.status == "Hiring":
 		frappe.throw(_("You've asked a partner to take this project on. Wait for their answer first."))
-	if frappe.db.exists("Project Quote", {"customer_project": doc.name, "partner": partner}):
-		frappe.throw(_("You've already sent this project to them. Carry on in Messages."))
 	return doc
+
+
+def _sent_brief(name: str, partner: str) -> dict | None:
+	"""The caller's project and their chat with `partner`, at its Requirement card, when the
+	project was already sent to them."""
+	doc = get_own_project(name)
+	quote = frappe.db.get_value(
+		"Project Quote", {"customer_project": doc.name, "partner": partner}, ["thread", "brief_message"], as_dict=True
+	)
+	if not quote:
+		return None
+	return {"project": project_dict(doc), "thread": quote.thread, "message": quote.brief_message}
 
 
 def _save_answers(doc: CustomerProject, answers: str | dict | None) -> None:

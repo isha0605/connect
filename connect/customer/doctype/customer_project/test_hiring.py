@@ -470,9 +470,14 @@ class TestContactWithExistingProject(IntegrationTestCase):
 		self.assertFalse(frappe.db.exists("Project Quote", {"customer_project": self.project}))
 
 	def test_the_same_project_is_not_sent_to_a_partner_twice(self):
-		self.send()
-		with self.assertRaisesRegex(frappe.ValidationError, "already sent this project"):
-			self.send()
+		first = self.send()
+		again = self.send()
+		quote = frappe.db.get_value(
+			"Project Quote", {"customer_project": self.project}, ["thread", "brief_message"], as_dict=True
+		)
+		self.assertEqual((again["thread"], again["message"]), (quote.thread, quote.brief_message))
+		self.assertEqual(again["thread"], first["thread"])
+		self.assertEqual(frappe.db.count("Project Quote", {"customer_project": self.project}), 1)
 
 	def test_a_project_waiting_on_a_hire_answer_is_not_sent(self):
 		frappe.db.set_value("Customer Project", self.project, "status", "Hiring")
