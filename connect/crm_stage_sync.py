@@ -81,6 +81,12 @@ def _crm_statuses(settings) -> list[tuple[str, str]]:
 	return statuses
 
 
+def new_lead_status(partner: str) -> str | None:
+	"""The CRM Lead status a new lead starts on: the one matched to Open, as a new Connect lead is.
+	None lets the CRM use its own default."""
+	return _status_for(_status_map(partner), CRM_LEAD, "Open")
+
+
 def _status_map(partner: str) -> list:
 	# Partner CRM Settings is named after its partner.
 	return frappe.get_all(

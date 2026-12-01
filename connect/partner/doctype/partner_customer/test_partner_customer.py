@@ -56,9 +56,9 @@ class TestPartnerCustomer(IntegrationTestCase):
 		quote.save(ignore_permissions=True, ignore_version=False)
 		return frappe.db.get_value("Partner Customer", {"partner": PARTNER, "customer": COMPANY}, "name")
 
-	def test_accepting_the_hire_wins_the_lead_and_adds_a_customer_who_wants_to_link(self):
+	def test_accepting_the_hire_wins_the_lead_and_adds_a_customer_awaiting_approval(self):
 		customer = self.hire()
-		self.assertEqual(frappe.db.get_value("Partner Customer", customer, "stage"), "Wants to link")
+		self.assertEqual(frappe.db.get_value("Partner Customer", customer, "stage"), "Awaiting approval")
 
 		self.as_user(OWNER)
 		lead = get_lead(self.lead)["lead"]
@@ -105,9 +105,9 @@ class TestPartnerCustomer(IntegrationTestCase):
 		update_customer(customer, stage="Onboarding")
 		self.assertEqual(update_customer(customer, stage="Live")["stage"], "Live")
 
-	# ---- Linking: Wants to link until the team approves, then Onboarding ----
+	# ---- Linking: Awaiting approval until the team approves, then Onboarding ----
 
-	def test_a_customer_who_wants_to_link_has_no_sites_and_pays_themselves(self):
+	def test_a_customer_awaiting_approval_has_no_sites_and_pays_themselves(self):
 		customer = self.hire()
 		self.as_user(OWNER)
 		record = get_customer(customer)["customer"]
@@ -135,7 +135,7 @@ class TestPartnerCustomer(IntegrationTestCase):
 		customer = self.hire()
 		self.as_user(OWNER)
 		update_customer(customer, stage="Onboarding")
-		self.assertRaises(frappe.ValidationError, update_customer, customer, stage="Wants to link")
+		self.assertRaises(frappe.ValidationError, update_customer, customer, stage="Awaiting approval")
 
 	def test_a_member_or_another_partner_cannot_approve_the_link(self):
 		customer = self.hire()
@@ -143,7 +143,7 @@ class TestPartnerCustomer(IntegrationTestCase):
 			self.as_user(user)
 			with self.assertRaises((frappe.PermissionError, frappe.DoesNotExistError)):
 				update_customer(customer, stage="Onboarding")
-		self.assertEqual(frappe.db.get_value("Partner Customer", customer, "stage"), "Wants to link")
+		self.assertEqual(frappe.db.get_value("Partner Customer", customer, "stage"), "Awaiting approval")
 
 	# ---- Access levels: Finance sees customers; a Member doesn't ----
 

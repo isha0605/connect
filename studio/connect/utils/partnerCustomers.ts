@@ -2,11 +2,11 @@
 // partner on Connect (connect.api.partner_customers). Their sites and MRR come from Frappe Cloud,
 // demo data until Connect can read them (is_demo).
 
-// Wants to link until the team approves linking the customer's Frappe Cloud account.
-export const WANTS_TO_LINK = "Wants to link"
+// Awaiting approval until the team approves linking the customer's Frappe Cloud account.
+export const AWAITING_APPROVAL = "Awaiting approval"
 
 export const STAGES = {
-	[WANTS_TO_LINK]: { color: "var(--surface-amber-6)" },
+	[AWAITING_APPROVAL]: { color: "var(--surface-amber-6)" },
 	Onboarding: { color: "var(--surface-blue-7)" },
 	Live: { color: "var(--surface-green-7)" },
 	Churned: { color: "var(--surface-gray-5)" },
@@ -20,7 +20,7 @@ const DAY_YEAR = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "shor
 
 export const money = (amount) => CURRENCY_FORMAT.format(amount)
 export const longDate = (value) => DAY_YEAR.format(new Date(String(value).replace(" ", "T")))
-export const isWaitingToLink = (customer) => customer.stage === WANTS_TO_LINK
+export const isAwaitingApproval = (customer) => customer.stage === AWAITING_APPROVAL
 
 // A customer as the server sends it, in the shape the pages read.
 export const toCustomer = (row) => ({

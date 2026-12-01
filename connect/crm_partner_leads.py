@@ -14,6 +14,7 @@ from frappe.utils.synchronization import filelock
 
 from connect.crm_enquiries import frappe_crm
 from connect.crm_integration import CRMRequestError, crm_has, crm_request, lead_source
+from connect.crm_stage_sync import new_lead_status
 from connect.customer.doctype.customer_project.project_notifications import quote_amount
 from connect.permissions import _get_customer_owner
 
@@ -139,7 +140,7 @@ def lead_payload(doc, settings) -> dict:
 		"website": doc.website,
 		"industry": _crm_industry(doc, settings),
 		"source": lead_source(settings, PARTNER_LEAD_SOURCE),
-		"status": settings.default_lead_status,
+		"status": new_lead_status(settings.partner),
 	}
 	return {key: value for key, value in payload.items() if value}
 

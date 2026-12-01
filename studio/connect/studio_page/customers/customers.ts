@@ -1,12 +1,12 @@
 // The partner's Customers, as Frappe CRM's list: quick filters with Refresh, Filter, Sort and
-// Columns, a full-width table and a footer with page size and count. Customers who want to link
+// Columns, a full-width table and a footer with page size and count. Customers awaiting approval
 // come first, as they wait on the team: approving the link moves them to Onboarding. Sites and MRR
 // are demo data until they come from Frappe Cloud. Past projects (PastProjects.vue) are the work
 // done before Connect, whose customers the partner asks for a review.
 
 import { computed, ref, watch } from "vue"
 import { toast } from "frappe-ui"
-import { BILLING, STAGES, approveLink, isWaitingToLink, money, toCustomer } from "@app/utils/partnerCustomers"
+import { BILLING, STAGES, approveLink, isAwaitingApproval, money, toCustomer } from "@app/utils/partnerCustomers"
 import { matchesFilters } from "@app/utils/listFilters"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
@@ -22,7 +22,7 @@ const SORTS = [
 ]
 const COLUMNS = [
 	{ key: "contact", label: "Contact", width: "minmax(0,1fr)" },
-	{ key: "stage", label: "Stage", width: "8rem" },
+	{ key: "stage", label: "Stage", width: "10rem" },
 	{ key: "pays", label: "Who pays", width: "8rem" },
 	{ key: "owner", label: "Owner", width: "10rem" },
 	{ key: "sites", label: "Sites", width: "5rem" },
@@ -111,7 +111,7 @@ export default function setup(context) {
 		refreshing.value = false
 	}
 
-	const rank = (customer) => (isWaitingToLink(customer) ? 0 : 1)
+	const rank = (customer) => (isAwaitingApproval(customer) ? 0 : 1)
 	const allRows = computed(() =>
 		[...customers.value].sort((a, b) => rank(a) - rank(b) || bySort[sort.value](a, b)).map(toRow),
 	)
@@ -139,7 +139,7 @@ export default function setup(context) {
 			siteCount: customer.sites.length,
 			mrrLabel: customer.mrr ? money(customer.mrr) : "—",
 			route: `/customers/${customer.id}`,
-			actions: isWaitingToLink(customer)
+			actions: isAwaitingApproval(customer)
 				? [{ label: "Approve link", icon: "lucide-check", onClick: () => approve(customer) }]
 				: [],
 		}

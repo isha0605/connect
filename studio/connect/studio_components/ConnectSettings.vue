@@ -16,6 +16,7 @@ import {
 	MultiSelect,
 	Spinner,
 	TextInput,
+	TimePicker,
 	call,
 	dialog,
 	toast,
@@ -290,11 +291,6 @@ const WEEKDAYS = [
 	{ key: "sunday", label: "Sun" },
 ]
 const AFTER_HOURS = ["Do nothing", "Suggest sending silently", "Always send silently"]
-// Half-hour steps, as HH:mm.
-const TIMES = Array.from({ length: 48 }, (_, i) => {
-	const h = String(Math.floor(i / 2)).padStart(2, "0")
-	return `${h}:${i % 2 ? "30" : "00"}`
-})
 const saved = ref(null)
 const workDays = ref([])
 const workStart = ref("09:00")
@@ -419,7 +415,7 @@ async function saveCompany() {
 // ---- CRM: a partner admin's Frappe CRM connection (Partner CRM Settings) ----
 // The first message in a thread opens a Lead on the partner's CRM and later ones attach to it.
 const isPartnerAdmin = ref(false)
-const crm = ref({ site_url: "", api_key: "", api_secret: "", default_lead_status: "", enabled: false })
+const crm = ref({ site_url: "", api_key: "", api_secret: "", enabled: false })
 const crmSaved = ref(null)
 const crmSaving = ref(false)
 const crmError = ref("")
@@ -432,7 +428,6 @@ function applyCrm(s) {
 		site_url: crmSaved.value.site_url || "",
 		api_key: crmSaved.value.api_key || "",
 		api_secret: "",
-		default_lead_status: crmSaved.value.default_lead_status || "",
 		enabled: !!crmSaved.value.enabled,
 	}
 	crmMap.value = (crmSaved.value.status_map || []).map((row) => ({ ...row }))
@@ -480,7 +475,6 @@ const crmChanged = computed(() => {
 	return (
 		c.site_url !== (s.site_url || "") ||
 		c.api_key !== (s.api_key || "") ||
-		c.default_lead_status !== (s.default_lead_status || "") ||
 		c.enabled !== !!s.enabled ||
 		!!c.api_secret ||
 		crmMapChanged.value ||
@@ -492,8 +486,8 @@ const crmChanged = computed(() => {
 async function saveCrm() {
 	crmError.value = ""
 	const c = crm.value
-	if (!c.site_url || !c.api_key || !c.default_lead_status) {
-		crmError.value = "Site URL, API key and default lead status are all required."
+	if (!c.site_url || !c.api_key) {
+		crmError.value = "Site URL and API key are required."
 		return
 	}
 	if (!crmSaved.value?.api_secret_set && !c.api_secret) {
@@ -507,7 +501,6 @@ async function saveCrm() {
 				site_url: c.site_url,
 				api_key: c.api_key,
 				api_secret: c.api_secret,
-				default_lead_status: c.default_lead_status,
 				enabled: c.enabled ? 1 : 0,
 				status_map: JSON.stringify(crmMap.value),
 			}),
@@ -536,13 +529,13 @@ const HEADINGS = {
 	users: { title: "Users", description: "People at your company" },
 	hours: {
 		title: "Working hours",
-		description: "Set when you're at work. Outside these hours, Connect can suggest sending your messages silently.",
+		description: "Customers see when you're away, and your reply-time SLA pauses outside these hours.",
 	},
 	company: {
 		title: "Company details",
 		description: "Tell partners about your company. Each project asks what that project needs.",
 	},
-	crm: { title: "CRM", description: "Connect your Frappe CRM account" },
+	crm: { title: "CRM", description: "Sync leads with Frappe CRM" },
 }
 // The Users header is Pragati's: the title alone, with Invite beside it.
 const heading = computed(() =>
@@ -737,28 +730,23 @@ onBeforeUnmount(() => window.removeEventListener("connect:open-settings", openSe
 
 					<!-- Working hours -->
 					<template v-else-if="tab === 'hours'">
-						<span class="mb-1.5 block text-base text-ink-gray-7">Work days</span>
-						<div class="mb-4 flex flex-wrap gap-1.5">
-							<button
+						<span id="work-days-label" class="mb-1.5 block text-base text-ink-gray-7">Days</span>
+						<div class="mb-4 flex flex-wrap gap-1.5" role="group" aria-labelledby="work-days-label">
+							<Button
 								v-for="d in WEEKDAYS"
 								:key="d.key"
-								type="button"
-								class="h-8 rounded-lg px-3.5 text-base text-ink-gray-8 transition-colors"
-								:class="workDays.includes(d.key) ? 'bg-surface-gray-2' : 'hover:bg-surface-gray-1'"
+								:label="d.label"
+								:variant="workDays.includes(d.key) ? 'solid' : 'subtle'"
+								:aria-pressed="workDays.includes(d.key)"
 								@click="toggleDay(d.key)"
-							>
-								{{ d.label }}
-							</button>
+							/>
 						</div>
 						<div class="mb-4 flex gap-3">
-							<FormControl v-model="workStart" class="min-w-0 flex-1" label="Starts" type="select" :options="TIMES" size="md" variant="outline" />
-							<FormControl v-model="workEnd" class="min-w-0 flex-1" label="Ends" type="select" :options="TIMES" size="md" variant="outline" />
+							<TimePicker v-model="workStart" class="min-w-0 flex-1" label="From" :interval="30" size="md" variant="outline" />
+							<TimePicker v-model="workEnd" class="min-w-0 flex-1" label="To" :interval="30" size="md" variant="outline" />
 						</div>
-						<FormControl v-model="afterHours" class="mb-1.5" label="Messaging after hours" type="select" :options="AFTER_HOURS" size="md" />
-						<span class="block text-p-sm text-ink-gray-5">
-							Choose what happens when you message outside your working hours. Silent messages are delivered but
-							don't notify anyone; they'll see them when they're back.
-						</span>
+						<FormControl v-model="afterHours" class="mb-1.5" label="Your messages after hours" type="select" :options="AFTER_HOURS" size="md" />
+						<span class="block text-p-sm text-ink-gray-5">Silent messages arrive without a notification.</span>
 						<span v-if="hoursChanged && hoursError" class="mt-3 block text-p-sm text-ink-red-4">{{ hoursError }}</span>
 						<div class="mt-5 flex justify-end">
 							<Button
@@ -823,17 +811,12 @@ onBeforeUnmount(() => window.removeEventListener("connect:open-settings", openSe
 								size="md"
 							/>
 						</div>
-						<FormControl v-model="crm.default_lead_status" class="mb-[14px]" label="Default lead status" placeholder="New" size="md" variant="outline" />
-						<Checkbox v-model="crm.enabled" label="Create leads from new conversations" />
+						<Checkbox v-model="crm.enabled" label="Sync with CRM" />
 						<!-- Stage sync: Pragati's CRM sync panel, one list per CRM record -->
 						<section class="mt-6 border-t border-outline-gray-1 pt-5" aria-labelledby="crm-stages-title">
 							<h3 id="crm-stages-title" class="text-base font-medium text-ink-gray-8">Stages</h3>
 							<p class="mt-1 text-p-sm text-ink-gray-5">
-								Your CRM's statuses, and the Connect stage each one becomes. A lead becomes a deal on your CRM when its
-								stage matches only a deal status.
-							</p>
-							<p v-if="!crmStatusGroups.length" class="mt-3 text-p-sm text-ink-gray-5">
-								Save to load your CRM's statuses here.
+								{{ crmStatusGroups.length ? "Match each CRM status to a Connect stage." : "Save to load your CRM statuses." }}
 							</p>
 							<div v-for="group in crmStatusGroups" :key="group.key" class="mt-4">
 								<p class="mb-1 text-sm font-medium text-ink-gray-5">{{ group.title }}</p>

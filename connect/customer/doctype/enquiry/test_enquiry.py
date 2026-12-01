@@ -11,7 +11,7 @@ from connect.customer.doctype.enquiry.enquiry import submit_enquiry
 from connect.partner.doctype.partner_crm_settings.test_partner_crm_settings import FakeCRM
 
 CRM = "connect.crm_enquiries"
-SETTINGS = frappe._dict(name="_test_enquiry_crm", partner="_test_enquiry_crm", default_lead_status="New")
+SETTINGS = frappe._dict(name="_test_enquiry_crm", partner="_test_enquiry_crm")
 SOURCE_CACHE_KEY = "connect_crm_lead_source::_test_enquiry_crm::Connect Contact Form"
 
 EXTRA_TEST_RECORD_DEPENDENCIES = []
@@ -126,7 +126,6 @@ class IntegrationTestEnquiryInCRM(IntegrationTestCase):
 				"job_title": "Director",
 				"no_of_employees": "11-50",
 				"source": "Connect Contact Form",
-				"status": "New",
 			},
 		)
 		# Not on the CRM's list of industries, so it's in the email instead of on the Lead.

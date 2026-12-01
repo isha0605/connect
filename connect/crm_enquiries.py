@@ -17,6 +17,7 @@ from connect.crm_integration import (
 	lead_source,
 	text_html,
 )
+from connect.crm_stage_sync import new_lead_status
 
 ENQUIRY_LEAD_SOURCE = "Connect Contact Form"
 
@@ -87,7 +88,7 @@ def lead_payload(doc, settings):
 		if doc.industry and crm_has(settings, "CRM Industry", doc.industry)
 		else None,
 		"source": lead_source(settings, ENQUIRY_LEAD_SOURCE),
-		"status": settings.default_lead_status,
+		"status": new_lead_status(settings.partner),
 	}
 	return {k: v for k, v in payload.items() if v}
 

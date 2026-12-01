@@ -8,11 +8,11 @@ from frappe.model.document import Document
 from connect.partner.doctype.connect_partner_member.connect_partner_member import LEAD_ACCESS
 from connect.permissions import _has_partner_access
 
-CLOSED_STAGES = ("Won", "Lost", "Junk", "Closed")
+CLOSED_STAGES = ("Won", "Lost", "Junk")
 # What Frappe's sales CRM shows of the lead, in the partner's note on the customer's Lead there.
 FRAPPE_CRM_FIELDS = ("stage", "assigned_to", "probability", "lost_reason")
 # A new requirement brings these back to Open. A won customer stays won.
-REOPENED_STAGES = ("Lost", "Junk", "Closed")
+REOPENED_STAGES = ("Lost", "Junk")
 
 
 class NotOnCRMError(frappe.ValidationError):
