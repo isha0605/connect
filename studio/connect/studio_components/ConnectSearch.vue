@@ -25,7 +25,7 @@ const PARTNER_PAGES = [
 	{ label: "Invoices", icon: "lucide-receipt", route: "/partner-invoicing" },
 ]
 const CUSTOMER_PAGES = [
-	{ label: "Projects", icon: "lucide-briefcase", route: "/projects", isShown: (context) => context.has_projects },
+	{ label: "Projects", icon: "lucide-briefcase", route: "/projects" },
 	{ label: "Messages", icon: "lucide-inbox", route: "/messaging" },
 	{ label: "Partners", icon: "lucide-building-2", route: "/partner-directory" },
 ]
