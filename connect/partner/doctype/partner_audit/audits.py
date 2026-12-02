@@ -167,10 +167,14 @@ def _email_answer(doc) -> None:
 	frappe.sendmail(
 		recipients=get_audit_staff(doc.partner, doc.auditor),
 		subject=_("{0} answered a non-conformance").format(doc.partner_name or doc.partner),
-		message=_("{0} answered “{1}”. Review the answer, then close the non-conformance or set it back to Open.").format(
-			doc.partner_name or doc.partner, doc.statement
-		)
-		+ f' <a href="{get_url_to_form(doc.doctype, doc.name)}">{_("Open it")}</a>',
+		template="connect_notice",
+		args={
+			"tag": _("Partner audit"),
+			"heading": _("{0} answered a non-conformance").format(doc.partner_name or doc.partner),
+			"rows": [(_("Non-conformance"), doc.statement)],
+			"paragraphs": [_("Review the answer, then close the non-conformance or set it back to Open.")],
+			"action": {"label": _("Open it"), "link": get_url_to_form(doc.doctype, doc.name)},
+		},
 		reference_doctype=doc.doctype,
 		reference_name=doc.name,
 	)

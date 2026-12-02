@@ -55,12 +55,16 @@ class PartnerAudit(Document):
 		frappe.sendmail(
 			recipients=get_audit_staff(self.partner),
 			subject=_("{0} asked for an audit").format(self.partner_name or self.partner),
-			message=_("{0} asked for an {1} audit on {2}.").format(
-				self.partner_name or self.partner,
-				_(self.mode_of_audit or "Online"),
-				frappe.format(self.proposed_audit_date, "Date"),
-			)
-			+ f' <a href="{get_url_to_form(self.doctype, self.name)}">{_("Schedule it")}</a>',
+			template="connect_notice",
+			args={
+				"tag": _("Partner audit"),
+				"heading": _("{0} asked for an audit").format(self.partner_name or self.partner),
+				"rows": [
+					(_("Mode"), _(self.mode_of_audit or "Online")),
+					(_("Proposed date"), frappe.format(self.proposed_audit_date, "Date")),
+				],
+				"action": {"label": _("Schedule it"), "link": get_url_to_form(self.doctype, self.name)},
+			},
 			reference_doctype=self.doctype,
 			reference_name=self.name,
 		)

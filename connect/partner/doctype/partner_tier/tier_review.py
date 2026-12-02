@@ -5,7 +5,7 @@ from collections.abc import Callable
 
 import frappe
 from frappe import _
-from frappe.utils import cint, escape_html, flt, fmt_money, getdate, today
+from frappe.utils import cint, flt, fmt_money, getdate, today
 
 from connect.partner.doctype.partner.partner import VERIFIED
 from connect.permissions import _get_partner_admins
@@ -145,12 +145,13 @@ def change_tier(ladder: TierLadder, partner: str, new_tier: str) -> None:
 
 def send_tier_email(ladder: TierLadder, doc, old_tier: str) -> None:
 	moved_up = ladder.is_above(doc.tier, old_tier)
-	subject, message = (_upgrade_email if moved_up else _downgrade_email)(ladder, doc, old_tier)
-	email_partner_admins(doc.name, subject, message)
+	subject, args = (_upgrade_email if moved_up else _downgrade_email)(ladder, doc, old_tier)
+	email_partner_admins(doc.name, subject, args)
 
 
-def email_partner_admins(partner: str, subject: str, message: str) -> None:
-	"""Emails the partner's admins, with the partnerships team in copy."""
+def email_partner_admins(partner: str, subject: str, args: dict) -> None:
+	"""Emails the partner's admins, with the partnerships team in copy. `args` fill the notice
+	template."""
 	owners = _get_partner_admins(partner)
 	recipients = frappe.get_all("User", filters={"name": ["in", owners or [""]]}, pluck="email")
 	if not recipients:
@@ -160,25 +161,26 @@ def email_partner_admins(partner: str, subject: str, message: str) -> None:
 		recipients=recipients,
 		cc=[TIER_EMAIL_CC],
 		subject=subject,
-		message=message,
+		template="connect_notice",
+		args=args,
 		reference_doctype="Partner",
 		reference_name=partner,
 	)
 
 
-def _upgrade_email(ladder: TierLadder, doc, old_tier: str) -> tuple[str, str]:
+def _upgrade_email(ladder: TierLadder, doc, old_tier: str) -> tuple[str, dict]:
 	moved = _("Congratulations! {0} has moved from {1} to {2} in the Frappe Partner Program.").format(
-		escape_html(doc.company_name), old_tier, doc.tier
+		doc.company_name, old_tier, doc.tier
 	)
 	follows = _(
 		"Your tier follows last month's revenue from your Frappe Cloud customers, your certified team "
 		"members and your PMM level."
 	)
 	subject = _("{0} is now a {1} partner").format(doc.company_name, doc.tier)
-	return subject, f"<p>{moved}</p><p>{follows}</p>"
+	return subject, {"tag": _("Partner tier"), "heading": subject, "paragraphs": [moved, follows]}
 
 
-def _downgrade_email(ladder: TierLadder, doc, old_tier: str) -> tuple[str, str]:
+def _downgrade_email(ladder: TierLadder, doc, old_tier: str) -> tuple[str, dict]:
 	"""Shows what the old tier needs against what the partner has, so it knows what to work on."""
 	needs = ladder.get(old_tier)
 	target = needs.target_in_inr if doc.currency == "INR" else needs.target_in_usd
@@ -195,15 +197,15 @@ def _downgrade_email(ladder: TierLadder, doc, old_tier: str) -> tuple[str, str]:
 		),
 		(_("PMM level"), flt(needs.pmm_required), flt(doc.pmm_level)),
 	)
-	items = "".join(
-		"<li>{0}: {1}</li>".format(label, _("{0} needed, you have {1}").format(needed, has))
-		for label, needed, has in rows
-	)
-
 	moved = _("{0} has moved from {1} to {2} in the Frappe Partner Program.").format(
-		escape_html(doc.company_name), old_tier, doc.tier
+		doc.company_name, old_tier, doc.tier
 	)
 	needed = _("A {0} partner needs:").format(old_tier)
-	again = _("Once you reach these again, your tier moves back up at the next daily review.")
 	subject = _("{0}'s partner tier has changed to {1}").format(doc.company_name, doc.tier)
-	return subject, f"<p>{moved}</p><p>{needed}</p><ul>{items}</ul><p>{again}</p>"
+	return subject, {
+		"tag": _("Partner tier"),
+		"heading": subject,
+		"paragraphs": [moved, needed],
+		"rows": [(label, _("{0} needed, you have {1}").format(required, has)) for label, required, has in rows],
+		"note": _("Once you reach these again, your tier moves back up at the next daily review."),
+	}
