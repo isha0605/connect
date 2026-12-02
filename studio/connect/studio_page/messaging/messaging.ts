@@ -1765,10 +1765,14 @@ export default function setup(context) {
 		return editableBriefs.value.find((brief) => brief.brief_message === item?.name)
 	}
 
-	// The edit posts a new card here, which is now the one to edit from.
+	// The edit posts a new card here, which is now the one to edit from. Realtime skips the
+	// sender (notify_thread_members), so this tab shows the new card itself.
 	function onRequirementsEdited(project) {
 		requirementEditProject.value = project
 		loadEditableBriefs()
+		context.messages.reload()
+		context.myThreads.reload()
+		scrollMessagesToBottom()
 	}
 
 	// The project questions' answers, in their order. Looking for is only on cards sent before
