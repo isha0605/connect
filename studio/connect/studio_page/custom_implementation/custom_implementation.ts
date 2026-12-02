@@ -51,15 +51,14 @@ export default function setup(context) {
 	// ---- Find a Partner: every quote in one list, narrowed by a filter ----
 	// Not interested sets a quote aside, with Restore. Partners who got the brief and have not
 	// quoted follow the quotes.
-	const INVITED_STATUS_LABELS = {
-		Awaiting: "",
-		"Partner Declined": "Not available to take on new clients",
-	}
-	// A partner who declined with reasons shows them; one who declined before reasons were asked doesn't.
-	function invitedStatusLabel(row) {
-		const reasons = (row.partner_declined_reasons || "").split("\n").filter(Boolean)
-		if (row.status !== "Partner Declined" || !reasons.length) return INVITED_STATUS_LABELS[row.status]
-		return `Not interested · ${reasons.join(", ")}`
+	const INVITED_STATUSES = ["Awaiting", "Partner Declined"]
+	// The partner's reasons and note under their name. A brief declined before reasons were
+	// asked for has only the badge.
+	function partnerDeclineReason(row) {
+		const reasons = (row?.partner_declined_reasons || "").split("\n").filter(Boolean)
+		if (row?.status !== "Partner Declined" || !reasons.length) return ""
+		const note = row.partner_declined_note ? ` · “${row.partner_declined_note}”` : ""
+		return `Reason: ${reasons.join(", ")}${note}`
 	}
 	const quotes = ref([])
 	const quotesLoaded = ref(false)
@@ -110,7 +109,7 @@ export default function setup(context) {
 	const view = ref("all")
 	const viewLabel = computed(() => VIEWS[view.value].label)
 	const quoteRows = computed(() => {
-		const rows = quotes.value.filter((row) => !(row.status in INVITED_STATUS_LABELS))
+		const rows = quotes.value.filter((row) => !INVITED_STATUSES.includes(row.status))
 		return rows.sort(sortKey.value ? COMPARE[sortKey.value] : arrivedFirst)
 	})
 	const viewOptions = computed(() =>
@@ -125,8 +124,8 @@ export default function setup(context) {
 
 	const invitedPartners = computed(() =>
 		quotes.value
-			.filter((row) => row.status in INVITED_STATUS_LABELS)
-			.map((row) => ({ ...row, isInvited: true, statusLabel: invitedStatusLabel(row) })),
+			.filter((row) => INVITED_STATUSES.includes(row.status))
+			.map((row) => ({ ...row, isInvited: true })),
 	)
 	const visibleQuotes = computed(() => quoteRows.value.filter(VIEWS[view.value].match))
 	const hasQuoteRows = computed(() => quoteRows.value.length > 0)
@@ -154,10 +153,9 @@ export default function setup(context) {
 		const weeks = row?.timeline_weeks || 0
 		return `${weeks} week${weeks === 1 ? "" : "s"}`
 	}
-	// The line under a partner's name: where they are (their country when no city is on file),
-	// and whether they have the customer's details.
+	// The line under a partner's name: where they are (their country when no city is on file).
 	function quoteSubline(row) {
-		return row?.statusLabel || row?.city || row?.country || ""
+		return row?.city || row?.country || ""
 	}
 
 	function setQuoteStatus(row, status, answer = {}) {
@@ -579,6 +577,7 @@ export default function setup(context) {
 		quoteAmount,
 		quoteTimeline,
 		quoteSubline,
+		partnerDeclineReason,
 		restoreQuote,
 		declineOpen,
 		declineRow,

@@ -791,6 +791,21 @@
                               "shrink-0"
                              ],
                              "visibilityCondition": "dataItem.status === 'Not Interested'"
+                            },
+                            {
+                             "componentId": "cs-quote-partner-declined",
+                             "componentName": "Badge",
+                             "componentSlots": {},
+                             "componentProps": {
+                              "label": "Partner not interested",
+                              "theme": "red",
+                              "variant": "subtle",
+                              "size": "sm"
+                             },
+                             "classes": [
+                              "shrink-0"
+                             ],
+                             "visibilityCondition": "dataItem.status === 'Partner Declined'"
                             }
                            ],
                            "originalElement": "div"
@@ -855,6 +870,24 @@
                             "text-ink-gray-6"
                            ],
                            "visibilityCondition": "dataItem.status === 'Hire Declined' && dataItem.decline_reason"
+                          },
+                          {
+                           "componentId": "cs-quote-partner-decline-reason",
+                           "componentName": "TextBlock",
+                           "componentSlots": {},
+                           "componentProps": {
+                            "tag": "p",
+                            "text": "{{ partnerDeclineReason(dataItem) }}",
+                            "fontSize": "text-sm"
+                           },
+                           "classes": [
+                            "mt-1",
+                            "mb-2",
+                            "whitespace-normal",
+                            "[overflow-wrap:anywhere]",
+                            "text-ink-gray-6"
+                           ],
+                           "visibilityCondition": "partnerDeclineReason(dataItem)"
                           },
                           {
                            "componentId": "cs-quote-narrow-offer",
@@ -2498,7 +2531,7 @@
  "frappe_app": "connect",
  "idx": 1,
  "is_standard": 1,
- "modified": "2026-12-02 18:00:00.000000",
+ "modified": "2026-12-02 20:00:00.000000",
  "modified_by": "Administrator",
  "name": "custom_implementation",
  "owner": "Administrator",
