@@ -238,10 +238,14 @@ def send_disabled_notice(email):
 		frappe.sendmail(
 			recipients=[email],
 			subject=_("Your Frappe Connect account is disabled"),
-			message=_(
-				"Someone tried to sign in to Frappe Connect with this email, but the account is disabled. "
-				"If this was you, contact Frappe to restore access."
-			),
+			template="connect_notice",
+			args={
+				"heading": _("Your account is disabled"),
+				"paragraphs": [
+					_("Someone tried to sign in to Frappe Connect with this email, but the account is disabled."),
+					_("If this was you, contact Frappe to restore access."),
+				],
+			},
 			now=True,
 		)
 	except Exception:

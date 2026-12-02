@@ -34,6 +34,20 @@ class UnitTestEmailTemplates(UnitTestCase):
 		self.assertIn('class="btn" href="https://connect.test/sign-in?invite=abc&amp;next=1"', html)
 		self.assertIn("Accept invitation", html)
 
+	def test_a_notice_leaves_out_empty_details_and_escapes_the_rest(self):
+		html = render(
+			"connect_notice",
+			heading="New requirement",
+			paragraphs=[INJECTED],
+			rows=[("Budget", ""), ("Company", INJECTED)],
+			action={"label": "View conversation", "link": "https://connect.test/messaging"},
+		)
+
+		self.assertNotIn("Budget", html)
+		self.assertIn("Company", html)
+		self.assertNotIn(INJECTED, html)
+		self.assertIn('href="https://connect.test/messaging"', html)
+
 	def test_the_sign_in_code_is_shown(self):
 		html = render("connect_sign_in_code", code="482913", heading="Your sign-in code", expires_minutes=10)
 
