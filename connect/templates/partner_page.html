@@ -1,0 +1,34 @@
+{#- Frappe's Studio page with the partner page's title, tags and a short summary added. The summary
+	shows until the Studio app mounts into #app and replaces it. -#}
+{%- set studio_page -%}{% include "templates/generators/app_renderer.html" %}{%- endset -%}
+
+{%- set head_tags -%}
+{% include "templates/includes/meta_block.html" %}
+<link rel="canonical" href="{{ canonical | e }}">
+<style>
+	.partner-page-summary { max-width: 48rem; margin: 0 auto; padding: 3rem 1.5rem; font-family: system-ui, sans-serif; color: #171717; }
+	.partner-page-summary img { width: 4rem; height: 4rem; object-fit: contain; border-radius: 0.5rem; }
+	.partner-page-summary h1 { margin: 1rem 0 0.5rem; font-size: 1.5rem; line-height: 2rem; font-weight: 600; }
+	.partner-page-summary p { margin: 0 0 1rem; font-size: 1rem; line-height: 1.5rem; color: #525252; }
+	.partner-page-summary a { color: #171717; }
+</style>
+</head>
+{%- endset -%}
+
+{%- set summary -%}
+<div id="app" class="h-full"><main class="partner-page-summary">
+	{%- if partner_summary and partner_summary.logo %}
+	<img src="{{ partner_summary.logo | e }}" alt="">
+	{%- endif %}
+	<h1>{{ (partner_summary.company_name if partner_summary else title) | e }}</h1>
+	<p>{{ description | e }}</p>
+	{%- if partner_summary %}
+	<a href="/connect/partner-directory">{{ _("All partners") }}</a>
+	{%- endif %}
+</main></div>
+{%- endset -%}
+
+{{ studio_page
+	| replace("<title>" ~ app_title ~ "</title>", "<title>" ~ (title | e) ~ "</title>", 1)
+	| replace("</head>", head_tags, 1)
+	| replace('<div id="app" class="h-full"></div>', summary, 1) }}

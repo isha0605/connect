@@ -7,15 +7,22 @@ from connect.partner.doctype.partner.partner import BASE_PARTNER_FILTERS
 PROFILE_PATH_PREFIX = "connect/partner-profile/"
 DIRECTORY_PATH = "connect/partner-directory"
 PROFILE_FIELDS = ("name", "company_name", "tagline", "tier", "city", "country", "logo")
+STUDIO_PAGE_TEMPLATE = "templates/generators/app_renderer.html"
+PARTNER_PAGE_TEMPLATE = "connect/templates/partner_page.html"
 
 
 def update_studio_page_context(context: frappe._dict) -> dict | None:
 	"""Gives the public partner pages of the Connect Studio app their own title, description and
 	share image, so search engines and link previews see more than an empty app shell."""
-	if context.doctype != "Studio App":
+	# Studio falls back to another template when the app's build is missing; leave that page as it is.
+	if context.doctype != "Studio App" or context.template != STUDIO_PAGE_TEMPLATE:
 		return None
 
-	return get_partner_page_context(frappe.local.request.path.strip("/"))
+	page_context = get_partner_page_context(frappe.local.request.path.strip("/"))
+	if page_context:
+		page_context["template"] = PARTNER_PAGE_TEMPLATE
+
+	return page_context
 
 
 def get_partner_page_context(path: str) -> dict | None:

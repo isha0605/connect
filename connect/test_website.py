@@ -1,5 +1,9 @@
+from unittest.mock import patch
+
 import frappe
+from frappe.studio.doctype.studio_app.studio_app import StudioApp
 from frappe.tests import IntegrationTestCase
+from frappe.utils import get_html_for_route
 
 from connect.partner.doctype.partner.partner import VERIFIED
 from connect.website import get_partner_page_context, update_studio_page_context
@@ -80,3 +84,76 @@ class IntegrationTestPartnerPageContext(IntegrationTestCase):
 
 	def test_pages_outside_studio_get_nothing(self):
 		self.assertIsNone(update_studio_page_context(frappe._dict(doctype="Web Page")))
+
+
+def render_as_guest(route: str) -> str:
+	frappe.set_user("Guest")
+	try:
+		return get_html_for_route(route)
+	finally:
+		frappe.set_user("Administrator")
+
+
+class IntegrationTestPartnerPageHtml(IntegrationTestCase):
+	"""The page a guest or a crawler loads carries the partner's title, tags and summary."""
+
+	def setUp(self):
+		frappe.set_user("Administrator")
+		self.public = make_partner(PUBLIC, tagline="ERPNext for manufacturers")
+		self.addCleanup(remove_partner, PUBLIC)
+
+		# Pretend the Studio app is built, so the page does not depend on build files on this machine.
+		built = patch.object(StudioApp, "get_assets_from_manifest", return_value={"stylesheets": [], "script": "/app.js"})
+		built.start()
+		self.addCleanup(built.stop)
+
+	def test_a_public_profile_has_its_title_tags_and_summary(self):
+		html = render_as_guest(f"/{profile_path(self.public)}")
+
+		self.assertIn(f"<title>{PUBLIC} · Frappe Partner</title>", html)
+		self.assertIn(f'<meta property="og:title"  content="{PUBLIC} · Frappe Partner">', html)
+		self.assertIn(f'<meta property="og:image"  content="{frappe.utils.get_url("/files/acme.png")}">', html)
+		self.assertIn('<link rel="canonical" href="', html)
+		self.assertIn(f"<h1>{PUBLIC}</h1>", html)
+		self.assertIn('<a href="/connect/partner-directory">All partners</a>', html)
+		self.assertIn('<script type="module" src="/app.js"', html)
+
+	def test_the_directory_has_its_title_and_heading(self):
+		html = render_as_guest("/connect/partner-directory")
+
+		self.assertIn("<title>Find a Frappe partner</title>", html)
+		self.assertIn("<h1>Find a Frappe partner</h1>", html)
+
+	def test_a_hidden_partner_keeps_the_plain_page(self):
+		hidden = make_partner(HIDDEN, show_in_website=0)
+		self.addCleanup(remove_partner, HIDDEN)
+
+		html = render_as_guest(f"/{profile_path(hidden)}")
+
+		self.assertIn("<title>Connect</title>", html)
+		self.assertIn('<div id="app" class="h-full"></div>', html)
+		self.assertNotIn("og:title", html)
+
+	def test_other_pages_keep_the_plain_page(self):
+		html = render_as_guest("/connect/find-partners")
+
+		self.assertIn("<title>Connect</title>", html)
+		self.assertIn('<div id="app" class="h-full"></div>', html)
+
+	def test_html_in_partner_details_shows_as_text(self):
+		frappe.db.set_value("Partner", self.public, "tagline", "<script>alert(1)</script>")
+
+		html = render_as_guest(f"/{profile_path(self.public)}")
+
+		self.assertNotIn("<script>alert(1)</script>", html)
+		self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
+
+	def test_the_studio_page_still_has_the_parts_this_page_edits(self):
+		# The partner page edits Frappe's Studio page by matching these lines. If Frappe changes
+		# them, the edits stop silently, so this test fails first.
+		with open(frappe.get_app_path("frappe", "templates", "generators", "app_renderer.html")) as studio_page:
+			source = studio_page.read()
+
+		for part in ("<title>{{ app_title }}</title>", "</head>", '<div id="app" class="h-full"></div>'):
+			with self.subTest(part=part):
+				self.assertEqual(source.count(part), 1)
