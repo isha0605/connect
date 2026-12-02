@@ -1,6 +1,13 @@
 import frappe
 from frappe import _
 from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
+from frappe.utils import flt
+
+from connect.customer.doctype.customer.customer import get_customer_for_user
+from connect.partner.doctype.partner.partner import get_target_currency
+from connect.partner.press_integration import USD_TO_INR
+
+OTHER_CURRENCY = {"INR": "USD", "USD": "INR"}
 
 # What the customer is told when their project reaches each status. Shared is announced only
 # the first time, since a declined or withdrawn hire also puts the project back to Shared.
@@ -89,8 +96,28 @@ def quote_amount(amount, currency: str) -> str:
 	return frappe.utils.fmt_money(amount or 0, currency=currency, precision=0).replace(" ", "", 1)
 
 
+def quote_amount_for(amount, currency: str, viewer_currency: str | None) -> str:
+	"""A quote's amount for a customer, in their currency first and the other one beside it, as the
+	dashboard shows it: "≈ $4,819 (₹4,00,000)" or "₹4,00,000 (≈ $4,819)". The converted amount is
+	rough, at the company rate."""
+	exact = quote_amount(amount, currency)
+	if not viewer_currency or currency not in OTHER_CURRENCY:
+		return exact
+
+	other = OTHER_CURRENCY[currency]
+	rate = USD_TO_INR if other == "INR" else 1 / USD_TO_INR
+	rough = "≈ " + quote_amount(round(flt(amount) * rate), other)
+	return f"{exact} ({rough})" if viewer_currency == currency else f"{rough} ({exact})"
+
+
+def customer_currency(user: str) -> str | None:
+	"""The currency the customer's company pays in, from its country. None without a country."""
+	customer = get_customer_for_user(user)
+	return get_target_currency(customer and frappe.db.get_value("Customer", customer, "country"))
+
+
 def quote_summary(project, quote) -> str:
-	parts = [project.project_name, quote_amount(quote.amount, quote.currency)]
+	parts = [project.project_name, quote_amount_for(quote.amount, quote.currency, customer_currency(project.user))]
 	if quote.timeline_weeks:
 		parts.append(_("{0} weeks").format(quote.timeline_weeks))
 	return " · ".join(parts)
@@ -154,7 +181,7 @@ def send_hire_declined_email(quote: str) -> None:
 		intro=_("{0} can't take on this project.").format(partner),
 		rows=[
 			(_("Project"), project.project_name),
-			(_("Their quote"), offer_line(row)),
+			(_("Their quote"), offer_line(row, customer_currency(project.user))),
 			(_("Reason"), row.decline_reason),
 		],
 		# A hire only happens on a custom implementation, so its page is where to choose again.
@@ -163,9 +190,9 @@ def send_hire_declined_email(quote: str) -> None:
 	)
 
 
-def offer_line(row) -> str:
-	"""A quote as one line: ₹8,75,000 · 8 weeks."""
-	offer = quote_amount(row.amount, row.currency)
+def offer_line(row, viewer_currency: str | None = None) -> str:
+	"""A quote as one line: ₹8,75,000 · 8 weeks. A customer's currency adds the other currency."""
+	offer = quote_amount_for(row.amount, row.currency, viewer_currency)
 	return offer + " · " + _("{0} weeks").format(row.timeline_weeks) if row.timeline_weeks else offer
 
 
