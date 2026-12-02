@@ -158,11 +158,12 @@ onBeforeUnmount(() => {
 		<template v-if="open">
 			<div class="fixed inset-0 z-40" @click="close" />
 			<aside
-				class="fixed bottom-0 top-0 z-50 flex w-[430px] max-w-[calc(100vw-48px)] flex-col border-r border-outline-gray-2 bg-surface-base shadow-xl"
+				class="fixed bottom-0 top-0 z-50 flex w-[430px] max-w-[calc(100vw-48px)] flex-col bg-surface-base shadow-xl [clip-path:inset(0_-3rem_0_0)]"
 				:style="{ left: `${left}px` }"
 				aria-label="Notifications"
 			>
-				<header class="flex h-11 shrink-0 items-center justify-between border-b border-outline-gray-1 pl-4 pr-3">
+				<!-- 48px, the height of every page's header, so the two rules line up. -->
+				<header class="flex h-12 shrink-0 items-center justify-between border-b border-outline-gray-1 pl-4 pr-3">
 					<h2 class="text-lg font-semibold text-ink-gray-9">Notifications</h2>
 					<div class="flex items-center gap-1">
 						<Button

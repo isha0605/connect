@@ -7,7 +7,7 @@ const unread = ref(0)
 </script>
 
 <script setup>
-// The sidebar's Notifications item, which owns the unread count: a red dot on the bell while the
+// The sidebar's Notifications item, which owns the unread count: a dot on the bell while the
 // sidebar is collapsed, the number beside the label while it is open. A notification that
 // arrives while a page is open also pops up as a toast. Clicking opens ConnectNotifications.
 import { getCurrentInstance, onBeforeUnmount, onMounted } from "vue"
@@ -88,11 +88,11 @@ onBeforeUnmount(() => {
 		<template #prefix>
 			<span class="relative grid place-items-center">
 				<span class="lucide-bell size-4 text-ink-gray-6" aria-hidden="true" />
-				<span v-if="unread" class="connect-notifications-unread-dot absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-surface-red-6" />
+				<span v-if="unread" class="connect-notifications-unread-dot absolute -right-1 -top-1 size-1.5 rounded-full bg-surface-gray-9 ring-1 ring-[var(--surface-gray-1)]" />
 			</span>
 		</template>
 		<template #suffix>
-			<Badge v-if="unread" class="mr-2" theme="red" variant="subtle" :label="unread > 99 ? '99+' : String(unread)" />
+			<Badge v-if="unread" class="mr-2" variant="subtle" :label="unread > 99 ? '99+' : String(unread)" />
 		</template>
 	</SidebarItem>
 </template>
