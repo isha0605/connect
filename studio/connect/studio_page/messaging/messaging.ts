@@ -1,7 +1,7 @@
 import { ref, computed, watch, onScopeDispose, nextTick, h } from "vue"
 import { toast, call, dialog, useFileUpload, setConfig } from "frappe-ui"
 import { avatarTheme } from "@app/utils/avatarTheme"
-import { currencySymbol, exampleQuote, formatMoney } from "@app/utils/money"
+import { currencySymbol, exampleQuote, moneyFor, viewerCurrency } from "@app/utils/money"
 import { goToSignIn, signOut } from "@app/utils/signIn"
 import { startTracking } from "@app/utils/tracking"
 import { usePartnerRegistration } from "@app/utils/partnerRegistration"
@@ -1183,7 +1183,7 @@ export default function setup(context) {
 	// { amount, currency, weeks, note } — see post_quote in project_quote.py).
 	function quoteAmountText(item) {
 		const { amount, currency } = parseRequirementContent(item)
-		return formatMoney(amount, currency)
+		return moneyFor(amount, currency, viewerCurrency(myContext.data))
 	}
 
 	function quoteWeeksText(item) {

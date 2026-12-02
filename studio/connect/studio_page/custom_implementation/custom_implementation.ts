@@ -2,12 +2,13 @@
 // /custom-implementation?project=CP-…, which is where the project questions land once shared.
 
 import { computed, h, nextTick, onScopeDispose, ref } from "vue"
-import { formatMoney } from "@app/utils/money"
+import { moneyFor, viewerCurrency } from "@app/utils/money"
 import { startTracking } from "@app/utils/tracking"
 import { tierSeal } from "@app/utils/tierSeal"
 import { useMyContext } from "@app/utils/myContext"
 
 export default function setup(context) {
+	const myContext = useMyContext()
 	startTracking(context)
 	const { route, router, call, toast } = context
 
@@ -140,7 +141,7 @@ export default function setup(context) {
 
 	function quoteAmount(row) {
 		if (row?.isInvited) return ""
-		return formatMoney(row?.amount, row?.currency)
+		return moneyFor(row?.amount, row?.currency, viewerCurrency(myContext.data))
 	}
 	function quoteTimeline(row) {
 		if (row?.isInvited) return ""
@@ -563,7 +564,7 @@ export default function setup(context) {
 	})
 
 	return {
-		myContext: useMyContext(),
+		myContext,
 		quotes,
 		hasQuotes,
 		hasQuoteRows,

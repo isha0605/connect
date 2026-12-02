@@ -4,7 +4,8 @@
 // either. `quote` is a quote row as list_quotes or quote_card_statuses gives it.
 import { computed, ref, watch } from "vue"
 import { Avatar, Badge, Button, Checkbox, Dialog, ErrorMessage, Textarea, Tooltip, call, toast } from "frappe-ui"
-import { formatMoney } from "@app/utils/money"
+import { moneyFor, viewerCurrency } from "@app/utils/money"
+import { useMyContext } from "@app/utils/myContext"
 import { tierSeal } from "@app/utils/tierSeal"
 
 const props = defineProps({
@@ -28,7 +29,8 @@ const savingReasons = ref(false)
 const reasonError = ref("")
 
 const name = computed(() => props.quote?.company_name || "this partner")
-const amount = computed(() => formatMoney(props.quote?.amount, props.quote?.currency))
+const myContext = useMyContext()
+const amount = computed(() => moneyFor(props.quote?.amount, props.quote?.currency, viewerCurrency(myContext.data)))
 const timeline = computed(() => {
 	const weeks = props.quote?.timeline_weeks || 0
 	return `${weeks} week${weeks === 1 ? "" : "s"}`
