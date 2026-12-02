@@ -117,6 +117,15 @@ const form = reactive({ project_title: "", project_summary: "", company_name: ""
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MESSAGE_MAX_LENGTH = 1000
 const isMessageEdited = computed(() => form.message !== defaultMessage.value)
+// The review request email as the contact will get it; the server's template has the same words.
+const preview = computed(() => {
+	const project = form.project_title.trim() || "your project"
+	return {
+		subject: `${partnerName.value} asked for your feedback on ${project}`,
+		contactName: form.contact_name.trim() || "there",
+		project,
+	}
+})
 
 const errors = computed(() => {
 	if (!tried.value) return {}
@@ -238,6 +247,44 @@ async function save(send) {
 							:error="errors.contact_email"
 						/>
 					</div>
+
+					<div class="space-y-1.5 border-t border-outline-gray-1 pt-4">
+						<FormControl
+							v-model="form.message"
+							type="textarea"
+							label="Your message to the customer"
+							:rows="5"
+							:error="errors.message"
+						/>
+						<div class="flex flex-wrap items-center justify-between gap-2 text-p-sm text-ink-gray-5">
+							<span>Plain text. We add the review link and a note on how to say they didn't work with you.</span>
+							<span :class="form.message.length > MESSAGE_MAX_LENGTH ? 'text-ink-red-6' : ''">
+								{{ form.message.length }} / {{ MESSAGE_MAX_LENGTH }}
+							</span>
+						</div>
+						<Button v-if="isMessageEdited" variant="ghost" size="sm" label="Use default text" @click="form.message = defaultMessage" />
+					</div>
+
+					<section aria-label="Email preview" class="space-y-2">
+						<p class="text-sm text-ink-gray-5">Email preview</p>
+						<div class="space-y-2.5 rounded-lg border border-outline-gray-2 bg-surface-gray-1 p-4">
+							<p class="text-p-sm text-ink-gray-5">Subject: {{ preview.subject }}</p>
+							<p class="text-base font-semibold text-ink-gray-8">How was working with {{ partnerName }}?</p>
+							<p class="text-p-base text-ink-gray-7">Hi {{ preview.contactName }},</p>
+							<p class="text-p-base text-ink-gray-7">{{ partnerName }} asked for your feedback on {{ preview.project }}.</p>
+							<div class="rounded-lg border border-outline-gray-2 bg-surface-white p-3">
+								<p class="text-xs text-ink-gray-5">Message from {{ partnerName }}</p>
+								<p class="mt-1 whitespace-pre-line break-words text-p-base text-ink-gray-8">{{ form.message }}</p>
+							</div>
+							<p>
+								<span class="inline-block rounded bg-surface-gray-10 px-3 py-1.5 text-sm font-medium text-ink-base">Share your feedback</span>
+							</p>
+							<p class="text-p-sm text-ink-gray-5">
+								This link works once and expires in 30 days. If you didn't work with {{ partnerName }}, open the link and say so.
+							</p>
+						</div>
+					</section>
+
 					<p v-if="saveError" class="text-p-sm text-ink-red-6">{{ saveError }}</p>
 				</form>
 			</template>
