@@ -9,7 +9,7 @@ from frappe.utils import cint, escape_html, now_datetime, today
 from connect.partner.doctype.certificate_link_request.certificate_link_request import (
 	course_page_url,
 	create_or_resend,
-	has_current_school_certificate,
+	has_school_certificate,
 	is_school_enabled,
 )
 from connect.partner.doctype.partner_certificate.partner_certificate import (
@@ -98,7 +98,7 @@ class CertificateApplication(Document):
 			frappe.throw(_("{0} already has an open application for this certificate.").format(self.member_email))
 
 		courses = CERTIFICATE_COURSES[CERTIFICATE_TYPES[self.certificate_type]]
-		if has_current_school_certificate(self.member_email, courses):
+		if has_school_certificate(self.member_email, courses):
 			frappe.throw(_("{0} already has this certificate. Use Link Certificate instead.").format(self.member_email))
 
 	def _email_reviewers(self):
@@ -207,7 +207,7 @@ def check_approved_applications(partner: str | None = None) -> list[str]:
 	for row in frappe.get_all("Certificate Application", filters=filters, fields=["name", "partner", "member_email", "certificate_type"]):
 		certificate_type = CERTIFICATE_TYPES[row.certificate_type]
 		courses = CERTIFICATE_COURSES[certificate_type]
-		if not has_current_school_certificate(row.member_email, courses):
+		if not has_school_certificate(row.member_email, courses):
 			continue
 
 		create_or_resend(row.partner, row.member_email, certificate_type)

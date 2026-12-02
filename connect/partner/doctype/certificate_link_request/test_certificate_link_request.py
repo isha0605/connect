@@ -103,20 +103,17 @@ class IntegrationTestCertificateLinkRequest(IntegrationTestCase):
 		# the old partner's admin hears that it moved
 		self.assertEqual(sendmail.call_args.kwargs["recipients"], [OTHER_ADMIN])
 
-	def test_expired_certificate_is_refused_and_does_not_count(self):
+	def test_expiry_date_is_ignored(self):
 		request, _message = self.request_link()
 		frappe.db.set_value("Partner Certificate", self.certificate.name, "expiry_date", "2026-01-01")
 		frappe.set_user("Guest")
-		with self.assertRaises(frappe.ValidationError):
-			approve_certificate_link(request.key)
+		approve_certificate_link(request.key)
 
-		# one linked before it expired still shows, but stops counting
-		frappe.set_user("Administrator")
-		frappe.db.set_value("Partner Certificate", self.certificate.name, "partner", PARTNER)
+		self.assertEqual(self.counts(PARTNER), (1, 0))
 		frappe.set_user(ADMIN)
 		status = get_certificate_link_status()
-		self.assertTrue(status["linked_certificates"][0].is_expired)
-		self.assertEqual(status["linked_count"], 0)
+		self.assertNotIn("expiry_date", status["linked_certificates"][0])
+		self.assertEqual(status["linked_count"], 1)
 
 	def test_admin_removes_a_linked_certificate(self):
 		request, _message = self.request_link()
