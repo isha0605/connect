@@ -12,7 +12,7 @@ LINK_TRIES_AN_HOUR = 20
 
 @frappe.whitelist()
 def list_review_requests():
-	return review_request.my_requests()
+	return review_request.past_projects()
 
 
 @frappe.whitelist(methods=["POST"])

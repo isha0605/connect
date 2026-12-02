@@ -15,12 +15,28 @@ class UnitTestEmailTemplates(UnitTestCase):
 			contact_name=INJECTED,
 			partner=INJECTED,
 			project_title=INJECTED,
+			message=INJECTED,
 			link="https://connect.test/review?token=1",
 			expires_on="1 Jan 2027",
 		)
 
 		self.assertNotIn(INJECTED, html)
 		self.assertIn("&lt;a href=", html)
+
+	def test_the_review_request_shows_the_partners_message_as_written(self):
+		html = render(
+			"connect_review_request",
+			contact_name="Meera",
+			partner="Acme",
+			project_title="ERPNext rollout",
+			message="Thanks, Meera!\nRahul",
+			link="https://connect.test/review?token=1",
+			expires_on="1 Jan 2027",
+		)
+
+		self.assertIn("Message from Acme", html)
+		self.assertIn("Thanks, Meera!\nRahul", html)
+		self.assertIn("white-space: pre-line", html)
 
 	def test_the_invitation_link_is_the_button(self):
 		html = render(

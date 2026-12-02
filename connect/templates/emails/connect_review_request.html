@@ -1,15 +1,16 @@
 {% extends "templates/includes/connect_email_layout.html" %}
-{% from "templates/includes/connect_email.html" import paragraph, button, note %}
+{% from "templates/includes/connect_email.html" import paragraph, quote, button, note %}
 
 {% block heading %}{{ _("How was working with {0}?").format(partner) | e }}{% endblock %}
 
 {% block body %}
 {{ paragraph(_("Hi {0},").format(contact_name)) }}
 {% if reminder %}
-{{ paragraph(_("A reminder: {0} asked for your feedback on {1}. Your review helps other businesses choose a partner on Frappe Connect.").format(partner, project_title)) }}
+{{ paragraph(_("A reminder: {0} asked for your feedback on {1}.").format(partner, project_title)) }}
 {% else %}
-{{ paragraph(_("{0} asked for your feedback on {1}. Your review helps other businesses choose a partner on Frappe Connect.").format(partner, project_title)) }}
+{{ paragraph(_("{0} asked for your feedback on {1}.").format(partner, project_title)) }}
 {% endif %}
+{{ quote(_("Message from {0}").format(partner), message) }}
 {{ button(_("Share your feedback"), link) }}
 {{ note(_("This link works once and expires on {0}. If you didn't work with {1}, open the link and say so.").format(expires_on, partner)) }}
 {% endblock %}

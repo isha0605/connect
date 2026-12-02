@@ -28,6 +28,8 @@ const STATUSES = {
 const WAITING = ["Sent", "Opened"]
 
 const requests = ref([])
+const partnerName = ref("")
+const defaultMessage = ref("")
 const loading = ref(true)
 const loadError = ref("")
 
@@ -37,7 +39,10 @@ function day(value) {
 
 async function load() {
 	try {
-		requests.value = await call(`${API}.list_review_requests`)
+		const page = await call(`${API}.list_review_requests`)
+		requests.value = page.requests
+		partnerName.value = page.partner_company_name
+		defaultMessage.value = page.default_message
 		loadError.value = ""
 	} catch (error) {
 		loadError.value =
@@ -108,8 +113,10 @@ const adding = ref(false)
 const saving = ref("")
 const tried = ref(false)
 const saveError = ref("")
-const form = reactive({ project_title: "", project_summary: "", company_name: "", contact_name: "", contact_email: "" })
+const form = reactive({ project_title: "", project_summary: "", company_name: "", contact_name: "", contact_email: "", message: "" })
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const MESSAGE_MAX_LENGTH = 1000
+const isMessageEdited = computed(() => form.message !== defaultMessage.value)
 
 const errors = computed(() => {
 	if (!tried.value) return {}
@@ -118,11 +125,13 @@ const errors = computed(() => {
 	if (!form.company_name.trim()) found.company_name = "Enter the customer's company"
 	if (!form.contact_name.trim()) found.contact_name = "Enter who to ask"
 	if (!EMAIL.test(form.contact_email.trim())) found.contact_email = "Enter a valid email, like name@company.com"
+	if (form.message.length > MESSAGE_MAX_LENGTH) found.message = `Keep your message under ${MESSAGE_MAX_LENGTH} characters`
 	return found
 })
 
 function openAdd() {
 	Object.keys(form).forEach((key) => (form[key] = ""))
+	form.message = defaultMessage.value
 	tried.value = false
 	saveError.value = ""
 	adding.value = true
