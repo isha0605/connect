@@ -289,12 +289,9 @@ def _send_new_requirement_email(thread_name, customer, admin, content):
 	customer_name = (customer and frappe.db.get_value("Customer", customer, "customer_name")) or customer or anonymous_company()
 	requirement = frappe.parse_json(content) if content else {}
 	subject, intro = (
-		(_("{0} updated their requirements"), _("just updated their requirements on Connect."))
+		(_("{0} updated their requirements"), _("{0} just updated their requirements on Connect."))
 		if requirement.get("update")
-		else (_("New requirement from {0}"), _("just sent a new requirement on Connect."))
-	)
-	details_html = "".join(
-		f"<p><b>{label}:</b> {frappe.utils.escape_html(value)}</p>" for label, value in requirement_fields(requirement)
+		else (_("New requirement from {0}"), _("{0} just sent a new requirement on Connect."))
 	)
 	thread_url = frappe.utils.get_url(f"/connect/messaging?thread={thread_name}")
 
@@ -302,11 +299,13 @@ def _send_new_requirement_email(thread_name, customer, admin, content):
 		frappe.sendmail(
 			recipients=[recipient],
 			subject=subject.format(customer_name),
-			message=(
-				f"<p>{frappe.utils.escape_html(customer_name)} {intro}</p>"
-				f"{details_html}"
-				f"<p><a href='{thread_url}'>{_('View conversation')}</a></p>"
-			),
+			template="connect_notice",
+			args={
+				"heading": subject.format(customer_name),
+				"paragraphs": [intro.format(customer_name)],
+				"rows": requirement_fields(requirement),
+				"action": {"label": _("View conversation"), "link": thread_url},
+			},
 			now=True,
 		)
 	except Exception:

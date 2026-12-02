@@ -104,7 +104,7 @@ class TestQuoteDecline(IntegrationTestCase):
 		mail = sendmail.call_args.kwargs
 		self.assertEqual(mail["subject"], "Decline Buyer Co declined your quote for ERP rollout")
 		for part in ("₹8,75,000", "8 weeks", "Picked another partner", "Went with a local firm", self.lead):
-			self.assertIn(part, mail["message"])
+			self.assertIn(part, str(mail["args"]))
 
 	def test_the_lost_lead_is_sent_to_the_partners_crm(self):
 		with (
