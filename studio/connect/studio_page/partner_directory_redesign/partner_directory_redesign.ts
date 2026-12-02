@@ -12,7 +12,7 @@ const PARTNERS_PER_LOAD = 9
 
 export default function setup(context) {
 	const myContext = useMyContext()
-	// The cards show each partner's rate in their own currency, with a rough amount in the customer's.
+	// The cards show each rate in the customer's currency first, and the other currency beside it.
 	const rateFor = (amount, currency) => hourlyRate(amount, currency, viewerCurrency(myContext.data))
 	return {
 		myContext,

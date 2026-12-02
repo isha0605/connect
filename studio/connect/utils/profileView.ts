@@ -43,7 +43,7 @@ export function openInNewTab(url) {
 }
 
 // profile, stories and isEditing are refs or computeds; selectedStoryIndustry is the page's variable.
-// viewerCurrency, a ref, is the customer's currency for the rough amount beside the rate.
+// viewerCurrency, a ref, is the customer's currency: the rate shows in it first.
 export function useProfileView({ profile, stories, isEditing, selectedStoryIndustry, forCustomers = false, viewerCurrency = null }) {
 	const photos = computed(() => (profile.value?.photos || []).map((photo, index) => ({ ...photo, index })))
 	const sidePhotos = computed(() => {
