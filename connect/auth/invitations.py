@@ -30,9 +30,10 @@ def invite_member(doc, method=None):
 
 def should_invite(doc) -> bool:
 	"""Only someone another person added. People who make their own company join it themselves,
-	and Frappe consultants are put on the Frappe partner by Connect, not invited."""
+	Frappe consultants are put on the Frappe partner by Connect, and someone added to a chat
+	gets the chat's invitation instead."""
 	inviter = frappe.session.user
-	if doc.is_removed or inviter in ("Guest", doc.user) or doc.get("role") == "Consultant":
+	if doc.flags.skip_invitation or doc.is_removed or inviter in ("Guest", doc.user) or doc.get("role") == "Consultant":
 		return False
 	# A data migration adds every partner's owner at once; Frappe announces the move instead.
 	return not (
@@ -80,6 +81,7 @@ def send_thread_invitation(member) -> None:
 		template="connect_thread_invitation",
 		args={
 			"inviter": inviter,
+			"email": member.user,
 			"link": link,
 			"expires_on": expires_on and frappe.utils.format_date(expires_on),
 		},

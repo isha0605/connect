@@ -99,11 +99,31 @@ class ConnectThread(Document):
 		})
 		# caller was verified as same-side admin above, which satisfies has_thread_member_permission's create rule
 		member.save()
+		if side == "Customer":
+			self._join_customer_team(email)
 
 		self.post_system_message(_("{0} was added to this thread").format(email))
 		send_thread_invitation(member)
 
 		return member, created_user
+
+	def _join_customer_team(self, email):
+		"""Someone a customer adds to a chat works for that customer: they join its team as a
+		Member, so they can connect with other partners too. Anyone already on a company stays there,
+		and someone removed from this team stays removed: only the Team page brings them back."""
+		from connect.membership import MEMBER
+		from connect.permissions import _my_company_membership
+
+		was_on_team = frappe.db.exists("Customer Team Member", {"customer": self.customer, "user": email})
+		if was_on_team or _my_company_membership(email)[0]:
+			return
+
+		team_member = frappe.new_doc("Customer Team Member")
+		team_member.update({"customer": self.customer, "user": email, "access": MEMBER})
+		# The thread invitation is the only email they get.
+		team_member.flags.skip_invitation = True
+		# add_member checked the caller is an admin of this customer, who may add a Member.
+		team_member.save(ignore_permissions=True)
 
 	def remove_member(self, member_name, removed_by):
 		"""Soft-removes a member from this thread; only an admin of their own side may do this."""
