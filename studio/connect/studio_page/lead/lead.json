@@ -1542,7 +1542,8 @@
                     "iconLeft": "lucide-plus",
                     "label": "Log follow-up",
                     "variant": "subtle"
-                   }
+                   },
+                   "visibilityCondition": "followUps.length"
                   },
                   {
                    "componentEvents": {
@@ -1564,8 +1565,7 @@
                  "componentId": "le-followups-buttons",
                  "componentName": "container",
                  "componentProps": {},
-                 "originalElement": "div",
-                 "visibilityCondition": "!closed"
+                 "originalElement": "div"
                 }
                ],
                "classes": [
@@ -1584,59 +1584,21 @@
                "originalElement": "div"
               },
               {
-               "children": [
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "block",
-                    "size-6"
-                   ],
-                   "componentId": "le-followups-empty-icon",
-                   "componentName": "Icon",
-                   "componentProps": {
-                    "icon": "lucide-phone"
-                   }
-                  }
-                 ],
-                 "classes": [
-                  "rounded-full",
-                  "bg-surface-gray-2",
-                  "p-3",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "le-followups-empty-icon-wrap",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                },
-                {
-                 "classes": [
-                  "text-ink-gray-7"
-                 ],
-                 "componentId": "le-followups-empty-title",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-base",
-                  "tag": "p",
-                  "text": "No follow-ups yet"
-                 }
-                }
-               ],
-               "classes": [
-                "flex",
-                "flex-col",
-                "items-center",
-                "justify-center",
-                "gap-3",
-                "py-16",
-                "text-center"
-               ],
                "componentId": "le-followups-empty",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div",
-               "visibilityCondition": "!followUps.length"
+               "componentName": "emptystate",
+               "isStudioComponent": true,
+               "componentProps": {
+                "message": "No follow-ups yet",
+                "icon": "lucide-phone",
+                "description": "Log calls and meetings with this customer to keep track of what's next.",
+                "actionLabel": "Log follow-up",
+                "action": "{{ startFollowUp }}"
+               },
+               "componentSlots": {},
+               "visibilityCondition": "!followUps.length",
+               "classes": [
+                "flex-1"
+               ]
               },
               {
                "baseStyles": {
@@ -1807,6 +1769,9 @@
               }
              ],
              "classes": [
+              "flex",
+              "min-h-full",
+              "flex-col",
               "px-3",
               "sm:px-10"
              ],
@@ -1852,59 +1817,21 @@
                "originalElement": "div"
               },
               {
-               "children": [
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "block",
-                    "size-6"
-                   ],
-                   "componentId": "le-activity-empty-icon",
-                   "componentName": "Icon",
-                   "componentProps": {
-                    "icon": "lucide-history"
-                   }
-                  }
-                 ],
-                 "classes": [
-                  "rounded-full",
-                  "bg-surface-gray-2",
-                  "p-3",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "le-activity-empty-icon-wrap",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                },
-                {
-                 "classes": [
-                  "text-ink-gray-7"
-                 ],
-                 "componentId": "le-activity-empty-title",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-base",
-                  "tag": "p",
-                  "text": "No activity yet"
-                 }
-                }
-               ],
-               "classes": [
-                "flex",
-                "flex-col",
-                "items-center",
-                "justify-center",
-                "gap-3",
-                "py-16",
-                "text-center"
-               ],
                "componentId": "le-activity-empty",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div",
-               "visibilityCondition": "!activity.length"
+               "componentName": "emptystate",
+               "isStudioComponent": true,
+               "componentProps": {
+                "message": "No activity yet",
+                "icon": "lucide-history",
+                "description": "Briefs, changes to this lead and follow-ups you log show up here.",
+                "actionLabel": "Log follow-up",
+                "action": "{{ startFollowUp }}"
+               },
+               "componentSlots": {},
+               "visibilityCondition": "!activity.length",
+               "classes": [
+                "flex-1"
+               ]
               },
               {
                "baseStyles": {
@@ -2158,6 +2085,9 @@
               }
              ],
              "classes": [
+              "flex",
+              "min-h-full",
+              "flex-col",
               "px-3",
               "sm:px-10"
              ],
@@ -2201,7 +2131,7 @@
                   "label": "Add note",
                   "variant": "solid"
                  },
-                 "visibilityCondition": "!closed"
+                 "visibilityCondition": "notes.length"
                 }
                ],
                "classes": [
@@ -2356,62 +2286,27 @@
                "visibilityCondition": "(notes || []).length"
               },
               {
-               "children": [
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "block",
-                    "size-6"
-                   ],
-                   "componentId": "le-notes-empty-icon",
-                   "componentName": "Icon",
-                   "componentProps": {
-                    "icon": "lucide-sticky-note"
-                   }
-                  }
-                 ],
-                 "classes": [
-                  "rounded-full",
-                  "bg-surface-gray-2",
-                  "p-3",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "le-notes-empty-icon-wrap",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                },
-                {
-                 "classes": [
-                  "text-ink-gray-7"
-                 ],
-                 "componentId": "le-notes-empty-title",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-base",
-                  "tag": "p",
-                  "text": "No notes yet"
-                 }
-                }
-               ],
-               "classes": [
-                "flex",
-                "flex-col",
-                "items-center",
-                "justify-center",
-                "gap-3",
-                "py-16",
-                "text-center"
-               ],
                "componentId": "le-notes-empty",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div",
-               "visibilityCondition": "closed && !notes.length"
+               "componentName": "emptystate",
+               "isStudioComponent": true,
+               "componentProps": {
+                "message": "No notes yet",
+                "icon": "lucide-sticky-note",
+                "description": "Notes stay with your team. The customer never sees them.",
+                "actionLabel": "Add note",
+                "action": "{{ openNote }}"
+               },
+               "componentSlots": {},
+               "visibilityCondition": "!notes.length",
+               "classes": [
+                "flex-1"
+               ]
               }
              ],
              "classes": [
+              "flex",
+              "min-h-full",
+              "flex-col",
               "px-3",
               "sm:px-10"
              ],

@@ -5,6 +5,7 @@
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref } from "vue"
 import { Button, Select, Spinner, TabButtons, call, toast } from "frappe-ui"
 import { LOG_API, bodyOf, categoryOf, titleOf as logTitle } from "@app/utils/notificationLogs"
+import ConnectEmptyState from "./ConnectEmptyState.vue"
 
 // Icons match the sidebar items with the same name.
 const CATEGORIES = {
@@ -199,12 +200,12 @@ onBeforeUnmount(() => {
 						<Spinner class="size-5 text-ink-gray-5" />
 					</div>
 
-					<div v-else-if="!rows.length" class="flex flex-col items-center gap-2 px-6 py-16 text-center">
-						<span class="lucide-bell-off size-6 text-ink-gray-4" />
-						<p class="text-base font-medium text-ink-gray-8">
-							{{ view === "unread" ? "You're all caught up" : "No notifications yet" }}
-						</p>
-						<p class="text-p-sm text-ink-gray-5">New messages and updates will show up here.</p>
+					<div v-else-if="!rows.length" class="flex h-full items-center justify-center px-4">
+						<ConnectEmptyState
+							icon="lucide-bell-off"
+							:message="view === 'unread' ? 'You\'re all caught up' : 'No notifications yet'"
+							description="New messages and updates will show up here."
+						/>
 					</div>
 
 					<button

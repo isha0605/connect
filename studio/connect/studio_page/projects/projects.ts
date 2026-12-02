@@ -22,6 +22,9 @@ export default function setup(context) {
 		return `${count} project${count === 1 ? "" : "s"}, newest first`
 	})
 
+	// Only after the list has loaded, so the empty state doesn't flash while it's in flight.
+	const hasNoProjects = computed(() => Array.isArray(myProjects?.data) && myProjects.data.length === 0)
+
 	function openProject(row) {
 		if (row) router.push(projectPath(row))
 	}
@@ -48,6 +51,7 @@ export default function setup(context) {
 		...dialog,
 		projects,
 		projectCount,
+		hasNoProjects,
 		openProject,
 		projectDate,
 	}

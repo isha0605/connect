@@ -19,6 +19,10 @@ const IN_VIEW = {
 	mine: (lead, me) => lead.owner === me,
 }
 const EMPTY_TITLES = { all: "No leads yet", mine: "None assigned to you" }
+const EMPTY_DESCRIPTIONS = {
+	all: "Customers who send you a project brief show up here.",
+	mine: "Leads your team assigns to you show up here.",
+}
 
 const STAGE_OPTIONS = [{ label: "Any stage", value: "" }, ...PRM_STAGES.map((stage) => ({ label: stage, value: stage }))]
 const PROBABILITY_ORDER = ["Hot", "Warm", "Cold", ""]
@@ -202,6 +206,9 @@ export default function setup(context) {
 			if (loadError.value) return loadError.value
 			return isFiltered.value ? "No leads match" : EMPTY_TITLES[view.value]
 		}),
+		emptyDescription: computed(() =>
+			loading.value || loadError.value || isFiltered.value ? "" : EMPTY_DESCRIPTIONS[view.value],
+		),
 		emptyIcon: "lucide-inbox",
 	}
 }
