@@ -4,7 +4,7 @@
 
 import { computed, watch } from "vue"
 import { carryGuestShortlist } from "@app/utils/guestShortlist"
-import { hourlyRate, viewerCurrency } from "@app/utils/money"
+import { hourlyRate, rateIcon, viewerCurrency } from "@app/utils/money"
 import { partnerSummary } from "@app/utils/partnerCard"
 import { partnerConnect } from "@app/utils/partnerConnect"
 import { removeGuestSavedRow, removeSavedRow } from "@app/utils/shortlist"
@@ -31,12 +31,13 @@ export default function setup(context) {
 		return saved.concat(guestOnly)
 	})
 
-	// The cards show each partner's rate in their own currency, with a rough amount in the customer's.
+	// The cards show each rate in the customer's currency first, and the other currency beside it.
 	const rateFor = (amount, currency) => hourlyRate(amount, currency, viewerCurrency(myContext.data))
 	return {
 		myContext,
 		...partnerConnect(context),
 		hourlyRate: rateFor,
+		rateIcon: (currency) => rateIcon(currency, viewerCurrency(myContext.data)),
 		savedRows,
 		partnerSummary,
 		removeSavedPartner: (partner) => removeSavedPartner(context, partner),

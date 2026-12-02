@@ -7,7 +7,7 @@ import { computed } from "vue"
 import { MODULE_ICONS, OUR_NEEDS, PACK_PITCHES, commercialTerms } from "@app/utils/recommendation"
 import { orderKey } from "@app/utils/checkoutSession"
 import { keyboardAccess } from "@app/utils/keyboard"
-import { hourlyRate } from "@app/utils/money"
+import { hourlyRate, viewerCurrency } from "@app/utils/money"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
 
@@ -28,6 +28,7 @@ const PAYMENT_BADGES = {
 const INDUSTRIES_SHOWN = 3
 
 export default function setup(context) {
+	const myContext = useMyContext()
 	startTracking(context)
 	const { route, router, call, catalog, order, loadError, openKeys } = context
 	keyboardAccess()
@@ -109,8 +110,7 @@ export default function setup(context) {
 			{
 				key: "rate",
 				icon: "lucide-circle-dollar-sign",
-				// In the partner's currency, as the partner directory shows it.
-				text: p.hourly_rate ? hourlyRate(p.hourly_rate, p.currency) : "Undisclosed",
+				text: p.hourly_rate ? hourlyRate(p.hourly_rate, p.currency, viewerCurrency(myContext.data)) : "Undisclosed",
 				sub: "",
 				muted: !p.hourly_rate,
 			},
@@ -254,7 +254,7 @@ export default function setup(context) {
 	}
 
 	return {
-		myContext: useMyContext(),
+		myContext,
 		heading,
 		subheading,
 		partner,
