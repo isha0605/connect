@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import escape_html, get_url
+from frappe.utils import get_url
 
 from connect.partner.doctype.partner_certificate.partner_certificate import (
 	CERTIFICATE_COURSES,
@@ -108,18 +108,25 @@ class CertificateLinkRequest(Document):
 
 	def _send_email(self):
 		link = get_url(f"/connect/certificate-approval?key={self.key}")
-		partner_name = escape_html(self.partner_name or self.partner)
-		ask = _("Please confirm that your {0} certificate should be linked to {1}.").format(course_label(self.course), partner_name)
+		partner_name = self.partner_name or self.partner
+		paragraphs = [
+			_("Please confirm that your {0} certificate should be linked to {1}.").format(course_label(self.course), partner_name)
+		]
 		linked_to = frappe.db.get_value(
 			"Partner Certificate", {"partner_member_email": self.user_email, "course": self.course}, "partner"
 		)
 		if linked_to and linked_to != self.partner:
 			linked_name = frappe.db.get_value("Partner", linked_to, "company_name") or linked_to
-			ask += " " + _("It's linked to {0} now, and confirming moves it.").format(escape_html(linked_name))
+			paragraphs.append(_("It's linked to {0} now, and confirming moves it.").format(linked_name))
 		frappe.sendmail(
 			recipients=[self.user_email],
-			subject=_("Confirm your certificate for {0}").format(self.partner_name or self.partner),
-			message=f"<p>{ask}</p><p><a href='{link}'>{_('Confirm')}</a></p>",
+			subject=_("Confirm your certificate for {0}").format(partner_name),
+			template="connect_notice",
+			args={
+				"heading": _("Confirm your certificate for {0}").format(partner_name),
+				"paragraphs": paragraphs,
+				"action": {"label": _("Confirm"), "link": link},
+			},
 		)
 
 

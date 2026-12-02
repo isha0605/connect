@@ -5,7 +5,7 @@ from datetime import date
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, escape_html, getdate
+from frappe.utils import add_days, cint, getdate
 
 from connect.partner.doctype.partner.partner import VERIFIED
 from connect.partner.doctype.partner_tier.tier_review import (
@@ -81,23 +81,22 @@ def change_listing(ladder: TierLadder, partner: str, show: bool) -> None:
 	doc.show_in_website = int(show)
 	# The daily review runs for Frappe, not for a signed-in user: the listing is Frappe's to set.
 	doc.save(ignore_permissions=True)
-	subject, message = _listed_email(doc) if show else _hidden_email(ladder, doc)
-	email_partner_admins(doc.name, subject, message)
+	subject, args = _listed_email(doc) if show else _hidden_email(ladder, doc)
+	email_partner_admins(doc.name, subject, args)
 
 
-def _listed_email(doc) -> tuple[str, str]:
-	name = escape_html(doc.company_name)
-	listed = _("Customers can now find {0} in the Frappe partner directory.").format(name)
+def _listed_email(doc) -> tuple[str, dict]:
+	listed = _("Customers can now find {0} in the Frappe partner directory.").format(doc.company_name)
 	subject = _("{0} is now in the Frappe partner directory").format(doc.company_name)
-	return subject, f"<p>{listed}</p>"
+	return subject, {"tag": _("Partner directory"), "heading": subject, "paragraphs": [listed]}
 
 
-def _hidden_email(ladder: TierLadder, doc) -> tuple[str, str]:
+def _hidden_email(ladder: TierLadder, doc) -> tuple[str, dict]:
 	"""Says how many certificates the partner has and needs, so it knows how to come back."""
-	name = escape_html(doc.company_name)
+	name = doc.company_name
 	short = _("{0} has {1} certified team members, and a {2} partner in the directory needs {3}.").format(
 		name, get_certificate_count(doc), doc.tier, get_certificates_needed(ladder, doc.tier)
 	)
 	back = _("Add certified team members and {0} is listed again at the next daily review.").format(name)
 	subject = _("{0} has been taken off the Frappe partner directory").format(doc.company_name)
-	return subject, f"<p>{short}</p><p>{back}</p>"
+	return subject, {"tag": _("Partner directory"), "heading": subject, "paragraphs": [short, back]}

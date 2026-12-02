@@ -1,0 +1,19 @@
+{% extends "templates/includes/connect_email_layout.html" %}
+{% from "templates/includes/connect_email.html" import tag as tag_label, paragraph, details, button, note as small_note %}
+
+{% block tag %}{% if tag %}{{ tag_label(tag) }}{% endif %}{% endblock %}
+
+{% block heading %}{{ heading | e }}{% endblock %}
+
+{% block body %}
+{% for text in paragraphs or [] %}
+{{ paragraph(text) }}
+{% endfor %}
+{{ details(rows or []) }}
+{% if action %}
+{{ button(action.label, action.link) }}
+{% endif %}
+{% if note %}
+{{ small_note(note) }}
+{% endif %}
+{% endblock %}

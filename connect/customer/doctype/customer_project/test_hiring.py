@@ -199,7 +199,7 @@ class TestHiring(IntegrationTestCase):
 		self.assertEqual(mail["recipients"], [BUYER])
 		self.assertEqual(mail["subject"], f"{PARTNER} declined your hire request for ERP rollout")
 		for part in ("₹8,75,000", "8 weeks", "fully booked until March", "Choose another partner", f"custom-implementation?project={self.project.name}"):
-			self.assertIn(part, mail["message"])
+			self.assertIn(part, str(mail["args"]))
 
 	def hire_cards(self):
 		return frappe.get_all(

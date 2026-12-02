@@ -1,6 +1,6 @@
 import frappe
 from frappe import _
-from frappe.utils import add_days, escape_html, get_url, now_datetime
+from frappe.utils import add_days, get_url, now_datetime
 
 from connect.permissions import _get_partner_admins, _is_partner_admin
 
@@ -231,10 +231,14 @@ def _send_registration_email(email: str, company_name: str, url: str) -> None:
 	frappe.sendmail(
 		recipients=[email],
 		subject=_("Set up {0} on Frappe Cloud").format(company_name),
-		message=(
-			f"<p>{_('A customer hired {0} on Frappe Connect.').format(escape_html(company_name))}</p>"
-			f"<p>{_('Pick the Frappe Cloud team that is {0}, so your customers can add you to their accounts.').format(escape_html(company_name))}</p>"
-			f"<p><a href='{url}'>{_('Pick your Frappe Cloud team')}</a></p>"
-			f"<p>{_('The link works only for {0} and stays open for {1} days.').format(escape_html(email), REGISTRATION_RESEND_DAYS)}</p>"
-		),
+		template="connect_notice",
+		args={
+			"heading": _("Set up {0} on Frappe Cloud").format(company_name),
+			"paragraphs": [
+				_("A customer hired {0} on Frappe Connect.").format(company_name),
+				_("Pick the Frappe Cloud team that is {0}, so your customers can add you to their accounts.").format(company_name),
+			],
+			"action": {"label": _("Pick your Frappe Cloud team"), "link": url},
+			"note": _("The link works only for {0} and stays open for {1} days.").format(email, REGISTRATION_RESEND_DAYS),
+		},
 	)

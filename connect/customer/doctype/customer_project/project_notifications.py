@@ -199,19 +199,20 @@ def offer_line(row, viewer_currency: str | None = None) -> str:
 def send_decision_email(user: str, subject: str, intro: str, rows: list, link: tuple, quote: str) -> None:
 	"""The email both sides get when the other turns a quote or hire down: what happened, the
 	quote and the reason as labelled lines (empty ones left out), and where to go next."""
-	from frappe.utils import escape_html, get_url
+	from frappe.utils import get_url
 
-	lines = "<br>".join(f"<b>{escape_html(label)}:</b> {escape_html(value)}" for label, value in rows if value)
 	label, path = link
 	try:
 		frappe.sendmail(
 			recipients=[frappe.db.get_value("User", user, "email") or user],
 			subject=subject,
-			message=(
-				f"<p>{escape_html(intro)}</p>"
-				f"<p>{lines}</p>"
-				f"<p><a href='{get_url(path)}'>{escape_html(label)}</a></p>"
-			),
+			template="connect_notice",
+			args={
+				"heading": subject,
+				"paragraphs": [intro],
+				"rows": rows,
+				"action": {"label": label, "link": get_url(path)},
+			},
 			now=True,
 		)
 	except Exception:

@@ -4,7 +4,6 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import escape_html
 
 # Same type -> Frappe School courses mapping as Press's CertificateLinkRequest.resolve_certificate:
 # the onboarding dialog asks for a certificate type, not a course slug.
@@ -94,7 +93,13 @@ def tell_partner_certificate_moved(old_partner: str, new_company_name: str, hold
 	frappe.sendmail(
 		recipients=owners,
 		subject=_("A certificate moved to another partner"),
-		message=_("{0} confirmed that their {1} certificate now belongs to {2}, so it no longer counts for your partnership.").format(
-			escape_html(holder), course_label(course), escape_html(new_company_name)
-		),
+		template="connect_notice",
+		args={
+			"heading": _("A certificate moved to another partner"),
+			"paragraphs": [
+				_("{0} confirmed that their {1} certificate now belongs to {2}, so it no longer counts for your partnership.").format(
+					holder, course_label(course), new_company_name
+				)
+			],
+		},
 	)

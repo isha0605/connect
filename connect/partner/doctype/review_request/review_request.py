@@ -11,6 +11,7 @@ from connect.auth.invitations import hash_token
 LINK_DAYS = 30
 REMIND_AFTER_DAYS = 3
 SENT_A_DAY = 20
+MESSAGE_MAX_LENGTH = 1000
 # Where the emailed link opens: it says who is asking, and acts only when the customer answers.
 REVIEW_PAGE = "/connect/review-request"
 
@@ -40,9 +41,12 @@ class ReviewRequest(Document):
 		self.contact_email = (self.contact_email or "").strip().lower()
 		for field in ("contact_name", "company_name", "project_title"):
 			self.set(field, (self.get(field) or "").strip())
+		self.message = (self.message or "").strip() or default_message()
 
 	def validate(self):
 		validate_email_address(self.contact_email, throw=True)
+		if len(self.message) > MESSAGE_MAX_LENGTH:
+			frappe.throw(_("Keep your message under {0} characters.").format(MESSAGE_MAX_LENGTH))
 		self.is_free_email = email_domain(self.contact_email) in FREE_EMAIL_DOMAINS
 		if self.is_new() or self.has_value_changed("contact_email"):
 			self._check_not_the_partners_own()
@@ -162,6 +166,7 @@ class ReviewRequest(Document):
 				"contact_name": self.contact_name,
 				"partner": partner,
 				"project_title": self.project_title,
+				"message": self.message,
 				"link": get_url(f"{REVIEW_PAGE}?token={token}"),
 				"expires_on": frappe.utils.format_date(self.expires_on),
 				"reminder": reminder,
@@ -189,6 +194,14 @@ class ReviewRequest(Document):
 				"link": "/customers?view=past",
 			},
 		)
+
+
+def default_message() -> str:
+	"""What the email says in the partner's words until the partner writes its own."""
+	return _(
+		"Thank you for choosing us for this project. We'd be grateful if you could share a short review of "
+		"working with us. It helps other businesses choose the right partner on Frappe Connect."
+	)
 
 
 def email_domain(email: str) -> str:
@@ -238,9 +251,19 @@ def expire_review_requests() -> None:
 
 REQUEST_FIELDS = (
 	"name", "partner", "contact_name", "contact_email", "company_name", "project_title", "project_summary",
-	"status", "sent_on", "reminded_on", "expires_on", "review",
+	"message", "status", "sent_on", "reminded_on", "expires_on", "review",
 )
-EDITABLE_FIELDS = ("contact_name", "contact_email", "company_name", "project_title", "project_summary")
+EDITABLE_FIELDS = ("contact_name", "contact_email", "company_name", "project_title", "project_summary", "message")
+
+
+def past_projects() -> dict:
+	"""The Past Projects tab: the caller's partner's requests, and what a new request's email starts
+	from, so the partner can preview it."""
+	return {
+		"requests": my_requests(),
+		"partner_company_name": frappe.db.get_value("Partner", _my_partner(), "company_name"),
+		"default_message": default_message(),
+	}
 
 
 def my_requests() -> list[dict]:
