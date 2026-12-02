@@ -21,7 +21,7 @@ from connect.permissions import (
 THREAD_MESSAGE_LIMIT = 200
 THREAD_MESSAGE_FIELDS = [
 	"name", "thread", "sender", "message_type", "content", "attachment", "file_name", "file_type",
-	"file_size", "is_edited", "creation", "reply_to", "is_forwarded",
+	"file_size", "is_edited", "creation", "reply_to", "is_forwarded", "customer_content",
 ]
 
 
@@ -176,6 +176,7 @@ def get_my_threads():
 		fields=[
 			"name", "customer", "partner", "consultant", "status", "creation",
 			"last_message_at", "last_message_preview", "last_message_sender", "is_customer_revealed",
+			"last_message",
 		],
 		order_by="last_message_at desc, creation desc",
 		limit_page_length=100,
@@ -184,6 +185,7 @@ def get_my_threads():
 		return []
 
 	unread_counts = get_unread_counts([t.name for t in threads], user)
+	customer_previews = _customer_previews(threads, user)
 	hidden = hidden_threads([t.name for t in threads], user)
 	customers_hidden = _hidden_customer_senders(hidden)
 	partner_logos = {
@@ -237,7 +239,7 @@ def get_my_threads():
 			"consultant_photo": consultants[t.consultant].photo if t.consultant in consultants else None,
 			"status": t.status,
 			"creation": t.creation,
-			"last_message": t.last_message_preview or "",
+			"last_message": customer_previews.get(t.name) or t.last_message_preview or "",
 			"last_message_at": t.last_message_at or t.creation,
 			"last_message_sender": sender,
 			"last_message_sender_name": anonymous_company() if sender == ANONYMOUS_USER else sender_names.get(sender),
@@ -246,6 +248,28 @@ def get_my_threads():
 		})
 
 	return result
+
+
+def _customer_previews(threads: list, user: str) -> dict[str, str]:
+	"""The customer side's preview where the last message is a system line worded for them."""
+	on_customer_side = set(
+		frappe.get_all(
+			"Connect Thread Member",
+			filters={"thread": ["in", [t.name for t in threads]], "user": user, "side": "Customer"},
+			pluck="thread",
+		)
+	)
+	last_messages = [t.last_message for t in threads if t.name in on_customer_side and t.last_message]
+	if not last_messages:
+		return {}
+	return {
+		message.thread: message.customer_content
+		for message in frappe.get_all(
+			"Connect Message",
+			filters={"name": ["in", last_messages], "customer_content": ["is", "set"]},
+			fields=["thread", "customer_content"],
+		)
+	}
 
 
 def _hidden_customer_senders(threads: set[str]) -> dict[str, set[str]]:

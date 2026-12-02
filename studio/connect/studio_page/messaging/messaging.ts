@@ -3148,6 +3148,11 @@ export default function setup(context) {
 		return member ? member.side : null
 	}
 
+	// A system line worded for each side carries the customer's version separately.
+	function systemText(item) {
+		return myOwnSide() === "Customer" && item.customer_content ? item.customer_content : item.content
+	}
+
 	function showSenderSideBadge(item) {
 		const side = senderSide(item)
 		return !!side && side !== myOwnSide()
@@ -4128,6 +4133,7 @@ export default function setup(context) {
 		isFullWidthCard,
 		senderSide,
 		showSenderSideBadge,
+		systemText,
 		isGrouped,
 		groupedHoverTime,
 		groupedMessages,

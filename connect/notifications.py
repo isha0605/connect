@@ -181,6 +181,7 @@ def notify_thread_members(doc, method=None):
 		"sender": doc.sender,
 		"message_type": doc.message_type,
 		"content": doc.content,
+		"customer_content": doc.customer_content,
 		"attachment": doc.attachment,
 		"file_name": doc.file_name,
 		"file_type": doc.file_type,
