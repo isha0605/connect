@@ -4,7 +4,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import escape_html, getdate, today
+from frappe.utils import escape_html
 
 # Same type -> Frappe School courses mapping as Press's CertificateLinkRequest.resolve_certificate:
 # the onboarding dialog asks for a certificate type, not a course slug.
@@ -39,37 +39,15 @@ def course_label(course: str | None) -> str:
 	return course or ""
 
 
-def is_expired(expiry_date) -> bool:
-	return bool(expiry_date) and getdate(expiry_date) < getdate(today())
-
-
-def valid_certificates(partner: str) -> list[dict]:
-	"""The partner's linked certificates that haven't expired: the ones that count."""
-	rows = frappe.get_all("Partner Certificate", filters={"partner": partner}, fields=["name", "course", "expiry_date"])
-	return [row for row in rows if not is_expired(row.expiry_date)]
-
-
 def recount_certificates(partner: str) -> None:
-	"""Sets the partner's ERPNext and Framework counts, which the profile shows, from their linked,
-	unexpired certificates."""
+	"""Sets the partner's ERPNext and Framework counts, which the profile shows, from their linked
+	certificates."""
 	counts = dict.fromkeys(COUNT_FIELDS.values(), 0)
-	for row in valid_certificates(partner):
+	for row in frappe.get_all("Partner Certificate", filters={"partner": partner}, fields=["course"]):
 		for certificate_type, courses in CERTIFICATE_COURSES.items():
 			if row.course in courses:
 				counts[COUNT_FIELDS[certificate_type]] += 1
 	frappe.db.set_value("Partner", partner, counts, update_modified=False)
-
-
-def recount_partners_with_expired_certificates() -> None:
-	"""Daily: a certificate that expired stops counting without anyone touching it."""
-	partners = frappe.get_all(
-		"Partner Certificate",
-		filters={"partner": ["is", "set"], "expiry_date": ["<", today()]},
-		pluck="partner",
-		distinct=True,
-	)
-	for partner in partners:
-		recount_certificates(partner)
 
 
 def publish_certificates_updated(partner: str) -> None:

@@ -13,7 +13,6 @@ from connect.partner.doctype.partner_certificate.partner_certificate import (
 	COURSE_PAGES,
 	cancel_approved_requests,
 	course_label,
-	is_expired,
 	publish_certificates_updated,
 	recount_certificates,
 	tell_partner_certificate_moved,
@@ -73,13 +72,11 @@ class CertificateLinkRequest(Document):
 		row = frappe.db.get_value(
 			"Partner Certificate",
 			{"partner_member_email": self.user_email, "course": self.course},
-			["name", "partner", "expiry_date"],
+			["name", "partner"],
 			as_dict=True,
 		)
 		if not row:
 			frappe.throw(_("No matching certificate found for {0} / {1}").format(self.user_email, self.course))
-		if is_expired(row.expiry_date):
-			frappe.throw(_("This certificate has expired."))
 		return row
 
 	def link_certificate(self):
@@ -159,8 +156,8 @@ def school_certificates(user_email: str, courses: list[str]) -> list[dict]:
 		frappe.throw(_("Could not reach Frappe School right now. Please try again shortly."))
 
 
-def has_current_school_certificate(user_email: str, courses: list[str]) -> bool:
-	return any(not is_expired(row.get("expiry_date")) for row in school_certificates(user_email, courses))
+def has_school_certificate(user_email: str, courses: list[str]) -> bool:
+	return bool(school_certificates(user_email, courses))
 
 
 def _fetch_school_certificate(user_email: str, courses: list[str]) -> tuple[str, str | None]:
@@ -168,11 +165,8 @@ def _fetch_school_certificate(user_email: str, courses: list[str]) -> tuple[str,
 	matches = school_certificates(user_email, courses)
 	if not matches:
 		frappe.throw(_("No certificate found for {0}.").format(user_email))
-	current = [row for row in matches if not is_expired(row.get("expiry_date"))]
-	if not current:
-		frappe.throw(_("This certificate has expired."))
 
-	match = current[0]
+	match = matches[0]
 	course = match.get("course")
 	existing_name = frappe.db.get_value(
 		"Partner Certificate", {"partner_member_email": user_email, "course": course}, "name"

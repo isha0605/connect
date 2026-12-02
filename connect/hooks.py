@@ -353,7 +353,6 @@ scheduler_events = {
 		"connect.partner.response_time.recompute_all_response_times",
 		# Partner revenue, then tiers, then the directory listing: each step needs the one before.
 		"connect.partner.daily_review.run_daily_review",
-		"connect.partner.doctype.partner_certificate.partner_certificate.recount_partners_with_expired_certificates",
 		"connect.partner.doctype.certificate_application.certificate_application.check_all_approved_applications",
 	],
 }
