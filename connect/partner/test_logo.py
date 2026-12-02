@@ -5,12 +5,29 @@ import io
 import os
 from unittest.mock import patch
 
+import frappe
 from frappe.tests import IntegrationTestCase
 from PIL import Image, ImageDraw
 
-from connect.partner.logo import _cache_paths, _normalize, attach_normalized_logos, build_logo
+from connect.partner.doctype.partner.test_partner import make_partner
+from connect.partner.logo import (
+	_cache_paths,
+	_normalize,
+	attach_normalized_logos,
+	build_logo,
+	get_tile_logo_shape,
+)
 
 RED, DARK, WHITE = (234, 50, 57, 255), (20, 20, 20, 255), (255, 255, 255, 255)
+
+
+def bar_logo() -> bytes:
+	"""A 40x20 dark bar on a transparent 100x100 canvas, so its artwork is twice as wide as tall and fully inked."""
+	image = Image.new("RGBA", (100, 100), (0, 0, 0, 0))
+	ImageDraw.Draw(image).rectangle((30, 40, 69, 59), fill=DARK)
+	buffer = io.BytesIO()
+	image.save(buffer, format="PNG")
+	return buffer.getvalue()
 
 
 def boxed_logo(box, margin=None) -> bytes:
@@ -32,10 +49,15 @@ class IntegrationTestLogo(IntegrationTestCase):
 	@patch("frappe.log_error")
 	@patch("frappe.enqueue", side_effect=ConnectionError("queue down"))
 	def test_a_queue_failure_is_logged_once_and_the_page_still_gets_logos(self, enqueue, log_error, _cached):
-		stories = [{"client_logo": "https://a.example/logo.png"}, {"client_logo": "https://b.example/logo.png"}]
+		stories = [
+			{"client_logo": "https://a.example/logo.png"},
+			{"client_logo": "https://b.example/logo.png"},
+		]
 		attach_normalized_logos(stories)
 
-		self.assertEqual([row["client_logo_display"] for row in stories], [row["client_logo"] for row in stories])
+		self.assertEqual(
+			[row["client_logo_display"] for row in stories], [row["client_logo"] for row in stories]
+		)
 		self.assertEqual(enqueue.call_count, 1)
 		log_error.assert_called_once()
 
@@ -65,5 +87,61 @@ class IntegrationTestLogoBoxes(IntegrationTestCase):
 		stories = [{"client_logo": source}]
 		attach_normalized_logos(stories)
 		self.assertEqual(
-			stories[0], {"client_logo": source, "client_logo_display": url, "client_logo_ratio": 5.0, "client_logo_ink": 1.0}
+			stories[0],
+			{
+				"client_logo": source,
+				"client_logo_display": url,
+				"client_logo_ratio": 5.0,
+				"client_logo_ink": 1.0,
+			},
+		)
+
+
+TILE_PARTNER = "_Test Tile Logo Partner"
+
+
+@patch("connect.partner.logo._read_source", return_value=bar_logo())
+class IntegrationTestTileLogo(IntegrationTestCase):
+	"""The tile sizes a cleaned logo by its artwork, measured when the cleaned copy is set."""
+
+	def setUp(self):
+		make_partner(TILE_PARTNER, "Verified")
+
+	def test_the_artwork_is_measured_without_its_transparent_margin(self, _read_source):
+		self.assertEqual(
+			get_tile_logo_shape("/files/bar.png"), {"logo_tile_ratio": 2.0, "logo_tile_ink": 1.0}
+		)
+
+	def test_a_file_that_is_not_an_image_is_refused(self, read_source):
+		read_source.return_value = b"<svg></svg>"
+		with self.assertRaises(frappe.ValidationError):
+			get_tile_logo_shape("/files/logo.svg")
+
+	def test_saving_a_tile_logo_stores_its_shape(self, _read_source):
+		partner = frappe.get_doc("Partner", TILE_PARTNER)
+		partner.logo_tile = "/files/bar.png"
+		partner.save(ignore_permissions=True)
+
+		self.assertEqual((partner.logo_tile_ratio, partner.logo_tile_ink), (2.0, 1.0))
+
+	def test_a_private_or_remote_tile_logo_is_refused(self, _read_source):
+		partner = frappe.get_doc("Partner", TILE_PARTNER)
+		for url in ("/private/files/bar.png", "https://a.example/bar.png"):
+			partner.logo_tile = url
+			with self.assertRaises(frappe.ValidationError):
+				partner.save(ignore_permissions=True)
+
+	def test_a_new_logo_drops_the_cleaned_copies_of_the_old_one(self, _read_source):
+		partner = frappe.get_doc("Partner", TILE_PARTNER)
+		partner.update(
+			{"logo_tile": "/files/bar.png", "logo_tile_dark": "/files/bar-dark.png", "logo_tile_scale": 1.2}
+		)
+		partner.save(ignore_permissions=True)
+
+		partner.logo_icon = "/files/new-icon.png"
+		partner.save(ignore_permissions=True)
+
+		self.assertEqual(
+			(partner.logo_tile, partner.logo_tile_dark, partner.logo_tile_scale, partner.logo_tile_ratio),
+			(None, None, 1, 0),
 		)

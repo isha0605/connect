@@ -3,6 +3,7 @@
 // many are saved, and a way to the saved page. It shows nothing while nothing is saved.
 import { computed, getCurrentInstance, watch } from "vue"
 import { Button, createResource } from "frappe-ui"
+import { partnerTile } from "@app/utils/partnerLogo"
 
 const props = defineProps({
 	// The customer's saved partner names.
@@ -11,6 +12,8 @@ const props = defineProps({
 })
 
 const LOGOS_SHOWN = 3
+// Matches the .logo size below.
+const LOGO_SIZE = 30
 
 const router = getCurrentInstance()?.appContext.config.globalProperties.$router
 const shownNames = computed(() => props.names.slice(0, LOGOS_SHOWN))
@@ -31,7 +34,8 @@ const logos = computed(() => {
 	return shownNames.value.map((name) => {
 		const partner = byName[name] || {}
 		const title = partner.company_name || name
-		return { name, title, image: partner.logo_icon || partner.logo || "", initial: title.charAt(0).toUpperCase() }
+		const image = partner.logo_tile || partner.logo_icon || partner.logo
+		return { name, title, style: image ? partnerTile(partner, LOGO_SIZE) : null, initial: title.charAt(0).toUpperCase() }
 	})
 })
 const moreCount = computed(() => props.names.length - shownNames.value.length)
@@ -51,11 +55,11 @@ function view() {
 					v-for="logo in logos"
 					:key="logo.name"
 					class="logo"
-					:class="{ empty: !logo.image }"
-					:style="logo.image ? { backgroundImage: `url('${logo.image}')` } : null"
+					:class="{ empty: !logo.style }"
+					:style="logo.style"
 					:title="logo.title"
 				>
-					<template v-if="!logo.image">{{ logo.initial }}</template>
+					<template v-if="!logo.style">{{ logo.initial }}</template>
 				</span>
 				<span v-if="moreCount > 0" class="logo more">+{{ moreCount }}</span>
 			</div>
@@ -97,10 +101,8 @@ function view() {
 
 .logo {
 	align-items: center;
-	background-color: var(--surface-white, #ffffff);
 	background-position: center;
 	background-repeat: no-repeat;
-	background-size: contain;
 	border: 2px solid var(--surface-base);
 	border-radius: 8px;
 	box-sizing: border-box;

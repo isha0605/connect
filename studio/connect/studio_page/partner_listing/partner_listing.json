@@ -334,11 +334,11 @@
                    "children": [
                     {
                      "baseStyles": {
-                      "backgroundColor": "{{ (profile.logo_icon || profile.logo) ? 'transparent' : 'var(--surface-gray-2)' }}",
-                      "backgroundImage": "{{ imageTile(profile.logo_icon || profile.logo) }}",
+                      "backgroundColor": "{{ partnerTile(profile, 48).backgroundColor }}",
+                      "backgroundImage": "{{ partnerTile(profile, 48).backgroundImage }}",
                       "backgroundPosition": "center",
                       "backgroundRepeat": "no-repeat",
-                      "backgroundSize": "contain",
+                      "backgroundSize": "{{ partnerTile(profile, 48).backgroundSize }}",
                       "borderRadius": "10px",
                       "flexShrink": "0",
                       "height": "{{ (profile.logo_icon || profile.logo) ? '46px' : '48px' }}",
@@ -1378,7 +1378,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-02 11:38:57.889760",
+ "modified": "2026-12-02 12:55:12.748436",
  "modified_by": "tridots@example.com",
  "name": "partner_listing",
  "owner": "Administrator",

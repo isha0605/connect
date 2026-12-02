@@ -21,7 +21,7 @@ from connect.partner.industries import (
 	suggested_industries,
 	validate_industries,
 )
-from connect.partner.logo import attach_normalized_logos
+from connect.partner.logo import attach_normalized_logos, get_tile_logo_shape
 from connect.partner.story_apps import apps_from_stories, queue_missing_story_apps
 from connect.partner.story_image import queue_missing_story_images
 from connect.partner.doctype.connect_partner_member.connect_partner_member import (
@@ -66,6 +66,27 @@ class Partner(Document):
 		validate_industries(self)
 		self.set_starter_pack_sequence()
 		self.set_apps_from_stories()
+		self.set_tile_logo_shape()
+
+	def set_tile_logo_shape(self):
+		"""Measures the cleaned tile logo when it changes. A new Logo or Logo Icon drops the cleaned
+		copies made from the old one, so the tile shows the new upload until it is cleaned too."""
+		if not self.is_new() and not self.has_value_changed("logo_tile"):
+			if self.has_value_changed("logo") or self.has_value_changed("logo_icon"):
+				self.logo_tile = self.logo_tile_dark = None
+				self.logo_tile_scale = 1
+
+		# Guests see the tile, so a private file would show as a broken image.
+		for fieldname in ("logo_tile", "logo_tile_dark"):
+			if self.get(fieldname) and not self.get(fieldname).startswith("/files/"):
+				frappe.throw(
+					_("Upload {0} as a public file.").format(_(self.meta.get_label(fieldname))), title=_("Tile Logo")
+				)
+
+		if self.has_value_changed("logo_tile"):
+			shape = get_tile_logo_shape(self.logo_tile) if self.logo_tile else {}
+			self.logo_tile_ratio = shape.get("logo_tile_ratio", 0)
+			self.logo_tile_ink = shape.get("logo_tile_ink", 0)
 
 	def validate_keep_reasons(self):
 		"""Staff who stop the daily review changing a partner say why, so others know."""
@@ -248,10 +269,12 @@ def _normalize_multi(value):
 	return value
 
 
+# What the partner logo tile draws: the cleaned copies and their measured shape.
+TILE_LOGO_FIELDS = ["logo_tile", "logo_tile_dark", "logo_tile_scale", "logo_tile_ratio", "logo_tile_ink"]
 PARTNER_FIELDS = [
 	"name", "company_name", "logo", "logo_icon", "tagline", "tier", "specialist",
 	"rating", "country", "city", "successful_projects_count", "hourly_rate", "currency",
-	"response_time_hours",
+	"response_time_hours", *TILE_LOGO_FIELDS,
 ]
 # The "is this partner visible at all" gate — combined as AND with whatever
 # else a caller filters on. Callers that append more filters must copy this
@@ -1220,6 +1243,7 @@ def get_my_profile(with_draft=False) -> dict:
 		# set by Frappe from the country; the hourly rate is in it
 		"currency": doc.currency,
 		**{fieldname: doc.get(fieldname) for fieldname in _BUILDER_FIELDS},
+		**{fieldname: doc.get(fieldname) for fieldname in TILE_LOGO_FIELDS},
 		"apps": [row.app for row in doc.apps],
 		"story_apps": apps_from_stories(stories),
 		"app_logos": get_app_logos(),

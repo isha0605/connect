@@ -26,6 +26,7 @@ import io
 import os
 
 import frappe
+from frappe import _
 
 # Renamed whenever normalizing changes, so every logo is rebuilt the new way.
 CACHE_FOLDER = "partner-logos-v2"
@@ -240,6 +241,31 @@ def get_logo_shape(source_url: str) -> dict:
 			}
 	except (OSError, KeyError, ValueError):
 		return {}
+
+
+def get_tile_logo_shape(file_url: str) -> dict:
+	"""A cleaned tile logo's artwork width-to-height ratio and the share of that box it inks, which
+	the partner logo tile sizes it by. Raises a ValidationError for a file it can't read."""
+	from PIL import Image, UnidentifiedImageError
+
+	raw = _read_source(file_url)
+	if not raw:
+		frappe.throw(_("Could not read the tile logo {0}.").format(file_url), title=_("Tile Logo"))
+	try:
+		image = Image.open(io.BytesIO(raw)).convert("RGBA")
+	except UnidentifiedImageError:
+		frappe.throw(_("The tile logo must be a PNG, JPG or WEBP image."), title=_("Tile Logo"))
+
+	ink = image.getchannel("A").point(lambda alpha: 255 if alpha > OPAQUE_ALPHA else 0)
+	box = ink.getbbox()
+	if not box:
+		frappe.throw(_("The tile logo has no visible artwork."), title=_("Tile Logo"))
+
+	ink = ink.crop(box)
+	return {
+		"logo_tile_ratio": round(ink.width / ink.height, 3),
+		"logo_tile_ink": round(ink.histogram()[255] / (ink.width * ink.height), 3),
+	}
 
 
 def attach_normalized_logos(success_stories) -> None:
