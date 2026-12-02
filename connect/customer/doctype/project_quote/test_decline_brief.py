@@ -8,7 +8,8 @@ from frappe.tests import IntegrationTestCase
 
 from connect.api.projects import decline_brief, list_quotes, quotable_briefs, send_quote
 from connect.customer.doctype.customer_project.brief import send_brief
-from connect.customer.doctype.customer_project.test_hiring import make_buyer, make_partner, make_partner_admin
+from connect.customer.doctype.customer_project.project_notifications import send_partner_declined_email
+from connect.customer.doctype.customer_project.test_hiring import make_buyer, make_partner, make_partner_admin, sent_email
 from connect.customer.doctype.project_quote.leads import get_lead
 from connect.customer.doctype.project_quote.test_leads import make_member
 
@@ -94,6 +95,26 @@ class IntegrationTestDeclineBrief(IntegrationTestCase):
 		row = list_quotes(self.project.name)[0]
 		self.assertEqual(row.partner_declined_reasons, "Budget too low\nTimeline too short")
 		self.assertEqual(row.partner_declined_note, "We need 12 weeks")
+
+	def queued_emails(self, action) -> list[str]:
+		with patch("frappe.enqueue") as enqueue:
+			action()
+		return [call.args[0].rsplit(".", 1)[-1] for call in enqueue.call_args_list if call.args]
+
+	def test_the_customer_is_emailed_the_partners_reasons(self):
+		jobs = self.queued_emails(lambda: self.decline_as(SALES, reasons=["Budget too low"], note="Our minimum is 10L"))
+		self.assertIn("send_partner_declined_email", jobs)
+
+		mail, html = sent_email(send_partner_declined_email, self.quote)
+		self.assertEqual(mail["recipients"], [BUYER])
+		self.assertEqual(mail["subject"], "_Test Decline Partner isn't taking up Batch tracking")
+		for part in ("Budget too low", "Our minimum is 10L", "Open your project"):
+			self.assertIn(part, html)
+
+	def test_a_new_quote_is_emailed_to_the_customer(self):
+		frappe.set_user(OWNER)
+		jobs = self.queued_emails(lambda: send_quote(self.quote, 400000, 6))
+		self.assertIn("send_new_quote_email", jobs)
 
 	def test_a_reason_is_needed(self):
 		for reasons in ([], ["Too busy"]):
