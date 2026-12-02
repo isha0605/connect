@@ -73,6 +73,18 @@
           "variant": "ghost"
          },
          "visibilityCondition": "myContext.data?.user === 'Guest'"
+        },
+        {
+         "blockName": "SavedPartnersButton",
+         "componentId": "saved-partners-button",
+         "componentName": "SavedPartnersButton",
+         "componentProps": {
+          "names": "{{ myShortlist.data || [] }}",
+          "route": "/saved-partners"
+         },
+         "componentSlots": {},
+         "isCustomVueComponent": true,
+         "visibilityCondition": "myContext.data?.customer"
         }
        ],
        "componentId": "header-row",
@@ -3776,18 +3788,6 @@
         }
        },
        "isCustomVueComponent": true
-      },
-      {
-       "blockName": "SavedPartnersBar",
-       "componentId": "saved-partners-bar",
-       "componentName": "SavedPartnersBar",
-       "componentProps": {
-        "names": "{{ myShortlist.data || [] }}",
-        "route": "/saved-partners"
-       },
-       "componentSlots": {},
-       "isCustomVueComponent": true,
-       "visibilityCondition": "myContext.data?.customer"
       }
      ],
      "componentId": "container-pd-content-wrapper",
@@ -3836,7 +3836,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-02 12:03:19.000000",
+ "modified": "2026-12-02 18:00:00.000000",
  "modified_by": "Administrator",
  "name": "partner_directory_redesign",
  "owner": "Administrator",
