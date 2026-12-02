@@ -4,13 +4,15 @@
 
 {%- set head_tags -%}
 {% include "templates/includes/meta_block.html" %}
-<link rel="canonical" href="{{ canonical | e }}">
+<link rel="canonical" href="{{ canonical_url | e }}">
 <style>
 	.partner-page-summary { max-width: 48rem; margin: 0 auto; padding: 3rem 1.5rem; font-family: system-ui, sans-serif; color: #171717; }
 	.partner-page-summary img { width: 4rem; height: 4rem; object-fit: contain; border-radius: 0.5rem; }
 	.partner-page-summary h1 { margin: 1rem 0 0.5rem; font-size: 1.5rem; line-height: 2rem; font-weight: 600; }
 	.partner-page-summary p { margin: 0 0 1rem; font-size: 1rem; line-height: 1.5rem; color: #525252; }
 	.partner-page-summary a { color: #171717; }
+	.partner-page-summary h2 { margin: 2rem 0 0.5rem; font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
+	.partner-page-summary ul { margin: 0; padding-left: 1.25rem; font-size: 0.875rem; line-height: 1.5rem; }
 </style>
 </head>
 {%- endset -%}
@@ -24,6 +26,16 @@
 	<p>{{ description | e }}</p>
 	{%- if partner_summary %}
 	<a href="/connect/partner-directory">{{ _("All partners") }}</a>
+	{%- endif %}
+	{%- if partner_links %}
+	<nav aria-labelledby="all-partners">
+		<h2 id="all-partners">{{ _("All partners") }}</h2>
+		<ul>
+		{%- for partner in partner_links %}
+			<li><a href="{{ partner.path | e }}">{{ partner.company_name | e }}</a></li>
+		{%- endfor %}
+		</ul>
+	</nav>
 	{%- endif %}
 </main></div>
 {%- endset -%}

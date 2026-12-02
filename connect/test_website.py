@@ -10,6 +10,7 @@ from connect.website import get_partner_page_context, update_studio_page_context
 
 PUBLIC = "_Test Website Public Partner"
 HIDDEN = "_Test Website Hidden Partner"
+SPECIAL = "_Test Website Tom & Jerry@Work"
 
 
 def remove_partner(company_name: str) -> None:
@@ -116,7 +117,9 @@ class IntegrationTestPartnerPageHtml(IntegrationTestCase):
 		self.assertIn(f"<title>{PUBLIC} · Frappe Partner</title>", html)
 		self.assertIn(f'<meta property="og:title"  content="{PUBLIC} · Frappe Partner">', html)
 		self.assertIn(f'<meta property="og:image"  content="{frappe.utils.get_url("/files/acme.png")}">', html)
-		self.assertIn('<link rel="canonical" href="', html)
+		canonical = frappe.utils.get_url("/connect/partner-profile/_Test%20Website%20Public%20Partner")
+		self.assertIn(f'<link rel="canonical" href="{canonical}">', html)
+		self.assertIn(f'<meta property="og:url"  content="{canonical}">', html)
 		self.assertIn(f"<h1>{PUBLIC}</h1>", html)
 		self.assertIn('<a href="/connect/partner-directory">All partners</a>', html)
 		self.assertIn('<script type="module" src="/app.js"', html)
@@ -126,6 +129,30 @@ class IntegrationTestPartnerPageHtml(IntegrationTestCase):
 
 		self.assertIn("<title>Find a Frappe partner</title>", html)
 		self.assertIn("<h1>Find a Frappe partner</h1>", html)
+
+	def test_the_directory_links_to_every_public_partner(self):
+		hidden = make_partner(HIDDEN, show_in_website=0)
+		self.addCleanup(remove_partner, HIDDEN)
+
+		html = render_as_guest("/connect/partner-directory")
+
+		self.assertIn(f'<a href="/connect/partner-profile/_Test%20Website%20Public%20Partner">{PUBLIC}</a>', html)
+		self.assertNotIn(hidden, html)
+
+	def test_a_name_with_special_characters_gets_a_working_link_and_address(self):
+		special = make_partner(SPECIAL)
+		self.addCleanup(remove_partner, SPECIAL)
+		self.assertEqual(special, SPECIAL, "the link below assumes the partner ID is its company name")
+		path = "/connect/partner-profile/_Test%20Website%20Tom%20&%20Jerry@Work"
+
+		directory = render_as_guest("/connect/partner-directory")
+		profile = render_as_guest(path)
+
+		# The address bar keeps & and @ as they are; HTML writes & as &amp; inside a link.
+		self.assertIn(
+			f'<a href="{path.replace("&", "&amp;")}">_Test Website Tom &amp; Jerry@Work</a>', directory
+		)
+		self.assertIn(f'<link rel="canonical" href="{frappe.utils.get_url(path).replace("&", "&amp;")}">', profile)
 
 	def test_a_hidden_partner_keeps_the_plain_page(self):
 		hidden = make_partner(HIDDEN, show_in_website=0)
