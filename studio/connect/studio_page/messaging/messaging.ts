@@ -152,6 +152,15 @@ export default function setup(context) {
 		)
 	}
 
+	// A customer with no conversations at all gets a pointer to the directory instead of an
+	// empty inbox. A ?thread= deep link (fresh Contact Partner thread) can arrive before the
+	// list reloads, so a selected thread keeps the inbox.
+	function showEmptyInbox() {
+		const loaded = Boolean(myContext.data && context.myThreads.data && context.myDMThreads.data)
+		const isCustomer = loaded && !myContext.data.partner
+		return isCustomer && !selectedThread.value && unifiedThreadList().length === 0
+	}
+
 	function currentThread() {
 		return (
 			unifiedThreadList().find((t) => t.name === selectedThread.value && t.convType === selectedThreadType.value) ||
@@ -4155,6 +4164,7 @@ export default function setup(context) {
 		memberImage,
 		selectedThreadType,
 		unifiedThreadList,
+		showEmptyInbox,
 		currentMessages,
 		connectWithUser,
 		isAnonymousToPartners,

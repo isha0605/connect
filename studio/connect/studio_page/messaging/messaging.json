@@ -27,7 +27,7 @@
     },
     {
      "baseStyles": {
-      "display": "{{ (myContext.data && myThreads.data && myDMThreads.data) ? 'flex' : 'none' }}",
+      "display": "{{ (myContext.data && myThreads.data && myDMThreads.data && !showEmptyInbox()) ? 'flex' : 'none' }}",
       "flex": "1",
       "flexDirection": "row",
       "height": "100%",
@@ -478,7 +478,6 @@
            "componentProps": {},
            "componentSlots": {},
            "mobileStyles": {
-            "paddingBottom": "60px",
             "width": "100%"
            },
            "originalElement": "div"
@@ -6158,6 +6157,88 @@
     },
     {
      "baseStyles": {
+      "backgroundColor": "var(--surface-base)",
+      "boxSizing": "border-box",
+      "display": "flex",
+      "flex": "1",
+      "flexDirection": "column",
+      "height": "100%",
+      "minWidth": "0px"
+     },
+     "children": [
+      {
+       "baseStyles": {
+        "alignItems": "center",
+        "borderBottom": "1px solid var(--outline-gray-1)",
+        "boxSizing": "border-box",
+        "display": "flex",
+        "flexShrink": "0",
+        "height": "48px",
+        "padding": "0px 20px",
+        "width": "100%"
+       },
+       "children": [
+        {
+         "componentId": "messaging-empty-breadcrumbs",
+         "componentName": "Breadcrumbs",
+         "componentProps": {
+          "items": [
+           {
+            "label": "Messages"
+           }
+          ]
+         },
+         "componentSlots": {}
+        }
+       ],
+       "componentId": "messaging-empty-header",
+       "componentName": "container",
+       "componentProps": {},
+       "componentSlots": {},
+       "originalElement": "div"
+      },
+      {
+       "baseStyles": {},
+       "children": [
+        {
+         "componentId": "messaging-empty-state",
+         "componentName": "emptystate",
+         "componentProps": {
+          "actionLabel": "Browse partners",
+          "actionRoute": "/partner-directory",
+          "description": "Partners' replies land here.",
+          "icon": "lucide-inbox",
+          "message": "No messages yet"
+         },
+         "componentSlots": {},
+         "isStudioComponent": true
+        }
+       ],
+       "componentId": "messaging-empty-body",
+       "componentName": "container",
+       "componentProps": {},
+       "componentSlots": {},
+       "originalElement": "div",
+       "classes": [
+        "flex",
+        "min-h-0",
+        "min-w-0",
+        "flex-1",
+        "items-center",
+        "justify-center",
+        "px-4"
+       ]
+      }
+     ],
+     "componentId": "container-messaging-empty",
+     "componentName": "container",
+     "componentProps": {},
+     "componentSlots": {},
+     "originalElement": "div",
+     "visibilityCondition": "showEmptyInbox()"
+    },
+    {
+     "baseStyles": {
       "alignItems": "center",
       "display": "{{ !(myContext.data && myThreads.data && myDMThreads.data) ? 'flex' : 'none' }}",
       "flex": "1",
@@ -6194,264 +6275,6 @@
      "componentName": "container",
      "componentProps": {},
      "componentSlots": {},
-     "originalElement": "div"
-    },
-    {
-     "baseStyles": {
-      "display": "none"
-     },
-     "children": [
-      {
-       "baseStyles": {
-        "alignItems": "center",
-        "color": "var(--ink-gray-9)",
-        "cursor": "pointer",
-        "display": "none",
-        "flex": "1",
-        "flexDirection": "column",
-        "gap": "3px",
-        "justifyContent": "center",
-        "padding": "6px 0px"
-       },
-       "children": [
-        {
-         "baseStyles": {
-          "flexShrink": "0",
-          "height": "20px",
-          "width": "20px"
-         },
-         "componentId": "mobile-tab-messages-icon",
-         "componentName": "Icon",
-         "componentProps": {
-          "icon": "lucide-inbox"
-         },
-         "componentSlots": {}
-        },
-        {
-         "baseStyles": {
-          "fontSize": "10px",
-          "lineHeight": "1",
-          "textAlign": "center"
-         },
-         "componentId": "mobile-tab-messages-label",
-         "componentName": "TextBlock",
-         "componentProps": {
-          "tag": "span",
-          "text": "Messages"
-         },
-         "componentSlots": {}
-        }
-       ],
-       "componentEvents": {
-        "click": {
-         "action": "Run Script",
-         "event": "click",
-         "script": "router.push('/messaging')"
-        }
-       },
-       "componentId": "mobile-tab-messages",
-       "componentName": "container",
-       "componentProps": {},
-       "componentSlots": {},
-       "mobileStyles": {
-        "color": "var(--ink-gray-9)",
-        "display": "flex"
-       },
-       "originalElement": "div"
-      },
-      {
-       "baseStyles": {
-        "alignItems": "center",
-        "color": "var(--ink-gray-5)",
-        "cursor": "pointer",
-        "display": "none",
-        "flex": "1",
-        "flexDirection": "column",
-        "gap": "3px",
-        "justifyContent": "center",
-        "padding": "6px 0px"
-       },
-       "children": [
-        {
-         "baseStyles": {
-          "flexShrink": "0",
-          "height": "20px",
-          "width": "20px"
-         },
-         "componentId": "mobile-tab-home-icon",
-         "componentName": "Icon",
-         "componentProps": {
-          "icon": "lucide-house"
-         },
-         "componentSlots": {}
-        },
-        {
-         "baseStyles": {
-          "fontSize": "10px",
-          "lineHeight": "1",
-          "textAlign": "center"
-         },
-         "componentId": "mobile-tab-home-label",
-         "componentName": "TextBlock",
-         "componentProps": {
-          "tag": "span",
-          "text": "Home"
-         },
-         "componentSlots": {}
-        }
-       ],
-       "componentEvents": {
-        "click": {
-         "action": "Run Script",
-         "event": "click",
-         "script": "router.push('/starter-pack-implementation');"
-        }
-       },
-       "componentId": "mobile-tab-home",
-       "componentName": "container",
-       "componentProps": {},
-       "componentSlots": {},
-       "mobileStyles": {
-        "display": "flex"
-       },
-       "originalElement": "div"
-      },
-      {
-       "baseStyles": {
-        "alignItems": "center",
-        "color": "var(--ink-gray-5)",
-        "cursor": "pointer",
-        "display": "none",
-        "flex": "1",
-        "flexDirection": "column",
-        "gap": "3px",
-        "justifyContent": "center",
-        "padding": "6px 0px"
-       },
-       "children": [
-        {
-         "baseStyles": {
-          "flexShrink": "0",
-          "height": "20px",
-          "width": "20px"
-         },
-         "componentId": "mobile-tab-partnership-icon",
-         "componentName": "Icon",
-         "componentProps": {
-          "icon": "lucide-badge-check"
-         },
-         "componentSlots": {}
-        },
-        {
-         "baseStyles": {
-          "fontSize": "10px",
-          "lineHeight": "1",
-          "textAlign": "center"
-         },
-         "componentId": "mobile-tab-partnership-label",
-         "componentName": "TextBlock",
-         "componentProps": {
-          "tag": "span",
-          "text": "Partner"
-         },
-         "componentSlots": {}
-        }
-       ],
-       "componentEvents": {
-        "click": {
-         "action": "Run Script",
-         "event": "click",
-         "script": "openPartnership();"
-        }
-       },
-       "componentId": "mobile-tab-partnership",
-       "componentName": "container",
-       "componentProps": {},
-       "componentSlots": {},
-       "mobileStyles": {
-        "display": "{{ myContext.data && myContext.data.partner ? 'flex' : 'none' }}"
-       },
-       "originalElement": "div"
-      },
-      {
-       "baseStyles": {
-        "alignItems": "center",
-        "color": "var(--ink-gray-5)",
-        "cursor": "pointer",
-        "display": "none",
-        "flex": "1",
-        "flexDirection": "column",
-        "gap": "3px",
-        "justifyContent": "center",
-        "padding": "6px 0px"
-       },
-       "children": [
-        {
-         "baseStyles": {
-          "flexShrink": "0",
-          "height": "20px",
-          "width": "20px"
-         },
-         "componentId": "mobile-tab-profile-icon",
-         "componentName": "Icon",
-         "componentProps": {
-          "icon": "lucide-settings"
-         },
-         "componentSlots": {}
-        },
-        {
-         "baseStyles": {
-          "fontSize": "10px",
-          "lineHeight": "1",
-          "textAlign": "center"
-         },
-         "componentId": "mobile-tab-profile-label",
-         "componentName": "TextBlock",
-         "componentProps": {
-          "tag": "span",
-          "text": "Profile"
-         },
-         "componentSlots": {}
-        }
-       ],
-       "componentEvents": {
-        "click": {
-         "action": "Run Script",
-         "event": "click",
-         "script": "openProfileSettings();"
-        }
-       },
-       "componentId": "mobile-tab-profile",
-       "componentName": "container",
-       "componentProps": {},
-       "componentSlots": {},
-       "mobileStyles": {
-        "display": "flex"
-       },
-       "originalElement": "div"
-      }
-     ],
-     "componentId": "mobile-bottom-bar",
-     "componentName": "container",
-     "componentProps": {},
-     "componentSlots": {},
-     "mobileStyles": {
-      "alignItems": "center",
-      "backgroundColor": "var(--surface-base)",
-      "borderTop": "1px solid var(--outline-gray-2)",
-      "bottom": "0px",
-      "boxShadow": "0 -1px 4px rgba(0,0,0,0.06)",
-      "boxSizing": "border-box",
-      "display": "{{ !selectedThread ? 'flex' : 'none' }}",
-      "flexDirection": "row",
-      "height": "56px",
-      "left": "0px",
-      "padding": "4px 0px",
-      "position": "fixed",
-      "right": "0px",
-      "width": "100%",
-      "zIndex": "50"
-     },
      "originalElement": "div"
     },
     {
