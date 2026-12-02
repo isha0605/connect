@@ -67,6 +67,12 @@ def get_directory_context() -> dict:
 	return context
 
 
+def get_sitemap_urls() -> list[str]:
+	"""The directory and every public partner profile, for /partner_sitemap.xml."""
+	profile_urls = [get_url(get_profile_path(partner.name)) for partner in get_public_partners()]
+	return [get_url(f"/{DIRECTORY_PATH}"), *profile_urls]
+
+
 def get_profile_path(partner_id: str) -> str:
 	return f"/{PROFILE_PATH_PREFIX}{quote(partner_id, safe=PATH_SAFE_CHARACTERS)}"
 

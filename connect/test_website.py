@@ -1,9 +1,11 @@
 from unittest.mock import patch
+from xml.etree import ElementTree
 
 import frappe
 from frappe.studio.doctype.studio_app.studio_app import StudioApp
 from frappe.tests import IntegrationTestCase
-from frappe.utils import get_html_for_route
+from frappe.utils import get_html_for_route, set_request
+from frappe.website.serve import get_response
 
 from connect.partner.doctype.partner.partner import VERIFIED
 from connect.website import get_partner_page_context, update_studio_page_context
@@ -187,3 +189,45 @@ class IntegrationTestPartnerPageHtml(IntegrationTestCase):
 		for part in ("<title>{{ app_title }}</title>", "</head>", '<div id="app" class="h-full"></div>'):
 			with self.subTest(part=part):
 				self.assertEqual(source.count(part), 1)
+
+
+class IntegrationTestPartnerSitemap(IntegrationTestCase):
+	"""The partner sitemap lists the directory and every public profile, at their canonical addresses."""
+
+	def setUp(self):
+		frappe.set_user("Administrator")
+		self.public = make_partner(PUBLIC)
+		self.addCleanup(remove_partner, PUBLIC)
+
+	def get_sitemap_urls(self) -> list[str]:
+		frappe.set_user("Guest")
+		self.addCleanup(frappe.set_user, "Administrator")
+		set_request(method="GET", path="/partner_sitemap.xml")
+		response = get_response()
+
+		self.assertEqual(response.mimetype, "application/xml")
+		namespace = {"sitemap": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+		root = ElementTree.fromstring(response.get_data())
+		return [loc.text for loc in root.findall("sitemap:url/sitemap:loc", namespace)]
+
+	def test_the_sitemap_lists_the_directory_and_public_profiles(self):
+		urls = self.get_sitemap_urls()
+
+		self.assertIn(frappe.utils.get_url("/connect/partner-directory"), urls)
+		self.assertIn(frappe.utils.get_url("/connect/partner-profile/_Test%20Website%20Public%20Partner"), urls)
+
+	def test_the_sitemap_leaves_out_hidden_partners(self):
+		make_partner(HIDDEN, enabled=0)
+		self.addCleanup(remove_partner, HIDDEN)
+
+		urls = self.get_sitemap_urls()
+
+		self.assertFalse([url for url in urls if "Hidden" in url])
+
+	def test_a_special_name_has_its_canonical_address(self):
+		make_partner(SPECIAL)
+		self.addCleanup(remove_partner, SPECIAL)
+
+		urls = self.get_sitemap_urls()
+
+		self.assertIn(frappe.utils.get_url("/connect/partner-profile/_Test%20Website%20Tom%20&%20Jerry@Work"), urls)
