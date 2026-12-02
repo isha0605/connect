@@ -1,0 +1,77 @@
+{#- The partner's email for a customer's new or updated requirement: the card's answers as chips and tiles. -#}
+{% extends "templates/includes/connect_email_layout.html" %}
+{% from "templates/includes/connect_email.html" import tag as tag_label, paragraph, quote, button, note as small_note %}
+
+{% macro chips(values, background="#F3F3F3", color="#383838") -%}
+	{%- for value in values -%}
+	<span style="display: inline-block; margin: 0 6px 6px 0; padding: 3px 8px; border-radius: 6px; background-color: {{ background }}; color: {{ color }}; font-size: 13px; line-height: 18px;">{{ value | e }}</span>
+	{%- endfor -%}
+{%- endmacro %}
+
+{% macro answer_row(label) -%}
+	<tr>
+		<td valign="top" width="30%" style="padding: 14px 12px 8px 0; border-bottom: 1px solid #EFEFEF; font-size: 14px; line-height: 20px; color: #6B6B6B;">{{ label | e }}</td>
+		<td valign="top" style="padding: 12px 0 6px; border-bottom: 1px solid #EFEFEF; font-size: 14px; line-height: 20px; color: #171717;">{{ caller() }}</td>
+	</tr>
+{%- endmacro %}
+
+{% block tag %}{{ tag_label(tag) }}{% endblock %}
+
+{% block heading %}{{ heading | e }}{% endblock %}
+
+{% block body %}
+{{ paragraph(intro) }}
+
+{#- The company -#}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin: 0 0 16px; border: 1px solid #EBEBEB; border-radius: 10px; border-collapse: separate;">
+	<tr>
+		<td width="40" style="padding: 16px 0 16px 16px;">
+			<div style="width: 40px; height: 40px; border-radius: 999px; background-color: #EDEDED; color: #525252; font-size: 14px; font-weight: 600; line-height: 40px; text-align: center;">{{ initials | e }}</div>
+		</td>
+		<td style="padding: 16px 16px 16px 12px;">
+			<div style="font-size: 15px; font-weight: 600; line-height: 22px; color: #171717;">{{ customer_name | e }}</div>
+			<div style="font-size: 13px; line-height: 20px; color: #6B6B6B;">{{ [country, team_size and _("{0} employees").format(team_size)] | select | join(" · ") | e }}</div>
+		</td>
+	</tr>
+</table>
+
+{#- Budget, team size and country as tiles -#}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin: 0 0 20px;">
+	<tr>
+		{% for label, value in [(_("Budget"), budget), (_("Team size"), team_size), (_("Country"), country)] %}
+		<td width="33%" valign="top" style="padding: 0 {{ '0' if loop.last else '8px' }} 0 0;">
+			<div style="padding: 12px 14px; border-radius: 8px; background-color: #FAFAFA;">
+				<div style="font-size: 12px; line-height: 18px; color: #6B6B6B;">{{ label | e }}</div>
+				<div style="font-size: 16px; font-weight: 600; line-height: 24px; color: #171717;">{{ (value or "—") | e }}</div>
+			</div>
+		</td>
+		{% endfor %}
+	</tr>
+</table>
+
+{#- The answers, one row each -#}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin: 0 0 20px; border-top: 1px solid #EFEFEF;">
+	{% if industries %}{% call answer_row(_("Industry")) %}{{ chips(industries) }}{% endcall %}{% endif %}
+	{% if apps %}{% call answer_row(_("Apps")) %}{{ chips(apps, "#EEF0FB", "#2F3E9D") }}{% endcall %}{% endif %}
+	{% if setup %}
+	{% call answer_row(_("Current setup")) %}{{ chips(setup) }}{% endcall %}
+	{% elif current_situation %}
+	{#- Cards sent before setup was a list only carry the sentence. -#}
+	{% call answer_row(_("Current setup")) %}<div style="padding-bottom: 6px;">{{ current_situation | e }}</div>{% endcall %}
+	{% endif %}
+	{% if to_solve %}
+	{% call answer_row(_("Wants to solve")) %}
+		{% for problem in to_solve %}
+		<div style="padding: 2px 0 8px; font-size: 14px; line-height: 20px; color: #171717;">
+			<span style="display: inline-block; width: 12px; height: 12px; margin-right: 8px; border: 1.5px solid #E03636; border-radius: 999px; color: #E03636; font-size: 9px; font-weight: 700; line-height: 12px; text-align: center; vertical-align: 1px;">!</span>{{ problem | e }}
+		</div>
+		{% endfor %}
+	{% endcall %}
+	{% endif %}
+</table>
+
+{% if description %}{{ quote(_("What they need"), description) }}{% endif %}
+
+{{ button(action.label, action.link) }}
+{{ small_note(_("You're getting this because you're a listed partner on Connect.")) }}
+{% endblock %}

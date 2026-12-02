@@ -289,28 +289,68 @@ def _send_new_requirement_email(thread_name, customer, admin, content):
 	recipient = frappe.db.get_value("User", admin, "email") or admin
 	customer_name = (customer and frappe.db.get_value("Customer", customer, "customer_name")) or customer or anonymous_company()
 	requirement = frappe.parse_json(content) if content else {}
-	subject, intro = (
-		(_("{0} updated their requirements"), _("{0} just updated their requirements on Connect."))
-		if requirement.get("update")
-		else (_("New requirement from {0}"), _("{0} just sent a new requirement on Connect."))
-	)
-	thread_url = frappe.utils.get_url(f"/connect/messaging?thread={thread_name}")
+	args = requirement_email_args(requirement, customer_name, thread_name)
 
 	try:
 		frappe.sendmail(
 			recipients=[recipient],
-			subject=subject.format(customer_name),
-			template="connect_notice",
-			args={
-				"heading": subject.format(customer_name),
-				"paragraphs": [intro.format(customer_name)],
-				"rows": requirement_fields(requirement),
-				"action": {"label": _("View conversation"), "link": thread_url},
-			},
+			subject=args["subject"],
+			template="connect_new_requirement",
+			args=args,
 			now=True,
 		)
 	except Exception:
 		frappe.log_error(title=f"New-requirement email failed for Connect Thread {thread_name}")
+
+
+def requirement_email_args(requirement: dict, customer_name: str, thread_name: str) -> dict:
+	"""What the new-requirement email shows: the card's answers as chips and tiles, and a link
+	to the partner's lead."""
+	lead = frappe.db.get_value("Partner Lead", {"thread": thread_name}, "name")
+	path = f"/connect/leads/{lead}" if lead else f"/connect/messaging?thread={thread_name}"
+	return {
+		**_requirement_heading(requirement, customer_name),
+		"customer_name": customer_name,
+		"initials": "".join(word[0] for word in customer_name.split()[:2]).upper(),
+		"country": requirement.get("country"),
+		"team_size": (requirement.get("company_size") or "").replace("-", "–"),
+		"budget": requirement.get("budget"),
+		"industries": _as_list(requirement.get("industry")),
+		"apps": _as_list(requirement.get("apps")),
+		"setup": requirement.get("setup") or [],
+		"to_solve": requirement.get("to_solve") or [],
+		# Cards sent before setup and to_solve were lists only carry the sentence.
+		"current_situation": requirement.get("current_situation"),
+		"description": requirement.get("description") or requirement.get("looking_for"),
+		"action": {"label": _("View requirement"), "link": frappe.utils.get_url(path)},
+	}
+
+
+def _requirement_heading(requirement: dict, customer_name: str) -> dict:
+	if not requirement.get("update"):
+		return {
+			"subject": _("New requirement from {0}").format(customer_name),
+			"tag": _("New requirement"),
+			"heading": _("{0} is looking for a partner").format(customer_name),
+			"intro": _("They shared a new requirement on Connect. Review the details below and reply if it's a good fit for your team."),
+		}
+	changes = requirement.get("changes")
+	changes = ", ".join(_(change) for change in changes) if isinstance(changes, list) else changes
+	return {
+		"subject": _("{0} updated their requirements").format(customer_name),
+		"tag": _("Requirements updated"),
+		"heading": _("{0} updated their requirements").format(customer_name),
+		"intro": _("They changed {0} on Connect. Review the details below and update your quote if it no longer fits.").format(changes)
+		if changes
+		else _("They changed their requirements on Connect. Review the details below and update your quote if it no longer fits."),
+	}
+
+
+def _as_list(value) -> list[str]:
+	"""A card answer kept either as a list or as one ", "-joined string."""
+	if isinstance(value, list):
+		return value
+	return [part for part in (value or "").split(", ") if part]
 
 
 def notify_dm_recipient(doc, method=None):
