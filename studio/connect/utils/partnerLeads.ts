@@ -10,6 +10,9 @@ export const PRM_STAGES = [
 ]
 export const CLOSED_STAGES = ["Won", "Lost", "Junk"]
 export const PROBABILITY = ["Hot", "Warm", "Cold"]
+// Why a partner says Not interested to a brief; mirrors PARTNER_DECLINE_REASONS in project_quote.py.
+export const BRIEF_DECLINE_REASONS = ["Fully booked right now", "Outside our expertise", "Budget too low", "Timeline too short", "Other"]
+
 export const LOST_REASONS = ["Lost to competitor", "No budget", "Not responding", "Chose another product", "Other"]
 
 // A coloured dot for the stage, as CRM shows status; colour only where the lead is finished.

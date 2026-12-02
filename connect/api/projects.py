@@ -68,9 +68,9 @@ def list_quotes(name):
 
 
 @frappe.whitelist(methods=["POST"])
-def set_quote_status(quote, status, reason=None, note=None):
+def set_quote_status(quote, status, reasons=None, note=None):
 	from connect.customer.doctype.customer_project.customer_project import set_quote_status
-	return set_quote_status(quote, status, reason, note)
+	return set_quote_status(quote, status, reasons, note)
 
 
 # Demo only: every partner still Awaiting replies with a made-up quote. See simulate_quotes.
@@ -106,8 +106,8 @@ def quote_card_statuses(thread):
 
 # The partner's side: their owners and sales quote on a brief from the chat.
 @frappe.whitelist(methods=["POST"])
-def decline_brief(quote):
-	frappe.get_doc("Project Quote", quote).decline_brief()
+def decline_brief(quote, reasons=None, note=None):
+	frappe.get_doc("Project Quote", quote).decline_brief(reasons, note)
 
 
 @frappe.whitelist()

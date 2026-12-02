@@ -125,7 +125,7 @@ class IntegrationTestBriefSLA(SLAFixture):
 
 	def test_declining_in_time_is_neutral(self):
 		frappe.set_user(OWNER)
-		decline_brief(self.quote)
+		decline_brief(self.quote, ["Fully booked right now"])
 
 		row = self.sla_row()
 		self.assertFalse(row.sla_status)
@@ -140,7 +140,7 @@ class IntegrationTestBriefSLA(SLAFixture):
 		self.make_overdue()
 		mark_overdue_answers_failed()
 		frappe.set_user(OWNER)
-		decline_brief(self.quote)
+		decline_brief(self.quote, ["Fully booked right now"])
 
 		row = self.sla_row()
 		self.assertEqual(row.sla_status, "Failed")
@@ -150,7 +150,7 @@ class IntegrationTestBriefSLA(SLAFixture):
 		frappe.set_user(OWNER)
 		send_quote(self.quote, 400000, 6)
 		frappe.set_user(BUYER)
-		set_quote_status(self.quote, "Not Interested", "Price")
+		set_quote_status(self.quote, "Not Interested", ["Price"])
 
 		self.assertEqual(self.sla_row().sla_status, "Fulfilled")
 

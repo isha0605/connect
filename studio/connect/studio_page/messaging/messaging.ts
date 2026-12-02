@@ -8,6 +8,7 @@ import { usePartnerRegistration } from "@app/utils/partnerRegistration"
 import { useMyContext } from "@app/utils/myContext"
 import { useQuoteBrochure } from "@app/utils/quoteBrochure"
 import { getFileOpening, openInNewTab } from "@app/utils/messageFiles"
+import { BRIEF_DECLINE_REASONS } from "@app/utils/partnerLeads"
 
 // connect.messaging.customer_identity.ANONYMOUS_USER: who the partner side sees in place of an
 // anonymous customer's people.
@@ -1636,10 +1637,10 @@ export default function setup(context) {
 		showDeclineBriefDialog.value = Boolean(declineBriefQuote.value)
 	}
 
-	function declineBrief() {
+	function declineBrief({ reasons, note }) {
 		if (decliningBrief.value) return
 		decliningBrief.value = true
-		call("connect.api.projects.decline_brief", { quote: declineBriefQuote.value })
+		call("connect.api.projects.decline_brief", { quote: declineBriefQuote.value, reasons: JSON.stringify(reasons), note })
 			.then(() => {
 				showDeclineBriefDialog.value = false
 				toast.success("The customer has been told")
@@ -4079,6 +4080,7 @@ export default function setup(context) {
 		confirmQuote,
 		confirmingQuote,
 		showDeclineBriefDialog,
+		briefDeclineReasons: BRIEF_DECLINE_REASONS,
 		decliningBrief,
 		declineBrief,
 		messageToDelete,

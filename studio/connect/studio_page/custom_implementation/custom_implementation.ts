@@ -55,6 +55,12 @@ export default function setup(context) {
 		Awaiting: "",
 		"Partner Declined": "Not available to take on new clients",
 	}
+	// A partner who declined with reasons shows them; one who declined before reasons were asked doesn't.
+	function invitedStatusLabel(row) {
+		const reasons = (row.partner_declined_reasons || "").split("\n").filter(Boolean)
+		if (row.status !== "Partner Declined" || !reasons.length) return INVITED_STATUS_LABELS[row.status]
+		return `Not interested · ${reasons.join(", ")}`
+	}
 	const quotes = ref([])
 	const quotesLoaded = ref(false)
 	function loadQuotes() {
@@ -94,7 +100,7 @@ export default function setup(context) {
 	const arrivedFirst = (a, b) => quotedAt(a) - quotedAt(b)
 
 	const VIEWS = {
-		all: { label: "All quotes", match: (row) => row.status !== "Not Interested" },
+		all: { label: "All quotes", match: () => true },
 		declined: { label: "Not interested", match: (row) => row.status === "Not Interested" },
 	}
 	const EMPTY_VIEWS = {
@@ -120,7 +126,7 @@ export default function setup(context) {
 	const invitedPartners = computed(() =>
 		quotes.value
 			.filter((row) => row.status in INVITED_STATUS_LABELS)
-			.map((row) => ({ ...row, isInvited: true, statusLabel: INVITED_STATUS_LABELS[row.status] })),
+			.map((row) => ({ ...row, isInvited: true, statusLabel: invitedStatusLabel(row) })),
 	)
 	const visibleQuotes = computed(() => quoteRows.value.filter(VIEWS[view.value].match))
 	const hasQuoteRows = computed(() => quoteRows.value.length > 0)
@@ -172,28 +178,21 @@ export default function setup(context) {
 	// The dialog is the confirmation, so there's no Undo: Restore brings a quote back.
 	const declineOpen = ref(false)
 	const declineRow = ref(null)
-	const declineReason = ref("")
-	const declineNote = ref("")
 	const declining = ref(false)
-	const declineReasons = computed(() => (project.value?.not_interested_reasons || []).map((value) => ({ value })))
+	const declineReasonOptions = computed(() => project.value?.not_interested_reasons || [])
 	const declineTitle = computed(() => `Not interested in ${declineRow.value?.company_name || "this quote"}?`)
+	const declineDescription = computed(() => `We will let ${declineRow.value?.company_name || "the partner"} know your reason.`)
 
 	function notInterested(row) {
 		declineRow.value = row
-		declineReason.value = ""
-		declineNote.value = ""
 		declineOpen.value = true
 	}
 
-	function pickDeclineReason(reason) {
-		declineReason.value = reason
-	}
-
-	function confirmNotInterested() {
+	function confirmNotInterested({ reasons, note }) {
 		const row = declineRow.value
-		if (!row || !declineReason.value || declining.value) return
+		if (!row || declining.value) return
 		declining.value = true
-		setQuoteStatus(row, "Not Interested", { reason: declineReason.value, note: declineNote.value })
+		setQuoteStatus(row, "Not Interested", { reasons: JSON.stringify(reasons), note })
 			.then(() => {
 				declineOpen.value = false
 				toast.success(`${row.company_name} will be told you're not interested`)
@@ -583,12 +582,10 @@ export default function setup(context) {
 		restoreQuote,
 		declineOpen,
 		declineRow,
-		declineReason,
-		declineNote,
 		declining,
-		declineReasons,
+		declineReasonOptions,
 		declineTitle,
-		pickDeclineReason,
+		declineDescription,
 		confirmNotInterested,
 		readThread,
 		openPartnerProfile,

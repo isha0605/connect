@@ -53,7 +53,7 @@ def notify_quote_update(quote) -> None:
 		notify_customer(
 			project,
 			_("{0} is not available to take on new clients").format(company_name(quote.partner)),
-			project.project_name,
+			quote.get_partner_decline_text() or project.project_name,
 		)
 	elif quote.status == "Hire Declined":
 		notify_customer(
@@ -160,7 +160,7 @@ def send_quote_declined_email(user: str, quote: str) -> None:
 		rows=[
 			(_("Project"), project),
 			(_("Your quote"), offer_line(row)),
-			(_("Reason"), _(row.not_interested_reason or "")),
+			(_("Reason"), not_interested_reason_text(row.not_interested_reason)),
 			(_("Their note"), row.not_interested_note),
 		],
 		link=(_("Open the lead"), f"/connect/leads/{row.lead}" if row.lead else "/connect/leads"),
@@ -217,3 +217,8 @@ def send_decision_email(user: str, subject: str, intro: str, rows: list, link: t
 		)
 	except Exception:
 		frappe.log_error(title=f"Decision email failed for {quote}")
+
+
+def not_interested_reason_text(stored: str | None) -> str:
+	"""The customer's Not interested reasons, stored one per line, as one readable line."""
+	return ", ".join(_(reason) for reason in (stored or "").splitlines())

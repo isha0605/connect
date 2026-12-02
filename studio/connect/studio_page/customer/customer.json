@@ -4693,87 +4693,24 @@
      ]
     },
     {
-     "children": [
-      {
-       "children": [
-        {
-         "classes": [
-          "text-ink-gray-7"
-         ],
-         "componentId": "cd-decline-brief-note",
-         "componentName": "TextBlock",
-         "componentProps": {
-          "fontSize": "text-p-base",
-          "tag": "p",
-          "text": "The customer is told you are not available to take on new clients. You cannot change this answer later."
-         }
-        },
-        {
-         "children": [
-          {
-           "componentEvents": {
-            "click": {
-             "action": "Run Script",
-             "event": "click",
-             "script": "closeDeclineBrief()"
-            }
-           },
-           "componentId": "cd-decline-brief-actions-cancel",
-           "componentName": "Button",
-           "componentProps": {
-            "label": "Cancel"
-           }
-          },
-          {
-           "componentEvents": {
-            "click": {
-             "action": "Run Script",
-             "event": "click",
-             "script": "declineBrief()"
-            }
-           },
-           "componentId": "cd-decline-brief-actions-submit",
-           "componentName": "Button",
-           "componentProps": {
-            "label": "Not interested",
-            "variant": "solid",
-            "loading": "{{ answering }}",
-            "theme": "red"
-           }
-          }
-         ],
-         "classes": [
-          "flex",
-          "justify-end",
-          "gap-2",
-          "pt-2"
-         ],
-         "componentId": "cd-decline-brief-actions",
-         "componentName": "container",
-         "componentProps": {},
-         "originalElement": "div"
-        }
-       ],
-       "classes": [
-        "flex",
-        "flex-col",
-        "gap-4"
-       ],
-       "componentId": "cd-decline-brief-body",
-       "componentName": "container",
-       "componentProps": {},
-       "originalElement": "div"
-      }
-     ],
+     "blockName": "NotInterestedDialog",
      "componentId": "cd-decline-brief-dialog",
-     "componentName": "Dialog",
+     "componentName": "NotInterestedDialog",
      "componentProps": {
+      "title": "Not interested in this brief?",
+      "description": "Tell the customer why. You cannot change this answer later.",
+      "reasons": "{{ briefDeclineReasons }}",
+      "notePlaceholder": "Add a note for the customer (optional)",
+      "noteLimit": 300,
       "modelValue": {
        "$type": "variable",
        "name": "declineBriefOpen"
       },
-      "title": "Not interested in this brief?"
-     }
+      "loading": "{{ answering }}",
+      "onConfirm": "{{ declineBrief }}"
+     },
+     "componentSlots": {},
+     "isCustomVueComponent": true
     },
     {
      "children": [
@@ -6134,5 +6071,5 @@
  "resources": [],
  "route": "/customers/:customer_id",
  "studio_app": "connect",
- "modified": "2026-11-29 22:21:00.000000"
+ "modified": "2026-12-02 17:30:00.000000"
 }

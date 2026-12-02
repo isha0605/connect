@@ -3411,8 +3411,10 @@
                    "children": [
                     {
                      "classes": [
-                      "truncate",
+                      "whitespace-normal",
+                      "[overflow-wrap:anywhere]",
                       "px-2",
+                      "py-1",
                       "text-ink-gray-8"
                      ],
                      "componentId": "le-f-reason-text",
@@ -3422,6 +3424,23 @@
                       "tag": "span",
                       "text": "{{ lead.lostReason }}"
                      }
+                    },
+                    {
+                     "classes": [
+                      "whitespace-normal",
+                      "[overflow-wrap:anywhere]",
+                      "px-2",
+                      "pb-1",
+                      "text-ink-gray-6"
+                     ],
+                     "componentId": "le-f-reason-note",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-sm",
+                      "tag": "span",
+                      "text": "{{ '“' + lead.lostNote + '”' }}"
+                     },
+                     "visibilityCondition": "lead.lostNote"
                     }
                    ],
                    "classes": [
@@ -3832,7 +3851,7 @@
                        "children": [
                         {
                          "classes": [
-                          "break-words",
+                          "[overflow-wrap:anywhere]",
                           "px-2",
                           "text-ink-gray-8"
                          ],
@@ -4967,87 +4986,24 @@
      ]
     },
     {
-     "children": [
-      {
-       "children": [
-        {
-         "classes": [
-          "text-ink-gray-7"
-         ],
-         "componentId": "le-decline-brief-note",
-         "componentName": "TextBlock",
-         "componentProps": {
-          "fontSize": "text-p-base",
-          "tag": "p",
-          "text": "The customer is told you are not available to take on new clients. You cannot change this answer later."
-         }
-        },
-        {
-         "children": [
-          {
-           "componentEvents": {
-            "click": {
-             "action": "Run Script",
-             "event": "click",
-             "script": "closeDeclineBrief()"
-            }
-           },
-           "componentId": "le-decline-brief-actions-cancel",
-           "componentName": "Button",
-           "componentProps": {
-            "label": "Cancel"
-           }
-          },
-          {
-           "componentEvents": {
-            "click": {
-             "action": "Run Script",
-             "event": "click",
-             "script": "declineBrief()"
-            }
-           },
-           "componentId": "le-decline-brief-actions-submit",
-           "componentName": "Button",
-           "componentProps": {
-            "label": "Not interested",
-            "variant": "solid",
-            "loading": "{{ answering }}",
-            "theme": "red"
-           }
-          }
-         ],
-         "classes": [
-          "flex",
-          "justify-end",
-          "gap-2",
-          "pt-2"
-         ],
-         "componentId": "le-decline-brief-actions",
-         "componentName": "container",
-         "componentProps": {},
-         "originalElement": "div"
-        }
-       ],
-       "classes": [
-        "flex",
-        "flex-col",
-        "gap-4"
-       ],
-       "componentId": "le-decline-brief-body",
-       "componentName": "container",
-       "componentProps": {},
-       "originalElement": "div"
-      }
-     ],
+     "blockName": "NotInterestedDialog",
      "componentId": "le-decline-brief-dialog",
-     "componentName": "Dialog",
+     "componentName": "NotInterestedDialog",
      "componentProps": {
+      "title": "Not interested in this brief?",
+      "description": "Tell the customer why. You cannot change this answer later.",
+      "reasons": "{{ briefDeclineReasons }}",
+      "notePlaceholder": "Add a note for the customer (optional)",
+      "noteLimit": 300,
       "modelValue": {
        "$type": "variable",
        "name": "declineBriefOpen"
       },
-      "title": "Not interested in this brief?"
-     }
+      "loading": "{{ answering }}",
+      "onConfirm": "{{ declineBrief }}"
+     },
+     "componentSlots": {},
+     "isCustomVueComponent": true
     },
     {
      "children": [
@@ -6250,5 +6206,5 @@
  "resources": [],
  "route": "/leads/:lead_id",
  "studio_app": "connect",
- "modified": "2026-11-29 22:21:00.000000"
+ "modified": "2026-12-02 18:00:00.000000"
 }
