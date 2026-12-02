@@ -99,6 +99,9 @@ class IntegrationTestPartnerPageHtml(IntegrationTestCase):
 
 	def setUp(self):
 		frappe.set_user("Administrator")
+		# Rendering a Studio page commits (StudioApp.get_context), so the test partners are saved
+		# and the end-of-test rollback cannot remove them; commit their removal instead.
+		self.addCleanup(frappe.db.commit)
 		self.public = make_partner(PUBLIC, tagline="ERPNext for manufacturers")
 		self.addCleanup(remove_partner, PUBLIC)
 
