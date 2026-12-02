@@ -131,7 +131,7 @@ class IntegrationTestPartnerPerformanceEvents(IntegrationTestCase):
 
 	def test_a_timely_decline_is_neutral(self):
 		self.quote.reload()
-		self.as_user(ADMIN, self.quote.decline_brief)
+		self.as_user(ADMIN, self.quote.decline_brief, ["Fully booked right now"])
 
 		sent = self.sent()
 		self.assertEqual(sent["partner_requirement_answered"][0]["answer"], "Declined")
