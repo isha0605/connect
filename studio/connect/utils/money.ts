@@ -1,5 +1,6 @@
-// Money as the partner pages show it: each amount in the currency it comes in. A rate in another
-// currency than the viewer's also gives a rough amount in theirs, so customers can compare partners.
+// Money as the pages show it. A guest or a partner sees each amount in the currency it comes in. A
+// customer sees it in their own currency first and the other currency beside it, so they can compare
+// partners. A converted amount is only rough, so it carries "≈"; the partner's own figure stays exact.
 
 // A partner with no country yet has no currency.
 export const DEFAULT_CURRENCY = "INR"
@@ -34,6 +35,8 @@ export function currencyOfCountry(country) {
 // The signed-in customer's currency, from their company's country. Empty for a guest, a partner, or a
 // customer with no country, who see each rate as it is.
 export function viewerCurrency(myContext) {
+	// A partner reads quotes and rates in their own currency, even when they also buy as a customer.
+	if (myContext?.partner) return ""
 	const country = myContext?.customer?.country
 	return country ? currencyOfCountry(country) : ""
 }
@@ -44,12 +47,39 @@ function convert(amount, from, to) {
 	return null
 }
 
-// A partner's hourly rate, in their currency: "From ₹2,000/hr" or "From $25/hr". For a viewer who pays
-// in the other currency it adds a rough amount in theirs: "From ₹3,700/hr (≈ $45)".
+const OTHER_CURRENCY = { INR: "USD", USD: "INR" }
+
+// An amount for the viewer, as [main, beside]: in their currency first, then the other one. A
+// quote of ₹4,00,000 reads "≈ $4,819" and "₹4,00,000" for a US customer, and "₹4,00,000" and
+// "≈ $4,819" for an Indian one. Without a viewer currency it is the amount as it is.
+function viewerAmounts(amount, currency, inCurrency, suffix = "") {
+	const exact = `${formatMoney(amount, currency)}${suffix}`
+	if (!inCurrency) return [exact, ""]
+
+	const other = inCurrency === currency ? OTHER_CURRENCY[currency] : inCurrency
+	const rough = other ? convert(amount, currency, other) : null
+	if (rough === null) return [exact, ""]
+
+	const roughText = `≈ ${formatMoney(rough, other)}${suffix}`
+	return inCurrency === currency ? [exact, roughText] : [roughText, exact]
+}
+
+// A quote or other amount for the viewer: "≈ $4,819 (₹4,00,000)" or "₹4,00,000 (≈ $4,819)".
+export function moneyFor(amount, currency, inCurrency = "") {
+	const [main, beside] = viewerAmounts(amount, currency, inCurrency)
+	return beside ? `${main} (${beside})` : main
+}
+
+// A partner's hourly rate for the viewer: "From ₹2,000/hr" for a guest, "From ≈ $24/hr (₹2,000/hr)"
+// for a US customer, and "From $25/hr (≈ ₹2,075/hr)" when the partner charges in dollars too.
 export function hourlyRate(amount, currency, inCurrency = "") {
-	const rate = `From ${formatMoney(amount, currency)}/hr`
-	const rough = inCurrency && inCurrency !== currency ? convert(amount, currency, inCurrency) : null
-	return rough === null ? rate : `${rate} (≈ ${formatMoney(rough, inCurrency)})`
+	const [main, beside] = viewerAmounts(amount, currency, inCurrency, "/hr")
+	return beside ? `From ${main} (${beside})` : `From ${main}`
+}
+
+// The icon beside a rate: the currency the viewer reads it in first.
+export function rateIcon(currency, inCurrency = "") {
+	return (inCurrency || currency) === "INR" ? "lucide-indian-rupee" : "lucide-circle-dollar-sign"
 }
 
 // The example in a quote box: about the same project in either currency.
