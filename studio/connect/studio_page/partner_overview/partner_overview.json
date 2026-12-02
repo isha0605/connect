@@ -48,72 +48,6 @@
          "componentProps": {
           "items": "{{ breadcrumbItems }}"
          }
-        },
-        {
-         "baseStyles": {
-          "alignItems": "center",
-          "border": "1px solid var(--outline-gray-2)",
-          "borderRadius": "8px",
-          "display": "flex",
-          "gap": "6px",
-          "padding": "2px 2px 2px 10px"
-         },
-         "children": [
-          {
-           "baseStyles": {
-            "color": "var(--ink-gray-6)",
-            "fontSize": "12px",
-            "fontWeight": "420",
-            "letterSpacing": "0.02em",
-            "lineHeight": "16px"
-           },
-           "componentId": "po-code-label",
-           "componentName": "TextBlock",
-           "componentProps": {
-            "tag": "p",
-            "text": "Partner code"
-           }
-          },
-          {
-           "baseStyles": {
-            "color": "var(--ink-gray-9)",
-            "fontFamily": "ui-monospace, Menlo, monospace",
-            "fontSize": "12px",
-            "fontWeight": "600",
-            "letterSpacing": "0.02em",
-            "lineHeight": "16px"
-           },
-           "componentId": "po-code-value",
-           "componentName": "TextBlock",
-           "componentProps": {
-            "tag": "span",
-            "text": "{{ partnerCode }}"
-           }
-          },
-          {
-           "attributes": {
-            "aria-label": "Copy partner code"
-           },
-           "componentEvents": {
-            "click": {
-             "action": "Run Script",
-             "event": "click",
-             "script": "copyPartnerCode();"
-            }
-           },
-           "componentId": "po-code-copy",
-           "componentName": "Button",
-           "componentProps": {
-            "icon": "lucide-copy",
-            "size": "sm",
-            "tooltip": "Copy. Customers enter it to link their Frappe Cloud account to you.",
-            "variant": "ghost"
-           }
-          }
-         ],
-         "componentId": "po-code",
-         "componentName": "container",
-         "originalElement": "div"
         }
        ],
        "componentId": "header",
@@ -121,28 +55,28 @@
        "originalElement": "div"
       },
       {
-       "blockName": "ConnectScrollArea",
-       "componentId": "body-scroll",
-       "componentName": "ConnectScrollArea",
-       "componentProps": {},
        "baseStyles": {
         "flex": "1",
         "minHeight": "0px"
        },
+       "blockName": "ConnectScrollArea",
+       "componentId": "body-scroll",
+       "componentName": "ConnectScrollArea",
+       "componentProps": {},
        "componentSlots": {
         "default": {
          "parentBlockId": "body-scroll",
          "slotContent": [
           {
            "baseStyles": {
-            "padding": "20px 20px 20px"
+            "padding": "32px 20px 40px"
            },
            "children": [
             {
              "baseStyles": {
               "display": "flex",
               "flexDirection": "column",
-              "gap": "18px",
+              "gap": "24px",
               "margin": "0 auto",
               "maxWidth": "800px",
               "width": "100%"
@@ -151,437 +85,40 @@
               {
                "baseStyles": {
                 "alignItems": "center",
-                "backgroundColor": "var(--surface-gray-1)",
-                "border": "1px solid var(--outline-gray-1)",
-                "borderRadius": "12px",
                 "display": "flex",
                 "flexWrap": "wrap",
-                "gap": "12px 20px",
-                "justifyContent": "space-between",
-                "padding": "12px 18px"
+                "gap": "8px 10px"
                },
                "children": [
                 {
                  "baseStyles": {
-                  "alignItems": "center",
-                  "display": "flex",
-                  "gap": "10px",
-                  "minWidth": "0px"
+                  "color": "var(--ink-gray-9)",
+                  "fontSize": "18px",
+                  "fontWeight": "600",
+                  "letterSpacing": "0.02em",
+                  "lineHeight": "26px"
                  },
-                 "children": [
-                  {
-                   "baseStyles": {
-                    "display": "flex",
-                    "flexDirection": "column",
-                    "gap": "1px",
-                    "minWidth": "0px"
-                   },
-                   "children": [
-                    {
-                     "baseStyles": {
-                      "color": "var(--ink-gray-9)",
-                      "fontSize": "16px",
-                      "fontWeight": "600",
-                      "letterSpacing": "0.02em",
-                      "lineHeight": "22px"
-                     },
-                     "componentId": "po-tier-name",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "tag": "h2",
-                      "text": "{{ tier.name + ' partner' }}"
-                     }
-                    },
-                    {
-                     "baseStyles": {
-                      "color": "var(--ink-gray-6)",
-                      "fontSize": "12px",
-                      "fontWeight": "420",
-                      "letterSpacing": "0.02em",
-                      "lineHeight": "16px"
-                     },
-                     "componentId": "po-tier-perks",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "tag": "p",
-                      "text": "{{ tier.perks }}"
-                     },
-                     "visibilityCondition": "tier.perks"
-                    }
-                   ],
-                   "componentId": "po-tier-text",
-                   "componentName": "container",
-                   "originalElement": "div"
-                  }
-                 ],
-                 "componentId": "po-tier-left",
-                 "componentName": "container",
-                 "originalElement": "div"
+                 "componentId": "po-heading-title",
+                 "componentName": "TextBlock",
+                 "componentProps": {
+                  "tag": "h2",
+                  "text": "{{ heading }}"
+                 }
                 },
                 {
-                 "baseStyles": {
-                  "alignItems": "center",
-                  "display": "flex",
-                  "listStyle": "none",
-                  "margin": "0",
-                  "padding": "0"
-                 },
-                 "componentId": "po-steps",
-                 "componentName": "Repeater",
+                 "componentId": "po-heading-tier",
+                 "componentName": "Badge",
                  "componentProps": {
-                  "data": "{{ tierSteps }}",
-                  "dataKey": "name",
-                  "emptyStateMessage": ""
-                 },
-                 "componentSlots": {
-                  "default": {
-                   "parentBlockId": "po-steps",
-                   "slotContent": [
-                    {
-                     "baseStyles": {
-                      "alignItems": "center",
-                      "display": "flex",
-                      "gap": "6px"
-                     },
-                     "children": [
-                      {
-                       "attributes": {
-                        "aria-hidden": "true"
-                       },
-                       "baseStyles": {
-                        "backgroundColor": "{{ dataItem.isNext ? 'var(--outline-gray-3)' : 'var(--ink-gray-9)' }}",
-                        "height": "2px",
-                        "margin": "0 6px",
-                        "width": "20px"
-                       },
-                       "componentId": "po-step-line",
-                       "componentName": "container",
-                       "originalElement": "div",
-                       "visibilityCondition": "!dataItem.isFirst"
-                      },
-                      {
-                       "baseStyles": {
-                        "alignItems": "center",
-                        "backgroundColor": "{{ dataItem.isNext ? 'transparent' : 'var(--ink-gray-9)' }}",
-                        "border": "{{ dataItem.isNext ? '2px dashed var(--outline-gray-4)' : 'none' }}",
-                        "borderRadius": "999px",
-                        "boxShadow": "{{ dataItem.isCurrent ? '0 0 0 3px var(--outline-gray-2)' : 'none' }}",
-                        "boxSizing": "border-box",
-                        "display": "flex",
-                        "flexShrink": "0",
-                        "height": "18px",
-                        "justifyContent": "center",
-                        "width": "18px"
-                       },
-                       "children": [
-                        {
-                         "baseStyles": {
-                          "color": "var(--ink-white)",
-                          "flexShrink": "0",
-                          "height": "11px",
-                          "width": "11px"
-                         },
-                         "componentId": "po-step-check",
-                         "componentName": "Icon",
-                         "componentProps": {
-                          "icon": "lucide-check"
-                         },
-                         "visibilityCondition": "dataItem.isDone"
-                        },
-                        {
-                         "baseStyles": {
-                          "backgroundColor": "var(--ink-white)",
-                          "borderRadius": "999px",
-                          "height": "6px",
-                          "width": "6px"
-                         },
-                         "componentId": "po-step-current",
-                         "componentName": "container",
-                         "originalElement": "div",
-                         "visibilityCondition": "dataItem.isCurrent"
-                        }
-                       ],
-                       "componentId": "po-step-dot",
-                       "componentName": "container",
-                       "originalElement": "div"
-                      },
-                      {
-                       "baseStyles": {
-                        "color": "{{ dataItem.isCurrent ? 'var(--ink-gray-9)' : 'var(--ink-gray-6)' }}",
-                        "fontSize": "12px",
-                        "fontWeight": "{{ dataItem.isCurrent ? '600' : '420' }}",
-                        "letterSpacing": "0.02em",
-                        "lineHeight": "16px"
-                       },
-                       "componentId": "po-step-name",
-                       "componentName": "TextBlock",
-                       "componentProps": {
-                        "tag": "span",
-                        "text": "{{ dataItem.name }}"
-                       }
-                      }
-                     ],
-                     "componentId": "po-step",
-                     "componentName": "container",
-                     "originalElement": "div"
-                    }
-                   ]
-                  }
+                  "label": "{{ tier.name }}",
+                  "size": "md",
+                  "theme": "gray",
+                  "variant": "subtle"
                  }
                 }
                ],
-               "componentId": "po-tier",
+               "componentId": "po-heading",
                "componentName": "container",
                "originalElement": "div"
-              },
-              {
-               "baseStyles": {
-                "display": "flex",
-                "flexDirection": "column",
-                "gap": "4px"
-               },
-               "children": [
-                {
-                 "baseStyles": {
-                  "alignItems": "baseline",
-                  "display": "flex",
-                  "flexWrap": "wrap",
-                  "gap": "4px 12px",
-                  "justifyContent": "space-between"
-                 },
-                 "children": [
-                  {
-                   "baseStyles": {
-                    "color": "var(--ink-gray-9)",
-                    "fontSize": "15px",
-                    "fontWeight": "600",
-                    "letterSpacing": "0.02em",
-                    "lineHeight": "22px"
-                   },
-                   "componentId": "po-do-next-title",
-                   "componentName": "TextBlock",
-                   "componentProps": {
-                    "tag": "h3",
-                    "text": "Do next"
-                   }
-                  },
-                  {
-                   "baseStyles": {
-                    "alignItems": "baseline",
-                    "display": "flex",
-                    "gap": "14px",
-                    "listStyle": "none",
-                    "margin": "0",
-                    "padding": "0"
-                   },
-                   "componentId": "po-attention",
-                   "componentName": "Repeater",
-                   "componentProps": {
-                    "data": "{{ attention }}",
-                    "dataKey": "label",
-                    "emptyStateMessage": ""
-                   },
-                   "componentSlots": {
-                    "default": {
-                     "parentBlockId": "po-attention",
-                     "slotContent": [
-                      {
-                       "attributes": {
-                        "role": "link",
-                        "tabindex": "0"
-                       },
-                       "baseStyles": {
-                        "color": "{{ dataItem.isUrgent ? 'var(--ink-amber-8)' : 'var(--ink-gray-7)' }}",
-                        "cursor": "pointer",
-                        "fontSize": "12px",
-                        "fontWeight": "420",
-                        "letterSpacing": "0.02em",
-                        "lineHeight": "16px",
-                        "textDecoration": "underline",
-                        "textDecorationColor": "var(--outline-gray-3)",
-                        "textUnderlineOffset": "3px"
-                       },
-                       "componentEvents": {
-                        "click": {
-                         "action": "Run Script",
-                         "event": "click",
-                         "script": "goTo(dataItem.route)"
-                        },
-                        "keydown": {
-                         "action": "Run Script",
-                         "event": "keydown",
-                         "script": "openOnEnter(eventArgs[0], dataItem.route)"
-                        }
-                       },
-                       "componentId": "po-attention-link",
-                       "componentName": "TextBlock",
-                       "componentProps": {
-                        "tag": "span",
-                        "text": "{{ dataItem.label }}"
-                       }
-                      }
-                     ]
-                    }
-                   },
-                   "visibilityCondition": "attention.length"
-                  }
-                 ],
-                 "componentId": "po-do-next-head",
-                 "componentName": "container",
-                 "originalElement": "div"
-                },
-                {
-                 "baseStyles": {
-                  "color": "var(--ink-green-8)",
-                  "fontSize": "14px",
-                  "fontWeight": "500",
-                  "letterSpacing": "0.02em",
-                  "lineHeight": "20px"
-                 },
-                 "componentId": "po-all-met",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "tag": "p",
-                  "text": "{{ allMetText }}"
-                 },
-                 "visibilityCondition": "allMet"
-                },
-                {
-                 "baseStyles": {
-                  "display": "flex",
-                  "flexDirection": "column",
-                  "listStyle": "none",
-                  "margin": "0",
-                  "padding": "0"
-                 },
-                 "componentId": "po-do-next-list",
-                 "componentName": "Repeater",
-                 "componentProps": {
-                  "data": "{{ doNext }}",
-                  "dataKey": "key",
-                  "emptyStateMessage": ""
-                 },
-                 "componentSlots": {
-                  "default": {
-                   "parentBlockId": "po-do-next-list",
-                   "slotContent": [
-                    {
-                     "attributes": {
-                      "role": "{{ dataItem.isPrimary ? 'group' : 'link' }}",
-                      "tabindex": "{{ dataItem.isPrimary ? -1 : 0 }}"
-                     },
-                     "baseStyles": {
-                      "alignItems": "center",
-                      "borderBottom": "{{ dataItem.isLast ? 'none' : '1px solid var(--outline-gray-1)' }}",
-                      "cursor": "{{ dataItem.isPrimary ? 'default' : 'pointer' }}",
-                      "display": "flex",
-                      "flexWrap": "nowrap",
-                      "gap": "16px",
-                      "padding": "8px 0"
-                     },
-                     "children": [
-                      {
-                       "baseStyles": {
-                        "display": "flex",
-                        "flex": "1 1 0px",
-                        "flexDirection": "column",
-                        "gap": "1px",
-                        "minWidth": "0px"
-                       },
-                       "children": [
-                        {
-                         "baseStyles": {
-                          "color": "var(--ink-gray-9)",
-                          "fontSize": "14px",
-                          "fontWeight": "500",
-                          "letterSpacing": "0.02em",
-                          "lineHeight": "20px"
-                         },
-                         "componentId": "po-step-title",
-                         "componentName": "TextBlock",
-                         "componentProps": {
-                          "tag": "span",
-                          "text": "{{ dataItem.title }}"
-                         }
-                        },
-                        {
-                         "baseStyles": {
-                          "color": "var(--ink-gray-6)",
-                          "fontSize": "12px",
-                          "fontWeight": "420",
-                          "letterSpacing": "0.02em",
-                          "lineHeight": "16px"
-                         },
-                         "componentId": "po-step-detail",
-                         "componentName": "TextBlock",
-                         "componentProps": {
-                          "tag": "p",
-                          "text": "{{ dataItem.detail }}"
-                         }
-                        }
-                       ],
-                       "componentId": "po-step-text",
-                       "componentName": "container",
-                       "originalElement": "div"
-                      },
-                      {
-                       "componentEvents": {
-                        "click": {
-                         "action": "Run Script",
-                         "event": "click",
-                         "script": "goToStep(dataItem);"
-                        }
-                       },
-                       "componentId": "po-step-action",
-                       "componentName": "Button",
-                       "componentProps": {
-                        "label": "{{ dataItem.action }}",
-                        "size": "sm",
-                        "variant": "solid"
-                       },
-                       "visibilityCondition": "dataItem.isPrimary"
-                      },
-                      {
-                       "baseStyles": {
-                        "color": "var(--ink-gray-5)",
-                        "flexShrink": "0",
-                        "height": "16px",
-                        "width": "16px"
-                       },
-                       "componentId": "po-step-chevron",
-                       "componentName": "Icon",
-                       "componentProps": {
-                        "icon": "lucide-chevron-right"
-                       },
-                       "visibilityCondition": "!dataItem.isPrimary"
-                      }
-                     ],
-                     "componentEvents": {
-                      "click": {
-                       "action": "Run Script",
-                       "event": "click",
-                       "script": "if (!dataItem.isPrimary) goToStep(dataItem)"
-                      },
-                      "keydown": {
-                       "action": "Run Script",
-                       "event": "keydown",
-                       "script": "openStepOnEnter(eventArgs[0], dataItem)"
-                      }
-                     },
-                     "componentId": "po-step-row",
-                     "componentName": "container",
-                     "originalElement": "div"
-                    }
-                   ]
-                  }
-                 },
-                 "visibilityCondition": "doNext.length"
-                }
-               ],
-               "componentId": "po-do-next",
-               "componentName": "container",
-               "originalElement": "div",
-               "visibilityCondition": "doNext.length || allMet || attention.length"
               },
               {
                "baseStyles": {
@@ -590,50 +127,6 @@
                 "gap": "10px"
                },
                "children": [
-                {
-                 "baseStyles": {
-                  "alignItems": "baseline",
-                  "display": "flex",
-                  "flexWrap": "wrap",
-                  "gap": "4px 16px",
-                  "justifyContent": "space-between"
-                 },
-                 "children": [
-                  {
-                   "baseStyles": {
-                    "color": "var(--ink-gray-9)",
-                    "fontSize": "15px",
-                    "fontWeight": "600",
-                    "letterSpacing": "0.02em",
-                    "lineHeight": "22px"
-                   },
-                   "componentId": "po-progress-title",
-                   "componentName": "TextBlock",
-                   "componentProps": {
-                    "tag": "h3",
-                    "text": "{{ progressTitle }}"
-                   }
-                  },
-                  {
-                   "baseStyles": {
-                    "color": "{{ allMet ? 'var(--ink-green-8)' : 'var(--ink-gray-6)' }}",
-                    "fontSize": "12px",
-                    "fontWeight": "420",
-                    "letterSpacing": "0.02em",
-                    "lineHeight": "16px"
-                   },
-                   "componentId": "po-progress-met",
-                   "componentName": "TextBlock",
-                   "componentProps": {
-                    "tag": "span",
-                    "text": "{{ leftLabel }}"
-                   }
-                  }
-                 ],
-                 "componentId": "po-progress-head",
-                 "componentName": "container",
-                 "originalElement": "div"
-                },
                 {
                  "baseStyles": {
                   "display": "grid",
@@ -718,7 +211,7 @@
                       "display": "flex",
                       "flex": "1",
                       "margin": "8px -16px 0",
-                      "minHeight": "80px",
+                      "minHeight": "120px",
                       "minWidth": "0px"
                      },
                      "blockName": "MrrSparkline",
@@ -1016,53 +509,345 @@
               },
               {
                "baseStyles": {
-                "alignItems": "center",
                 "display": "flex",
-                "flexWrap": "wrap",
-                "gap": "8px 16px",
-                "justifyContent": "space-between"
+                "flexDirection": "column",
+                "gap": "8px",
+                "marginTop": "16px"
                },
                "children": [
                 {
                  "baseStyles": {
                   "alignItems": "center",
                   "display": "flex",
-                  "flexWrap": "wrap",
-                  "gap": "8px 12px"
+                  "gap": "12px",
+                  "justifyContent": "space-between"
                  },
                  "children": [
                   {
                    "baseStyles": {
-                    "color": "var(--ink-gray-6)",
-                    "fontSize": "12px",
-                    "fontWeight": "500",
+                    "color": "var(--ink-gray-9)",
+                    "fontSize": "15px",
+                    "fontWeight": "600",
                     "letterSpacing": "0.02em",
-                    "lineHeight": "16px"
+                    "lineHeight": "22px"
                    },
-                   "componentId": "po-managers-title",
+                   "componentId": "po-consultants-title",
                    "componentName": "TextBlock",
                    "componentProps": {
                     "tag": "h3",
-                    "text": "Your partner managers"
+                    "text": "Your certified consultants"
                    }
                   },
                   {
-                   "baseStyles": {
-                    "display": "flex",
-                    "flexWrap": "wrap",
-                    "gap": "8px"
+                   "componentEvents": {
+                    "click": {
+                     "action": "Run Script",
+                     "event": "click",
+                     "script": "openLink();"
+                    }
                    },
-                   "componentId": "po-manager-list",
-                   "componentName": "Repeater",
+                   "componentId": "po-link-certificate",
+                   "componentName": "Button",
                    "componentProps": {
-                    "data": "{{ managers }}",
-                    "dataKey": "email",
-                    "emptyStateMessage": ""
-                   },
-                   "componentSlots": {
-                    "default": {
-                     "parentBlockId": "po-manager-list",
-                     "slotContent": [
+                    "iconLeft": "lucide-link",
+                    "label": "Link certificate",
+                    "variant": "subtle"
+                   }
+                  }
+                 ],
+                 "componentId": "po-consultants-head",
+                 "componentName": "container",
+                 "originalElement": "div"
+                },
+                {
+                 "baseStyles": {
+                  "color": "var(--ink-red-7)",
+                  "fontSize": "13px",
+                  "fontWeight": "420",
+                  "letterSpacing": "0.02em",
+                  "lineHeight": "20px"
+                 },
+                 "componentId": "po-consultants-error",
+                 "componentName": "TextBlock",
+                 "componentProps": {
+                  "tag": "p",
+                  "text": "Couldn't load your certificates. Refresh the page to try again."
+                 },
+                 "visibilityCondition": "certificatesLoadError"
+                },
+                {
+                 "baseStyles": {
+                  "color": "var(--ink-gray-6)",
+                  "fontSize": "13px",
+                  "fontWeight": "420",
+                  "letterSpacing": "0.02em",
+                  "lineHeight": "20px"
+                 },
+                 "componentId": "po-consultants-empty",
+                 "componentName": "TextBlock",
+                 "componentProps": {
+                  "tag": "p",
+                  "text": "No certificates yet. Link one a team member already has on Frappe School."
+                 },
+                 "visibilityCondition": "certificatesLoaded && !certificates.length"
+                },
+                {
+                 "baseStyles": {
+                  "display": "flex",
+                  "flexDirection": "column",
+                  "gap": "0px",
+                  "listStyle": "none",
+                  "margin": "0",
+                  "padding": "0"
+                 },
+                 "componentId": "po-cert-list",
+                 "componentName": "Repeater",
+                 "componentProps": {
+                  "data": "{{ certificates }}",
+                  "dataKey": "name",
+                  "emptyStateMessage": ""
+                 },
+                 "componentSlots": {
+                  "default": {
+                   "parentBlockId": "po-cert-list",
+                   "slotContent": [
+                    {
+                     "baseStyles": {
+                      "alignItems": "center",
+                      "borderBottom": "{{ dataItem.isLast ? 'none' : '1px solid var(--outline-gray-1)' }}",
+                      "display": "flex",
+                      "gap": "12px",
+                      "padding": "10px 0"
+                     },
+                     "children": [
+                      {
+                       "attributes": {
+                        "aria-hidden": "true"
+                       },
+                       "baseStyles": {
+                        "alignItems": "center",
+                        "backgroundColor": "var(--surface-gray-2)",
+                        "borderRadius": "999px",
+                        "display": "flex",
+                        "flexShrink": "0",
+                        "height": "32px",
+                        "justifyContent": "center",
+                        "width": "32px"
+                       },
+                       "children": [
+                        {
+                         "baseStyles": {
+                          "color": "var(--ink-gray-7)",
+                          "fontSize": "13px",
+                          "fontWeight": "500",
+                          "letterSpacing": "0.02em",
+                          "lineHeight": "20px"
+                         },
+                         "componentId": "po-cert-avatar-initial",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "tag": "span",
+                          "text": "{{ dataItem.initial }}"
+                         }
+                        }
+                       ],
+                       "componentId": "po-cert-avatar",
+                       "componentName": "container",
+                       "originalElement": "div"
+                      },
+                      {
+                       "baseStyles": {
+                        "display": "flex",
+                        "flex": "1 1 0px",
+                        "flexDirection": "column",
+                        "gap": "2px",
+                        "minWidth": "0px"
+                       },
+                       "children": [
+                        {
+                         "baseStyles": {
+                          "alignItems": "center",
+                          "display": "flex",
+                          "flexWrap": "wrap",
+                          "gap": "4px 8px"
+                         },
+                         "children": [
+                          {
+                           "baseStyles": {
+                            "color": "var(--ink-gray-9)",
+                            "fontSize": "14px",
+                            "fontWeight": "500",
+                            "letterSpacing": "0.02em",
+                            "lineHeight": "20px"
+                           },
+                           "componentId": "po-cert-name",
+                           "componentName": "TextBlock",
+                           "componentProps": {
+                            "tag": "span",
+                            "text": "{{ dataItem.partner_member_name }}"
+                           }
+                          }
+                         ],
+                         "componentId": "po-cert-name-row",
+                         "componentName": "container",
+                         "originalElement": "div"
+                        },
+                        {
+                         "baseStyles": {
+                          "color": "var(--ink-gray-6)",
+                          "fontSize": "12px",
+                          "fontWeight": "420",
+                          "letterSpacing": "0.02em",
+                          "lineHeight": "16px"
+                         },
+                         "componentId": "po-cert-details",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "tag": "p",
+                          "text": "{{ dataItem.details }}"
+                         }
+                        }
+                       ],
+                       "componentId": "po-cert-text",
+                       "componentName": "container",
+                       "originalElement": "div"
+                      },
+                      {
+                       "attributes": {
+                        "aria-label": "{{ dataItem.viewLabel }}"
+                       },
+                       "componentEvents": {
+                        "click": {
+                         "action": "Run Script",
+                         "event": "click",
+                         "script": "openCertificate(dataItem);"
+                        }
+                       },
+                       "componentId": "po-cert-view",
+                       "componentName": "Button",
+                       "componentProps": {
+                        "icon": "lucide-link",
+                        "size": "sm",
+                        "tooltip": "View certificate",
+                        "variant": "subtle"
+                       },
+                       "visibilityCondition": "dataItem.certificate_url"
+                      }
+                     ],
+                     "componentId": "po-cert-row",
+                     "componentName": "container",
+                     "originalElement": "div"
+                    }
+                   ]
+                  }
+                 },
+                 "visibilityCondition": "certificates.length"
+                }
+               ],
+               "componentId": "po-consultants",
+               "componentName": "container",
+               "originalElement": "div"
+              },
+              {
+               "baseStyles": {
+                "display": "flex",
+                "flexDirection": "column",
+                "gap": "8px",
+                "marginTop": "16px"
+               },
+               "children": [
+                {
+                 "baseStyles": {
+                  "color": "var(--ink-gray-9)",
+                  "fontSize": "15px",
+                  "fontWeight": "600",
+                  "letterSpacing": "0.02em",
+                  "lineHeight": "22px"
+                 },
+                 "componentId": "po-managers-title",
+                 "componentName": "TextBlock",
+                 "componentProps": {
+                  "tag": "h3",
+                  "text": "Partner managers"
+                 }
+                },
+                {
+                 "baseStyles": {
+                  "display": "flex",
+                  "flexWrap": "wrap",
+                  "gap": "8px 32px",
+                  "listStyle": "none",
+                  "margin": "0",
+                  "padding": "0"
+                 },
+                 "componentId": "po-manager-list",
+                 "componentName": "Repeater",
+                 "componentProps": {
+                  "data": "{{ managers }}",
+                  "dataKey": "email",
+                  "emptyStateMessage": ""
+                 },
+                 "componentSlots": {
+                  "default": {
+                   "parentBlockId": "po-manager-list",
+                   "slotContent": [
+                    {
+                     "baseStyles": {
+                      "alignItems": "center",
+                      "display": "flex",
+                      "gap": "10px"
+                     },
+                     "children": [
+                      {
+                       "attributes": {
+                        "aria-hidden": "true"
+                       },
+                       "baseStyles": {
+                        "alignItems": "center",
+                        "backgroundColor": "var(--surface-gray-2)",
+                        "borderRadius": "999px",
+                        "display": "flex",
+                        "flexShrink": "0",
+                        "height": "32px",
+                        "justifyContent": "center",
+                        "width": "32px"
+                       },
+                       "children": [
+                        {
+                         "baseStyles": {
+                          "color": "var(--ink-gray-7)",
+                          "fontSize": "13px",
+                          "fontWeight": "500",
+                          "letterSpacing": "0.02em",
+                          "lineHeight": "20px"
+                         },
+                         "componentId": "po-manager-avatar-initial",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "tag": "span",
+                          "text": "{{ dataItem.initial }}"
+                         }
+                        }
+                       ],
+                       "componentId": "po-manager-avatar",
+                       "componentName": "container",
+                       "originalElement": "div"
+                      },
+                      {
+                       "baseStyles": {
+                        "color": "var(--ink-gray-9)",
+                        "fontSize": "14px",
+                        "fontWeight": "420",
+                        "letterSpacing": "0.02em",
+                        "lineHeight": "20px"
+                       },
+                       "componentId": "po-manager-name",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "tag": "span",
+                        "text": "{{ dataItem.name }}"
+                       }
+                      },
                       {
                        "attributes": {
                         "aria-label": "{{ dataItem.label }}",
@@ -1070,80 +855,13 @@
                         "tabindex": "0"
                        },
                        "baseStyles": {
-                        "alignItems": "center",
-                        "border": "1px solid var(--outline-gray-1)",
-                        "borderRadius": "999px",
-                        "color": "var(--ink-gray-9)",
+                        "color": "var(--ink-blue-6)",
                         "cursor": "pointer",
-                        "display": "flex",
-                        "gap": "8px",
-                        "padding": "4px 10px 4px 4px",
-                        "textDecoration": "none"
+                        "fontSize": "13px",
+                        "fontWeight": "420",
+                        "letterSpacing": "0.02em",
+                        "lineHeight": "20px"
                        },
-                       "children": [
-                        {
-                         "attributes": {
-                          "aria-hidden": "true"
-                         },
-                         "baseStyles": {
-                          "alignItems": "center",
-                          "backgroundColor": "var(--surface-gray-3)",
-                          "borderRadius": "999px",
-                          "display": "flex",
-                          "height": "24px",
-                          "justifyContent": "center",
-                          "width": "24px"
-                         },
-                         "children": [
-                          {
-                           "baseStyles": {
-                            "color": "var(--ink-gray-7)",
-                            "fontSize": "10px",
-                            "fontWeight": "600",
-                            "letterSpacing": "0.02em",
-                            "lineHeight": "12px"
-                           },
-                           "componentId": "po-manager-initials",
-                           "componentName": "TextBlock",
-                           "componentProps": {
-                            "tag": "span",
-                            "text": "{{ dataItem.initials }}"
-                           }
-                          }
-                         ],
-                         "componentId": "po-manager-avatar",
-                         "componentName": "container",
-                         "originalElement": "div"
-                        },
-                        {
-                         "baseStyles": {
-                          "color": "var(--ink-gray-9)",
-                          "fontSize": "13px",
-                          "fontWeight": "500",
-                          "letterSpacing": "0.02em",
-                          "lineHeight": "20px"
-                         },
-                         "componentId": "po-manager-name",
-                         "componentName": "TextBlock",
-                         "componentProps": {
-                          "tag": "span",
-                          "text": "{{ dataItem.name }}"
-                         }
-                        },
-                        {
-                         "baseStyles": {
-                          "color": "var(--ink-gray-6)",
-                          "flexShrink": "0",
-                          "height": "13px",
-                          "width": "13px"
-                         },
-                         "componentId": "po-manager-mail",
-                         "componentName": "Icon",
-                         "componentProps": {
-                          "icon": "lucide-mail"
-                         }
-                        }
-                       ],
                        "componentEvents": {
                         "click": {
                          "action": "Run Script",
@@ -1156,23 +874,27 @@
                          "script": "if (eventArgs[0].key === 'Enter') window.location.assign(dataItem.href)"
                         }
                        },
-                       "componentId": "po-manager",
-                       "componentName": "container",
-                       "originalElement": "div"
+                       "componentId": "po-manager-email",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "tag": "span",
+                        "text": "Email"
+                       }
                       }
-                     ]
+                     ],
+                     "componentId": "po-manager",
+                     "componentName": "container",
+                     "originalElement": "div"
                     }
-                   }
+                   ]
                   }
-                 ],
-                 "componentId": "po-managers",
-                 "componentName": "container",
-                 "originalElement": "div"
+                 }
                 }
                ],
-               "componentId": "po-footer",
+               "componentId": "po-managers",
                "componentName": "container",
-               "originalElement": "div"
+               "originalElement": "div",
+               "visibilityCondition": "managers.length"
               }
              ],
              "componentId": "po-page",
@@ -1195,6 +917,208 @@
      "componentId": "main",
      "componentName": "container",
      "originalElement": "div"
+    },
+    {
+     "children": [
+      {
+       "baseStyles": {
+        "display": "flex",
+        "flexDirection": "column",
+        "gap": "16px",
+        "padding": "20px 24px 24px"
+       },
+       "children": [
+        {
+         "baseStyles": {
+          "color": "var(--ink-gray-9)",
+          "fontSize": "16px",
+          "fontWeight": "600",
+          "letterSpacing": "0.02em",
+          "lineHeight": "24px"
+         },
+         "componentId": "po-link-dialog-title",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "tag": "h3",
+          "text": "Link a certificate"
+         }
+        },
+        {
+         "baseStyles": {
+          "color": "var(--ink-gray-7)",
+          "fontSize": "14px",
+          "fontWeight": "420",
+          "letterSpacing": "0.02em",
+          "lineHeight": "22px"
+         },
+         "componentId": "po-link-intro",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "tag": "p",
+          "text": "For a team member who already has a Frappe School certificate. We email them a link, and the certificate is added once they confirm."
+         }
+        },
+        {
+         "baseStyles": {
+          "display": "flex",
+          "flexDirection": "column",
+          "gap": "6px",
+          "minWidth": "0px"
+         },
+         "children": [
+          {
+           "baseStyles": {
+            "color": "var(--ink-gray-5)",
+            "fontSize": "12px",
+            "fontWeight": "420",
+            "letterSpacing": "0.02em",
+            "lineHeight": "1.15"
+           },
+           "componentId": "po-link-email-label",
+           "componentName": "TextBlock",
+           "componentProps": {
+            "tag": "label",
+            "text": "Their email on Frappe School"
+           }
+          },
+          {
+           "componentId": "po-link-email-input",
+           "componentName": "FormControl",
+           "componentProps": {
+            "disabled": false,
+            "modelValue": {
+             "$type": "variable",
+             "name": "linkForm.email"
+            },
+            "placeholder": "name@company.com",
+            "size": "sm",
+            "type": "text",
+            "variant": "outline"
+           }
+          }
+         ],
+         "componentId": "po-link-email",
+         "componentName": "container",
+         "originalElement": "div"
+        },
+        {
+         "baseStyles": {
+          "display": "flex",
+          "flexDirection": "column",
+          "gap": "6px",
+          "minWidth": "0px"
+         },
+         "children": [
+          {
+           "baseStyles": {
+            "color": "var(--ink-gray-5)",
+            "fontSize": "12px",
+            "fontWeight": "420",
+            "letterSpacing": "0.02em",
+            "lineHeight": "1.15"
+           },
+           "componentId": "po-link-type-label",
+           "componentName": "TextBlock",
+           "componentProps": {
+            "tag": "label",
+            "text": "Certificate"
+           }
+          },
+          {
+           "componentId": "po-link-type-input",
+           "componentName": "FormControl",
+           "componentProps": {
+            "disabled": false,
+            "modelValue": {
+             "$type": "variable",
+             "name": "linkForm.type"
+            },
+            "options": "{{ courseOptions }}",
+            "size": "sm",
+            "type": "select",
+            "variant": "outline"
+           }
+          }
+         ],
+         "componentId": "po-link-type",
+         "componentName": "container",
+         "originalElement": "div"
+        },
+        {
+         "baseStyles": {
+          "color": "var(--ink-red-7)",
+          "fontSize": "13px",
+          "fontWeight": "420",
+          "letterSpacing": "0.02em",
+          "lineHeight": "20px"
+         },
+         "componentId": "po-link-error",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "tag": "p",
+          "text": "{{ linkError }}"
+         },
+         "visibilityCondition": "linkError"
+        },
+        {
+         "baseStyles": {
+          "display": "flex",
+          "gap": "8px",
+          "justifyContent": "flex-end"
+         },
+         "children": [
+          {
+           "componentEvents": {
+            "click": {
+             "action": "Run Script",
+             "event": "click",
+             "script": "linkOpen.value = false;"
+            }
+           },
+           "componentId": "po-link-cancel",
+           "componentName": "Button",
+           "componentProps": {
+            "label": "Cancel",
+            "variant": "subtle"
+           }
+          },
+          {
+           "componentEvents": {
+            "click": {
+             "action": "Run Script",
+             "event": "click",
+             "script": "sendLink();"
+            }
+           },
+           "componentId": "po-link-send",
+           "componentName": "Button",
+           "componentProps": {
+            "label": "Send request",
+            "loading": "{{ linking }}",
+            "variant": "solid"
+           }
+          }
+         ],
+         "componentId": "po-link-dialog-actions",
+         "componentName": "container",
+         "originalElement": "div"
+        }
+       ],
+       "componentId": "po-link-dialog-panel",
+       "componentName": "container",
+       "originalElement": "div"
+      }
+     ],
+     "componentId": "po-link-dialog",
+     "componentName": "Dialog",
+     "componentProps": {
+      "bare": true,
+      "modelValue": {
+       "$type": "variable",
+       "name": "linkOpen"
+      },
+      "size": "md"
+     }
     }
    ],
    "componentId": "root",
@@ -1208,7 +1132,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-27 12:00:00.000000",
+ "modified": "2026-12-02 11:52:27.182013",
  "modified_by": "Administrator",
  "name": "partner_overview",
  "owner": "Administrator",
