@@ -2,8 +2,6 @@
 // saved list. Each change ends in a toast that names the partner. A removal can be undone from
 // its toast, and Undo puts the partner back where they were.
 
-import { GUEST_SHORTLIST_KEY } from "@app/utils/guestShortlist"
-
 const SAVED_ROUTE = "/saved-partners"
 const FAILED = "Couldn't update your saved partners. Try again."
 // Long enough to read the name and reach Undo.
@@ -25,7 +23,7 @@ const REMOVE = "connect.api.customer.remove_from_shortlist"
 
 // ---- The bookmark: directory cards and the profile ----
 
-// A customer's list: the bookmark changes at once, and changes back if the server refuses.
+// The bookmark changes at once, and changes back if the server refuses.
 export function toggleShortlist(context, partner: SavedPartner) {
 	const { myShortlist, call } = context
 	const previous: string[] = myShortlist.data || []
@@ -42,17 +40,6 @@ export function toggleShortlist(context, partner: SavedPartner) {
 			myShortlist.data = previous
 			showFailed(context, error)
 		})
-}
-
-// A guest's list is kept in this browser until they sign in (guestShortlist.ts).
-export function toggleGuestShortlist(context, partner: SavedPartner) {
-	const { localShortlist } = context
-	const names: string[] = localShortlist.value || []
-	const isSaved = names.includes(partner.name)
-	setGuestShortlist(context, isSaved ? names.filter((name) => name !== partner.name) : [...names, partner.name])
-
-	if (!isSaved) return showSaved(context, partner)
-	showRemoved(context, partner, () => toggleGuestShortlist(context, partner))
 }
 
 // ---- A list of saved partners: the Saved partners page and Home ----
@@ -77,21 +64,6 @@ function restoreSavedRow(context, rows: PartnerRows, partner: SavedPartner, inde
 	})
 }
 
-// A guest's row: the rows come from the browser's list of names, so both change together.
-export function removeGuestSavedRow(context, rows: PartnerRows, partner: SavedPartner) {
-	const names: string[] = context.localShortlist.value || []
-	const nameIndex = names.indexOf(partner.name)
-	const index = takeOut(rows, partner)
-	setGuestShortlist(context, names.filter((name) => name !== partner.name))
-
-	showRemoved(context, partner, () => {
-		putBack(rows, partner, index)
-		const restored = [...(context.localShortlist.value || [])]
-		restored.splice(nameIndex, 0, partner.name)
-		setGuestShortlist(context, restored)
-	})
-}
-
 // ---- Shared ----
 
 function takeOut(rows: PartnerRows, partner: SavedPartner): number {
@@ -104,15 +76,6 @@ function putBack(rows: PartnerRows, partner: SavedPartner, index: number) {
 	const current = (rows.data || []).filter((row) => row.name !== partner.name)
 	current.splice(index < 0 ? current.length : index, 0, partner)
 	rows.data = current
-}
-
-function setGuestShortlist(context, names: string[]) {
-	context.localShortlist.value = names
-	try {
-		localStorage.setItem(GUEST_SHORTLIST_KEY, JSON.stringify(names))
-	} catch (error) {
-		// Private browsing can refuse storage; the list still holds for this visit.
-	}
 }
 
 function displayName(partner: SavedPartner): string {

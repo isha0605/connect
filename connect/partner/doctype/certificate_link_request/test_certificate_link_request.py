@@ -13,6 +13,7 @@ from connect.api.partner import (
 	resend_certificate_link_request,
 )
 from connect.customer.doctype.customer_project.test_hiring import make_partner, make_partner_admin
+from connect.partner.doctype.certificate_link_request.certificate_link_request import _school_url, create_or_resend
 from connect.partner.doctype.partner.test_staff_roles import make_staff_user
 from connect.partner.doctype.partner_application.partner_application import get_certificate_link_status
 from connect.roles import PARTNER_MANAGER_ROLE, STAFF_ROLE
@@ -25,6 +26,8 @@ HOLDER = "cert.holder@example.test"
 COURSE = "erpnext-distribution"
 MANAGER = "cert.manager@example.test"
 STAFF = "cert.staff@example.test"
+LINK = "https://school.frappe.io/api/method/frappe.utils.print_format.download_pdf?doctype=LMS+Certificate&name=CERT-0001"
+SCHOOL = "connect.partner.doctype.certificate_link_request.certificate_link_request.school_certificates"
 
 
 class IntegrationTestCertificateLinkRequest(IntegrationTestCase):
@@ -41,6 +44,7 @@ class IntegrationTestCertificateLinkRequest(IntegrationTestCase):
 		self.certificate = frappe.get_doc({
 			"doctype": "Partner Certificate", "course": COURSE, "school_certificate_id": "CERT-0001",
 			"issue_date": "2026-03-01", "partner_member_email": HOLDER, "partner_member_name": "Cert Holder",
+			"certificate_link": LINK,
 		}).insert(ignore_permissions=True)
 
 	def tearDown(self):
@@ -99,20 +103,17 @@ class IntegrationTestCertificateLinkRequest(IntegrationTestCase):
 		# the old partner's admin hears that it moved
 		self.assertEqual(sendmail.call_args.kwargs["recipients"], [OTHER_ADMIN])
 
-	def test_expired_certificate_is_refused_and_does_not_count(self):
+	def test_expiry_date_is_ignored(self):
 		request, _message = self.request_link()
 		frappe.db.set_value("Partner Certificate", self.certificate.name, "expiry_date", "2026-01-01")
 		frappe.set_user("Guest")
-		with self.assertRaises(frappe.ValidationError):
-			approve_certificate_link(request.key)
+		approve_certificate_link(request.key)
 
-		# one linked before it expired still shows, but stops counting
-		frappe.set_user("Administrator")
-		frappe.db.set_value("Partner Certificate", self.certificate.name, "partner", PARTNER)
+		self.assertEqual(self.counts(PARTNER), (1, 0))
 		frappe.set_user(ADMIN)
 		status = get_certificate_link_status()
-		self.assertTrue(status["linked_certificates"][0].is_expired)
-		self.assertEqual(status["linked_count"], 0)
+		self.assertNotIn("expiry_date", status["linked_certificates"][0])
+		self.assertEqual(status["linked_count"], 1)
 
 	def test_admin_removes_a_linked_certificate(self):
 		request, _message = self.request_link()
@@ -174,10 +175,24 @@ class IntegrationTestCertificateLinkRequest(IntegrationTestCase):
 		self.assertNotEqual(frappe.db.get_value("Certificate Link Request", request.name, "key"), request.key)
 		self.assertEqual(sendmail.call_args.kwargs["recipients"], [HOLDER])
 
-	def test_partner_lists_linked_certificates_with_their_school_page(self):
+	def test_partner_lists_linked_certificates_with_their_saved_link(self):
 		frappe.db.set_value("Partner Certificate", self.certificate.name, "partner", PARTNER)
 		frappe.set_user(ADMIN)
 
 		certificate = get_certificate_link_status()["linked_certificates"][0]
 		self.assertEqual(certificate.course_label, "ERPNext")
-		self.assertTrue(certificate.certificate_url.endswith(f"/courses/{COURSE}/CERT-0001"))
+		self.assertEqual(certificate.certificate_url, LINK)
+
+	def test_a_certificate_found_on_frappe_school_saves_its_pdf_link_in_its_print_format(self):
+		found = {
+			"name": "CERT-0002", "course": COURSE, "issue_date": "2026-04-01", "expiry_date": None,
+			"member": HOLDER, "member_name": "Cert Holder", "template": "FS Certificate",
+		}
+		with patch(SCHOOL, return_value=[found]), patch("frappe.sendmail"):
+			create_or_resend(PARTNER, HOLDER, "erpnext")
+
+		self.assertEqual(
+			frappe.db.get_value("Partner Certificate", self.certificate.name, "certificate_link"),
+			f"{_school_url()}/api/method/frappe.utils.print_format.download_pdf"
+			"?doctype=LMS+Certificate&name=CERT-0002&format=FS+Certificate",
+		)

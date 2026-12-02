@@ -3,18 +3,16 @@
 // someone already has (the holder approves by email). Apply for Certification asks Frappe for one
 // of the partner's free certifications, once Frappe has approved the partnership; until then it
 // sends the team member to the paid exam on Frappe School. The admin can remove a certificate,
-// for example when its holder leaves; an expired one stays listed but no longer counts.
+// for example when its holder leaves.
 
 import { computed, onScopeDispose, ref } from "vue"
+import {
+	COURSES, SAMPLE_CERTIFICATES, SCHOOL_URL, formatLongDate, openInNewTab, useCertificateLink,
+} from "@app/utils/partnerCertificates"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
 
 const API = "connect.api.partner"
-const COURSES = [
-	{ label: "ERPNext", value: "erpnext" },
-	{ label: "Framework", value: "frappe" },
-]
-const SCHOOL_URL = "https://school.frappe.io"
 // The Certificate Application doctype stores the type by these labels.
 const TYPE_LABELS = { erpnext: "ERPNext", frappe: "Framework" }
 const APPLICATION_THEMES = { Applied: "amber", Approved: "blue", Certified: "green", Rejected: "red" }
@@ -23,18 +21,9 @@ const APPLICATION_HINTS = {
 	Approved: "Approved. They can take the exam on Frappe School",
 	Certified: "Certified. We emailed them to confirm it",
 }
-// A certificate gets a warning icon this many days before it expires.
-const EXPIRY_WARNING_DAYS = 60
-const DAY_MS = 24 * 60 * 60 * 1000
-
 // What the editor shows when its user is on no partner's team, such as Administrator.
 const SAMPLE_STATUS = {
-	linked_certificates: [
-		{ name: "sample-1", partner_member_name: "Ashish Shah", partner_member_email: "ashish@example.com", issue_date: "2022-11-04",
-			course_label: "Framework", certificate_url: SCHOOL_URL },
-		{ name: "sample-2", partner_member_name: "Reeta Naryal", partner_member_email: "reeta@example.com", issue_date: "2023-11-06",
-			expiry_date: "2026-01-31", is_expired: true, course_label: "ERPNext", certificate_url: SCHOOL_URL },
-	],
+	linked_certificates: SAMPLE_CERTIFICATES,
 	pending_requests: [{ name: "sample-request", user_email: "jignesh@example.com", course_label: "ERPNext", creation: "2026-10-30" }],
 	can_edit: true,
 	applications: [
@@ -45,29 +34,6 @@ const SAMPLE_STATUS = {
 		erpnext: `${SCHOOL_URL}/lms/courses/erpnext-training`,
 		frappe: `${SCHOOL_URL}/lms/courses/frappe-developer-certification`,
 	},
-}
-
-const longDate = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "long", day: "numeric" })
-
-function formatDate(value) {
-	return value ? longDate.format(new Date(value)) : ""
-}
-
-// The icon beside a certificate's issue date: "expired", "soon" (within EXPIRY_WARNING_DAYS) or "".
-function expiryState(row) {
-	if (!row.expiry_date) return ""
-	if (row.is_expired) return "expired"
-	return new Date(row.expiry_date).getTime() - Date.now() <= EXPIRY_WARNING_DAYS * DAY_MS ? "soon" : ""
-}
-
-function expiryTip(row, state) {
-	if (state === "expired") return `Expired on ${formatDate(row.expiry_date)}. It no longer counts for your partnership.`
-	if (state === "soon") return `Expires on ${formatDate(row.expiry_date)}. Renew it on Frappe School to keep it counting.`
-	return ""
-}
-
-function openInNewTab(url) {
-	if (url) window.open(url, "_blank", "noopener")
 }
 
 export default function setup(context) {
@@ -106,13 +72,10 @@ export default function setup(context) {
 	const certificates = computed(() =>
 		(status.value?.linked_certificates || [])
 			.filter((row) => !courseFilter.value || row.course_label === courseFilter.value)
-			.map((row) => {
-				const expiry = expiryState(row)
-				return { ...row, issued: formatDate(row.issue_date), expiry, expiryTip: expiryTip(row, expiry) }
-			}),
+			.map((row) => ({ ...row, issued: formatLongDate(row.issue_date) })),
 	)
 	const pendingRequests = computed(() =>
-		(status.value?.pending_requests || []).map((row) => ({ ...row, sent: `Sent ${formatDate(row.creation)}` })),
+		(status.value?.pending_requests || []).map((row) => ({ ...row, sent: `Sent ${formatLongDate(row.creation)}` })),
 	)
 	const resending = ref("")
 
@@ -148,41 +111,6 @@ export default function setup(context) {
 			.catch((error) => toast.error(error?.messages?.[0] || "Couldn't remove the certificate. Try again."))
 			.finally(() => {
 				removing.value = false
-			})
-	}
-
-	// ---- Link Certificate: for someone who already has one ----
-	const linkOpen = ref(false)
-	const linkForm = ref({ email: "", type: "erpnext" })
-	const linkError = ref("")
-	const linking = ref(false)
-
-	function openLink() {
-		linkForm.value = { email: "", type: "erpnext" }
-		linkError.value = ""
-		linkOpen.value = true
-	}
-
-	function sendLink() {
-		const email = String(linkForm.value.email || "").trim()
-		if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-			linkError.value = "Enter the email they use on Frappe School."
-			return
-		}
-		linking.value = true
-		linkError.value = ""
-		call(`${API}.send_certificate_link_request`, { user_email: email, certificate_type: linkForm.value.type })
-			.then((result) => {
-				linkOpen.value = false
-				if (result?.status === "Linked") toast.success("That certificate is already on your list.")
-				else toast.success(`We emailed ${email}. The certificate shows here once they approve.`)
-				return load()
-			})
-			.catch((error) => {
-				linkError.value = error?.messages?.[0] || "Couldn't send the request. Try again."
-			})
-			.finally(() => {
-				linking.value = false
 			})
 	}
 
@@ -305,13 +233,7 @@ export default function setup(context) {
 				: "",
 		),
 		openSchool: () => openInNewTab(SCHOOL_URL),
-		courseOptions: COURSES,
-		linkOpen,
-		linkForm,
-		linkError,
-		linking,
-		openLink,
-		sendLink,
+		...useCertificateLink({ call, toast, onSent: load }),
 		isApplyingOpen,
 		applyOpen,
 		applyCourse,

@@ -982,9 +982,16 @@ class IntegrationTestStarterPackImplementation(IntegrationTestCase):
 		self.assertNotEqual(project["status"], "Completed")
 
 	def test_a_teammate_does_not_see_the_buyers_projects(self):
+		from connect.api.projects import list_projects
+		from connect.customer.doctype.customer_project.customer_project import get_project
+
 		paid = self.paid_order()
 		hand_over(paid.name)
-		_user, customer, _admin = self.signed_in_buyer(paid)
+		user, customer, _admin = self.signed_in_buyer(paid)
+		project = frappe.get_doc({"doctype": "Customer Project", "project_name": "_Test Buyer Project"}).insert(
+			ignore_permissions=True
+		)
+		project.db_set("user", user)
 		teammate = make_user("_test_sp_teammate@example.com")
 		if not frappe.db.exists("Customer Team Member", {"user": teammate}):
 			frappe.get_doc({"doctype": "Customer Team Member", "customer": customer, "user": teammate}).insert(
@@ -993,7 +1000,10 @@ class IntegrationTestStarterPackImplementation(IntegrationTestCase):
 
 		frappe.set_user(teammate)
 		try:
-			self.assertNotIn(paid.name, [p["order"] for p in my_orders()])
+			rows = list_projects()
+			self.assertNotIn(paid.name, [row.get("order") for row in rows])
+			self.assertNotIn(project.name, [row.get("project") for row in rows])
+			self.assertRaises(frappe.PermissionError, get_project, project.name)
 		finally:
 			frappe.set_user("Administrator")
 
@@ -1003,28 +1013,6 @@ class IntegrationTestStarterPackImplementation(IntegrationTestCase):
 			self.assertEqual(my_orders(), [])
 		finally:
 			frappe.set_user("Administrator")
-
-	def test_the_sidebar_shows_projects_only_once_there_is_one(self):
-		from connect.account import get_my_context
-
-		def context_as(user):
-			frappe.set_user(user)
-			try:
-				return get_my_context()
-			finally:
-				frappe.set_user("Administrator")
-
-		self.assertFalse(context_as("Guest")["has_projects"])
-
-		order = self.paid_order()
-		user, customer, _admin = self.signed_in_buyer(order)
-		# Orders from earlier tests in this class belong to the same buyer.
-		for key in ("user", "customer"):
-			frappe.db.set_value("Starter Pack Order", {key: user if key == "user" else customer}, "payment_status", "Unpaid")
-		self.assertFalse(context_as(user)["has_projects"])
-
-		order.db_set("payment_status", "Paid")
-		self.assertEqual(context_as(user)["projects_route"], "/projects")
 
 	def test_the_return_page_has_the_project(self):
 		order = self.paid_order()

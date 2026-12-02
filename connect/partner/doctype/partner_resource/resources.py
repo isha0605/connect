@@ -15,7 +15,7 @@ def resource_folders() -> list[dict]:
 	file_count = Counter(frappe.get_list("Partner Resource", pluck="folder"))
 	folders = frappe.get_list(
 		"Partner Resource Folder",
-		fields=["name", "description"],
+		fields=["name"],
 		order_by="sort_order asc, folder_name asc",
 	)
 	return [

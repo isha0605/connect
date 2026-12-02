@@ -19,13 +19,12 @@ const PARTNER_PAGES = [
 	{ label: "Leads", icon: "lucide-users", route: "/leads", isShown: (context) => context.partner.can_see_leads },
 	{ label: "Customers", icon: "lucide-building-2", route: "/customers", isShown: (context) => context.partner.can_see_customers },
 	{ label: "Partnership", icon: "lucide-handshake", route: "/partner-overview" },
-	{ label: "Certifications", icon: "lucide-award", route: "/partner-certifications" },
 	{ label: "Audits", icon: "lucide-clipboard-check", route: "/partner-audits" },
 	{ label: "Public profile", icon: "lucide-store", route: "/partner-listing" },
 	{ label: "Invoices", icon: "lucide-receipt", route: "/partner-invoicing" },
 ]
 const CUSTOMER_PAGES = [
-	{ label: "Projects", icon: "lucide-briefcase", route: "/projects", isShown: (context) => context.has_projects },
+	{ label: "Projects", icon: "lucide-briefcase", route: "/projects" },
 	{ label: "Messages", icon: "lucide-inbox", route: "/messaging" },
 	{ label: "Partners", icon: "lucide-building-2", route: "/partner-directory" },
 ]

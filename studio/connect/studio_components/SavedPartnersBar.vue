@@ -5,7 +5,7 @@ import { computed, getCurrentInstance, watch } from "vue"
 import { Button, createResource } from "frappe-ui"
 
 const props = defineProps({
-	// Saved partner names: the account's list, or the browser's for a signed-out visitor.
+	// The customer's saved partner names.
 	names: { type: Array, default: () => [] },
 	route: { type: String, default: "/saved-partners" },
 })

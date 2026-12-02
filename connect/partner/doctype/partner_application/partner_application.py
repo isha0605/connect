@@ -144,9 +144,7 @@ class PartnerApplication(Document):
 			frappe.throw(_("Complete your company profile before submitting for approval."))
 
 	def _validate_certificate_count(self):
-		from connect.partner.doctype.partner_certificate.partner_certificate import valid_certificates
-
-		if len(valid_certificates(self.partner)) < 2:
+		if frappe.db.count("Partner Certificate", {"partner": self.partner}) < 2:
 			frappe.throw(_("Link at least two certificates before submitting for approval."))
 
 	def _validate_cloud_account(self):
@@ -317,12 +315,9 @@ def unregister():
 @frappe.whitelist()
 def get_certificate_link_status():
 	from connect.partner.doctype.certificate_application.certificate_application import free_certification_status
-	from connect.partner.doctype.certificate_link_request.certificate_link_request import (
-		certificate_url,
-		course_page_url,
-	)
+	from connect.partner.doctype.certificate_link_request.certificate_link_request import course_page_url
 	from connect.partner.doctype.partner.partner import _my_partner
-	from connect.partner.doctype.partner_certificate.partner_certificate import course_label, is_expired
+	from connect.partner.doctype.partner_certificate.partner_certificate import course_label
 
 	partner = _my_partner()
 
@@ -330,15 +325,14 @@ def get_certificate_link_status():
 		"Partner Certificate",
 		filters={"partner": partner},
 		fields=[
-			"name", "course", "partner_member_email", "partner_member_name", "issue_date", "expiry_date",
-			"school_certificate_id",
+			"name", "course", "partner_member_email", "partner_member_name", "issue_date",
+			"school_certificate_id", "certificate_link",
 		],
 		order_by="issue_date desc",
 	)
 	for certificate in linked_certificates:
 		certificate.course_label = course_label(certificate.course)
-		certificate.certificate_url = certificate_url(certificate.course, certificate.school_certificate_id)
-		certificate.is_expired = is_expired(certificate.expiry_date)
+		certificate.certificate_url = certificate.certificate_link
 	link_requests = frappe.get_all(
 		"Certificate Link Request",
 		filters={"partner": partner, "status": ["in", ["Pending", "Approved"]]},
@@ -348,8 +342,7 @@ def get_certificate_link_status():
 	for request in link_requests:
 		request.course_label = course_label(request.course)
 	pending_requests = [r for r in link_requests if r.status == "Pending"]
-	# expired certificates still show, but don't count
-	linked_count = len([certificate for certificate in linked_certificates if not certificate.is_expired])
+	linked_count = len(linked_certificates)
 
 	return {
 		"linked_certificates": linked_certificates,

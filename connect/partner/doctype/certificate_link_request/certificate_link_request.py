@@ -1,6 +1,8 @@
 # Copyright (c) 2026, Isha and Contributors
 # See license.txt
 
+from urllib.parse import urlencode
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
@@ -11,7 +13,6 @@ from connect.partner.doctype.partner_certificate.partner_certificate import (
 	COURSE_PAGES,
 	cancel_approved_requests,
 	course_label,
-	is_expired,
 	publish_certificates_updated,
 	recount_certificates,
 	tell_partner_certificate_moved,
@@ -28,11 +29,13 @@ def is_school_enabled() -> bool:
 	return bool(frappe.db.get_single_value("Integration Settings", "school_enabled"))
 
 
-def certificate_url(course: str | None, school_certificate_id: str | None) -> str | None:
-	"""The certificate's public page on Frappe School."""
-	if not (course and school_certificate_id):
-		return None
-	return f"{_school_url()}/courses/{course}/{school_certificate_id}"
+def school_certificate_link(school_certificate_id: str, template: str | None) -> str:
+	"""The certificate's PDF on Frappe School, in its own print format: the link Frappe School's
+	sync gives frappe.io. Frappe School has no certificate page any more."""
+	query = {"doctype": "LMS Certificate", "name": school_certificate_id}
+	if template:
+		query["format"] = template
+	return f"{_school_url()}/api/method/frappe.utils.print_format.download_pdf?{urlencode(query)}"
 
 
 def course_page_url(certificate_type: str) -> str:
@@ -69,13 +72,11 @@ class CertificateLinkRequest(Document):
 		row = frappe.db.get_value(
 			"Partner Certificate",
 			{"partner_member_email": self.user_email, "course": self.course},
-			["name", "partner", "expiry_date"],
+			["name", "partner"],
 			as_dict=True,
 		)
 		if not row:
 			frappe.throw(_("No matching certificate found for {0} / {1}").format(self.user_email, self.course))
-		if is_expired(row.expiry_date):
-			frappe.throw(_("This certificate has expired."))
 		return row
 
 	def link_certificate(self):
@@ -147,7 +148,7 @@ def school_certificates(user_email: str, courses: list[str]) -> list[dict]:
 		return client.get_list(
 			"LMS Certificate",
 			filters=[["member", "=", user_email], ["course", "in", courses]],
-			fields=["name", "course", "issue_date", "expiry_date", "member", "member_name"],
+			fields=["name", "course", "issue_date", "expiry_date", "member", "member_name", "template"],
 			order_by="issue_date desc",
 		)
 	except Exception:
@@ -155,8 +156,8 @@ def school_certificates(user_email: str, courses: list[str]) -> list[dict]:
 		frappe.throw(_("Could not reach Frappe School right now. Please try again shortly."))
 
 
-def has_current_school_certificate(user_email: str, courses: list[str]) -> bool:
-	return any(not is_expired(row.get("expiry_date")) for row in school_certificates(user_email, courses))
+def has_school_certificate(user_email: str, courses: list[str]) -> bool:
+	return bool(school_certificates(user_email, courses))
 
 
 def _fetch_school_certificate(user_email: str, courses: list[str]) -> tuple[str, str | None]:
@@ -164,11 +165,8 @@ def _fetch_school_certificate(user_email: str, courses: list[str]) -> tuple[str,
 	matches = school_certificates(user_email, courses)
 	if not matches:
 		frappe.throw(_("No certificate found for {0}.").format(user_email))
-	current = [row for row in matches if not is_expired(row.get("expiry_date"))]
-	if not current:
-		frappe.throw(_("This certificate has expired."))
 
-	match = current[0]
+	match = matches[0]
 	course = match.get("course")
 	existing_name = frappe.db.get_value(
 		"Partner Certificate", {"partner_member_email": user_email, "course": course}, "name"
@@ -176,6 +174,7 @@ def _fetch_school_certificate(user_email: str, courses: list[str]) -> tuple[str,
 	row_values = {
 		"course": course,
 		"school_certificate_id": match.get("name"),
+		"certificate_link": school_certificate_link(match.get("name"), match.get("template")),
 		"issue_date": match.get("issue_date"),
 		"expiry_date": match.get("expiry_date"),
 		"partner_member_email": user_email,
