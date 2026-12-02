@@ -869,84 +869,17 @@
                "visibilityCondition": "page.length"
               },
               {
-               "children": [
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "block",
-                    "size-6"
-                   ],
-                   "componentId": "cu-empty-icon",
-                   "componentName": "Icon",
-                   "componentProps": {
-                    "icon": "lucide-building-2"
-                   }
-                  }
-                 ],
-                 "classes": [
-                  "rounded-full",
-                  "bg-surface-gray-2",
-                  "p-3",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "cu-empty-icon-wrap",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                },
-                {
-                 "classes": [
-                  "text-ink-gray-7"
-                 ],
-                 "componentId": "cu-empty-title",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-base",
-                  "tag": "p",
-                  "text": "{{ emptyTitle }}"
-                 }
-                },
-                {
-                 "children": [
-                  {
-                   "componentEvents": {
-                    "click": {
-                     "action": "Run Script",
-                     "event": "click",
-                     "script": "clearFilters()"
-                    }
-                   },
-                   "componentId": "cu-empty-clear",
-                   "componentName": "Button",
-                   "componentProps": {
-                    "label": "Clear filters"
-                   },
-                   "visibilityCondition": "isFiltered"
-                  }
-                 ],
-                 "classes": [
-                  "mt-2"
-                 ],
-                 "componentId": "cu-empty-action",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                }
-               ],
-               "classes": [
-                "flex",
-                "flex-col",
-                "items-center",
-                "justify-center",
-                "gap-3",
-                "py-16",
-                "text-center"
-               ],
                "componentId": "cu-empty",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div",
+               "componentName": "emptystate",
+               "isStudioComponent": true,
+               "componentProps": {
+                "message": "{{ emptyTitle }}",
+                "icon": "lucide-building-2",
+                "description": "{{ emptyDescription }}",
+                "actionLabel": "{{ isFiltered ? 'Clear filters' : '' }}",
+                "action": "{{ clearFilters }}"
+               },
+               "componentSlots": {},
                "visibilityCondition": "!page.length"
               }
              ],
@@ -1082,5 +1015,5 @@
  "resources": [],
  "route": "/customers",
  "studio_app": "connect",
- "modified": "2026-11-27 12:00:00.000000"
+ "modified": "2026-12-02 15:00:00.000000"
 }

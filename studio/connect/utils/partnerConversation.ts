@@ -20,6 +20,7 @@ import {
 	toTime,
 } from "@app/utils/partnerRecords"
 import { useQuoteBrochure } from "@app/utils/quoteBrochure"
+import { BRIEF_DECLINE_REASONS } from "@app/utils/partnerLeads"
 import { currencySymbol, exampleQuote, formatMoney } from "@app/utils/money"
 
 const MAX_QUOTE_WEEKS = 104
@@ -431,8 +432,8 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 		declineBriefOpen.value = true
 	}
 
-	async function declineBrief() {
-		const args = { quote: declineBriefQuote.value }
+	async function declineBrief({ reasons, note }) {
+		const args = { quote: declineBriefQuote.value, reasons: JSON.stringify(reasons), note }
 		const failed = "Couldn't save your answer. Try again."
 		if (await answer("connect.api.projects.decline_brief", args, "The customer has been told", failed)) {
 			declineBriefOpen.value = false
@@ -507,6 +508,7 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 		joinMeeting: (link) => link && window.open(link, "_blank", "noopener"),
 		answering,
 		declineBriefOpen,
+		briefDeclineReasons: BRIEF_DECLINE_REASONS,
 		askDeclineBrief,
 		declineBrief,
 		closeDeclineBrief: () => (declineBriefOpen.value = false),

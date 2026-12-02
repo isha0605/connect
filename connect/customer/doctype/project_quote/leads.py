@@ -7,6 +7,7 @@ from frappe.query_builder import Order
 
 from connect.crm_integration import crm_settings
 from connect.customer.doctype.customer_project.brief import requirement_card
+from connect.customer.doctype.customer_project.project_notifications import not_interested_reason_text
 from connect.messaging.customer_identity import anonymous_company
 from connect.notifications import _message_preview_text
 from connect.partner.doctype.connect_partner_member.connect_partner_member import (
@@ -22,6 +23,7 @@ from connect.partner.doctype.partner_customer.customer_records import (
 	log_follow_up,
 	notes_of,
 )
+from connect.customer.doctype.project_quote.project_quote import CUSTOMER_DECLINED_LOST_REASON
 from connect.partner.doctype.partner_lead.partner_lead import CLOSED_STAGES
 from connect.permissions import _check_can_write, _has_partner_access, _is_partner_admin, _my_partner_with_access
 
@@ -33,7 +35,7 @@ REQUIREMENT_STATUSES = {
 	"Partner Declined": "You declined",
 	"Quoted": "Quoted",
 	"Interested": "Interested",
-	"Not Interested": "Not interested",
+	"Not Interested": "Customer declined the quote",
 	"Hire Requested": "Wants to hire you",
 	"Hired": "Hired you",
 	"Hire Declined": "Hire declined",
@@ -79,6 +81,7 @@ def get_lead(name: str) -> dict:
 			# Until the customer is interested in the partner's quote, they stay anonymous.
 			"contact": _contact(latest.customer_user) if row.is_customer_revealed else {},
 			"requirements": [_requirement_row(requirement) for requirement in requirements],
+			**_customer_decline(row, requirements),
 			**_crm_owner(row),
 			"crm_stage_note": row.crm_stage_note,
 			"messages": lead_messages(row.thread, partner_side, requirements, row.is_customer_revealed),
@@ -249,6 +252,7 @@ def _requirements_by_lead(leads: list[str]) -> dict[str, list]:
 		filters={"lead": ["in", leads]},
 		fields=[
 			"name", "lead", "status", "creation", "brief_message", "hire_withdrawn_on",
+			"not_interested_reason", "not_interested_note",
 			"customer_project as project",
 			"customer_project.project_name as project_name",
 			"customer_project.user as customer_user",
@@ -321,6 +325,20 @@ def _requirement_row(requirement) -> dict:
 			else REQUIREMENT_STATUSES.get(requirement.status, requirement.status)
 		),
 		"at": requirement.creation,
+	}
+
+
+def _customer_decline(row, requirements: list) -> dict:
+	"""What the customer said when their quote decision lost the lead. The lead's own lost
+	reason only says the customer declined; their reasons are on the requirement."""
+	if row.lost_reason != CUSTOMER_DECLINED_LOST_REASON:
+		return {"declined_reason": "", "declined_note": ""}
+	declined = next((requirement for requirement in requirements if requirement.status == "Not Interested"), None)
+	if not declined:
+		return {"declined_reason": "", "declined_note": ""}
+	return {
+		"declined_reason": not_interested_reason_text(declined.not_interested_reason),
+		"declined_note": declined.not_interested_note or "",
 	}
 
 

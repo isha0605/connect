@@ -85,6 +85,9 @@ const rows = computed(() => {
 		{ label: "Company", text: [c.industry, size && `${size} employees`].filter(Boolean).join(" · ") },
 	].filter((row) => row.text)
 })
+// Logos come from App, not the stored rows, so a card sent before a logo changed shows the new one.
+const appLogos = ref({})
+const appNames = computed(() => (props.card ? props.card.apps : props.project?.apps) || [])
 const description = computed(() => (props.card ? props.card.description : props.project?.description) || "")
 
 // Sentence-long options, so two don't fit the field: one reads in full, more as a count.
@@ -103,7 +106,10 @@ watch(
 	},
 )
 watch(editing, scheduleFit)
-onMounted(() => window.addEventListener("resize", fitHeight))
+onMounted(() => {
+	window.addEventListener("resize", fitHeight)
+	loadAppLogos()
+})
 onBeforeUnmount(() => window.removeEventListener("resize", fitHeight))
 watch(() => form.value.description, () => nextTick(fitDescription))
 
@@ -129,9 +135,16 @@ function startEditing() {
 	nextTick(fitDescription)
 }
 
-// City and tier carry no counts here: an edit goes to the same partners whatever is picked.
+function loadAppLogos() {
+	call("connect.api.partner.list_partner_filter_options")
+		.then((found) => (appLogos.value = found?.app_logos || {}))
+		.catch(() => {})
+}
+
+// Every listed partner's cities and tiers, not only the project's matches: an edit goes to the
+// partners who have the brief whatever is picked, and a narrow match can leave both lists empty.
 function loadOptions() {
-	call("connect.api.projects.partner_criteria", { criteria: JSON.stringify(criteria.value) })
+	call("connect.api.projects.partner_criteria")
 		.then((facets) => {
 			cityOptions.value = (facets?.cities || []).map((c) => ({ label: c.value, value: c.value }))
 			tierOptions.value = (facets?.tiers || []).map((t) => ({ label: t.value, value: t.value }))
@@ -300,7 +313,7 @@ function andList(values) {
 						</MultiSelect>
 						<!-- "Partner" in both labels: on their own, City and Tier read as yours. -->
 						<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-							<MultiSelect v-model="form.cities" label="Partner city" :options="cityOptions" hide-search>
+							<MultiSelect v-model="form.cities" label="Partner city" :options="cityOptions">
 								<template #footer />
 								<template #summary>
 									<span class="text-ink-gray-8">{{ namesOf(form.cities, cityOptions, "Any city") }}</span>
@@ -330,7 +343,13 @@ function andList(values) {
 					<dl class="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-4 text-base">
 						<template v-for="row in rows" :key="row.label">
 							<dt class="text-ink-gray-6">{{ row.label }}</dt>
-							<dd class="whitespace-pre-line break-words text-ink-gray-8">{{ row.text }}</dd>
+							<dd v-if="row.label === 'Apps' && appNames.length" class="flex flex-wrap gap-x-4 gap-y-2 text-ink-gray-8">
+								<span v-for="app in appNames" :key="app" class="inline-flex items-center gap-1.5">
+									<img v-if="appLogos[app]" :src="appLogos[app]" alt="" class="size-4 shrink-0 rounded-sm" />
+									{{ app }}
+								</span>
+							</dd>
+							<dd v-else class="whitespace-pre-line break-words text-ink-gray-8">{{ row.text }}</dd>
 						</template>
 					</dl>
 					<section v-if="description" class="flex flex-col gap-2">

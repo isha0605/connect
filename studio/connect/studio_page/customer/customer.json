@@ -340,71 +340,15 @@
                "originalElement": "div"
               },
               {
-               "children": [
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "block",
-                    "size-6"
-                   ],
-                   "componentId": "cd-sites-empty-icon",
-                   "componentName": "Icon",
-                   "componentProps": {
-                    "icon": "lucide-globe"
-                   }
-                  }
-                 ],
-                 "classes": [
-                  "rounded-full",
-                  "bg-surface-gray-2",
-                  "p-3",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "cd-sites-empty-icon-wrap",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                },
-                {
-                 "classes": [
-                  "text-ink-gray-7"
-                 ],
-                 "componentId": "cd-sites-empty-title",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-base",
-                  "tag": "p",
-                  "text": "{{ sitesEmptyTitle }}"
-                 }
-                },
-                {
-                 "classes": [
-                  "max-w-xs",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "cd-sites-empty-desc",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-p-sm",
-                  "tag": "p",
-                  "text": "{{ sitesEmptyText }}"
-                 }
-                }
-               ],
-               "classes": [
-                "flex",
-                "flex-col",
-                "items-center",
-                "justify-center",
-                "gap-3",
-                "py-16",
-                "text-center"
-               ],
                "componentId": "cd-sites-empty",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div",
+               "componentName": "emptystate",
+               "isStudioComponent": true,
+               "componentProps": {
+                "message": "{{ sitesEmptyTitle }}",
+                "icon": "lucide-globe",
+                "description": "{{ sitesEmptyText }}"
+               },
+               "componentSlots": {},
                "visibilityCondition": "!sites.length"
               },
               {
@@ -528,8 +472,21 @@
                "componentProps": {
                 "fontSize": "text-p-sm",
                 "tag": "p",
-                "text": "{{ hasThread ? 'Your chat with this customer on Connect' : 'No chat with this customer on Connect yet' }}"
-               }
+                "text": "Your chat with this customer on Connect"
+               },
+               "visibilityCondition": "hasThread"
+              },
+              {
+               "componentId": "cd-messages-empty",
+               "componentName": "emptystate",
+               "isStudioComponent": true,
+               "componentProps": {
+                "icon": "lucide-message-square",
+                "message": "No chat yet",
+                "description": "When this customer messages you on Connect, the chat shows up here."
+               },
+               "componentSlots": {},
+               "visibilityCondition": "!hasThread"
               },
               {
                "baseStyles": {
@@ -1803,7 +1760,8 @@
                     "iconLeft": "lucide-plus",
                     "label": "Add follow-up",
                     "variant": "solid"
-                   }
+                   },
+                   "visibilityCondition": "followUps.length"
                   },
                   {
                    "componentEvents": {
@@ -1841,59 +1799,21 @@
                "originalElement": "div"
               },
               {
-               "children": [
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "block",
-                    "size-6"
-                   ],
-                   "componentId": "cd-followups-empty-icon",
-                   "componentName": "Icon",
-                   "componentProps": {
-                    "icon": "lucide-phone"
-                   }
-                  }
-                 ],
-                 "classes": [
-                  "rounded-full",
-                  "bg-surface-gray-2",
-                  "p-3",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "cd-followups-empty-icon-wrap",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                },
-                {
-                 "classes": [
-                  "text-ink-gray-7"
-                 ],
-                 "componentId": "cd-followups-empty-title",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-base",
-                  "tag": "p",
-                  "text": "No follow-ups yet"
-                 }
-                }
-               ],
-               "classes": [
-                "flex",
-                "flex-col",
-                "items-center",
-                "justify-center",
-                "gap-3",
-                "py-16",
-                "text-center"
-               ],
                "componentId": "cd-followups-empty",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div",
-               "visibilityCondition": "!followUps.length"
+               "componentName": "emptystate",
+               "isStudioComponent": true,
+               "componentProps": {
+                "message": "No follow-ups yet",
+                "icon": "lucide-phone",
+                "description": "Log calls and meetings with this customer to keep track of what's next.",
+                "actionLabel": "Add follow-up",
+                "action": "{{ startFollowUp }}"
+               },
+               "componentSlots": {},
+               "visibilityCondition": "!followUps.length",
+               "classes": [
+                "flex-1"
+               ]
               },
               {
                "baseStyles": {
@@ -2033,6 +1953,9 @@
               }
              ],
              "classes": [
+              "flex",
+              "min-h-full",
+              "flex-col",
               "px-3",
               "sm:px-10"
              ],
@@ -2078,59 +2001,21 @@
                "originalElement": "div"
               },
               {
-               "children": [
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "block",
-                    "size-6"
-                   ],
-                   "componentId": "cd-activity-empty-icon",
-                   "componentName": "Icon",
-                   "componentProps": {
-                    "icon": "lucide-history"
-                   }
-                  }
-                 ],
-                 "classes": [
-                  "rounded-full",
-                  "bg-surface-gray-2",
-                  "p-3",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "cd-activity-empty-icon-wrap",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                },
-                {
-                 "classes": [
-                  "text-ink-gray-7"
-                 ],
-                 "componentId": "cd-activity-empty-title",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-base",
-                  "tag": "p",
-                  "text": "No activity yet"
-                 }
-                }
-               ],
-               "classes": [
-                "flex",
-                "flex-col",
-                "items-center",
-                "justify-center",
-                "gap-3",
-                "py-16",
-                "text-center"
-               ],
                "componentId": "cd-activity-empty",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div",
-               "visibilityCondition": "!activity.length"
+               "componentName": "emptystate",
+               "isStudioComponent": true,
+               "componentProps": {
+                "message": "No activity yet",
+                "icon": "lucide-history",
+                "description": "Briefs, changes to this customer and follow-ups you log show up here.",
+                "actionLabel": "Add follow-up",
+                "action": "{{ startFollowUp }}"
+               },
+               "componentSlots": {},
+               "visibilityCondition": "!activity.length",
+               "classes": [
+                "flex-1"
+               ]
               },
               {
                "baseStyles": {
@@ -2384,6 +2269,9 @@
               }
              ],
              "classes": [
+              "flex",
+              "min-h-full",
+              "flex-col",
               "px-3",
               "sm:px-10"
              ],
@@ -2426,7 +2314,8 @@
                   "iconLeft": "lucide-plus",
                   "label": "Add note",
                   "variant": "solid"
-                 }
+                 },
+                 "visibilityCondition": "notes.length"
                 }
                ],
                "classes": [
@@ -2578,62 +2467,27 @@
                "visibilityCondition": "(notes || []).length"
               },
               {
-               "children": [
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "block",
-                    "size-6"
-                   ],
-                   "componentId": "cd-notes-empty-icon",
-                   "componentName": "Icon",
-                   "componentProps": {
-                    "icon": "lucide-sticky-note"
-                   }
-                  }
-                 ],
-                 "classes": [
-                  "rounded-full",
-                  "bg-surface-gray-2",
-                  "p-3",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "cd-notes-empty-icon-wrap",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                },
-                {
-                 "classes": [
-                  "text-ink-gray-7"
-                 ],
-                 "componentId": "cd-notes-empty-title",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-base",
-                  "tag": "p",
-                  "text": "No notes yet"
-                 }
-                }
-               ],
-               "classes": [
-                "flex",
-                "flex-col",
-                "items-center",
-                "justify-center",
-                "gap-3",
-                "py-16",
-                "text-center"
-               ],
                "componentId": "cd-notes-empty",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div",
-               "visibilityCondition": "false"
+               "componentName": "emptystate",
+               "isStudioComponent": true,
+               "componentProps": {
+                "message": "No notes yet",
+                "icon": "lucide-sticky-note",
+                "description": "Notes stay with your team. The customer never sees them.",
+                "actionLabel": "Add note",
+                "action": "{{ openNote }}"
+               },
+               "componentSlots": {},
+               "visibilityCondition": "!notes.length",
+               "classes": [
+                "flex-1"
+               ]
               }
              ],
              "classes": [
+              "flex",
+              "min-h-full",
+              "flex-col",
               "px-3",
               "sm:px-10"
              ],
@@ -4693,87 +4547,24 @@
      ]
     },
     {
-     "children": [
-      {
-       "children": [
-        {
-         "classes": [
-          "text-ink-gray-7"
-         ],
-         "componentId": "cd-decline-brief-note",
-         "componentName": "TextBlock",
-         "componentProps": {
-          "fontSize": "text-p-base",
-          "tag": "p",
-          "text": "The customer is told you are not available to take on new clients. You cannot change this answer later."
-         }
-        },
-        {
-         "children": [
-          {
-           "componentEvents": {
-            "click": {
-             "action": "Run Script",
-             "event": "click",
-             "script": "closeDeclineBrief()"
-            }
-           },
-           "componentId": "cd-decline-brief-actions-cancel",
-           "componentName": "Button",
-           "componentProps": {
-            "label": "Cancel"
-           }
-          },
-          {
-           "componentEvents": {
-            "click": {
-             "action": "Run Script",
-             "event": "click",
-             "script": "declineBrief()"
-            }
-           },
-           "componentId": "cd-decline-brief-actions-submit",
-           "componentName": "Button",
-           "componentProps": {
-            "label": "Not interested",
-            "variant": "solid",
-            "loading": "{{ answering }}",
-            "theme": "red"
-           }
-          }
-         ],
-         "classes": [
-          "flex",
-          "justify-end",
-          "gap-2",
-          "pt-2"
-         ],
-         "componentId": "cd-decline-brief-actions",
-         "componentName": "container",
-         "componentProps": {},
-         "originalElement": "div"
-        }
-       ],
-       "classes": [
-        "flex",
-        "flex-col",
-        "gap-4"
-       ],
-       "componentId": "cd-decline-brief-body",
-       "componentName": "container",
-       "componentProps": {},
-       "originalElement": "div"
-      }
-     ],
+     "blockName": "NotInterestedDialog",
      "componentId": "cd-decline-brief-dialog",
-     "componentName": "Dialog",
+     "componentName": "NotInterestedDialog",
      "componentProps": {
+      "title": "Not interested in this brief?",
+      "description": "We will let the customer know your reason.",
+      "reasons": "{{ briefDeclineReasons }}",
+      "notePlaceholder": "Add a note for the customer (optional)",
+      "noteLimit": 300,
       "modelValue": {
        "$type": "variable",
        "name": "declineBriefOpen"
       },
-      "title": "Not interested in this brief?"
-     }
+      "loading": "{{ answering }}",
+      "onConfirm": "{{ declineBrief }}"
+     },
+     "componentSlots": {},
+     "isCustomVueComponent": true
     },
     {
      "children": [
@@ -6134,5 +5925,5 @@
  "resources": [],
  "route": "/customers/:customer_id",
  "studio_app": "connect",
- "modified": "2026-11-29 22:21:00.000000"
+ "modified": "2026-12-02 19:00:00.000000"
 }

@@ -1,65 +1,37 @@
 {
  "block": {
-  "baseStyles": {
-   "alignItems": "center",
-   "display": "flex",
-   "flexDirection": "column",
-   "justifyContent": "center",
-   "padding": "40px 20px",
-   "width": "100%"
-  },
+  "baseStyles": {},
+  "classes": [
+   "flex",
+   "w-full",
+   "flex-col"
+  ],
   "children": [
    {
-    "baseStyles": {
-     "alignItems": "center",
-     "backgroundColor": "var(--surface-gray-2)",
-     "borderRadius": "9999px",
-     "display": "flex",
-     "justifyContent": "center",
-     "padding": "12px"
-    },
-    "children": [
-     {
-      "baseStyles": {
-       "color": "var(--ink-gray-5)",
-       "flexShrink": "0",
-       "height": "24px",
-       "width": "24px"
-      },
-      "componentId": "empty-state-icon",
-      "componentName": "Icon",
-      "componentProps": {
-       "icon": "{{ inputs.icon }}"
-      },
-      "componentSlots": {}
-     }
-    ],
-    "componentId": "empty-state-icon-wrap",
-    "componentName": "container",
-    "componentProps": {},
-    "componentSlots": {},
-    "originalElement": "div",
-    "visibilityCondition": "inputs.icon"
-   },
-   {
-    "baseStyles": {
-     "color": "{{ inputs.icon ? 'var(--ink-gray-7)' : 'var(--ink-gray-5)' }}",
-     "marginTop": "{{ inputs.icon ? '12px' : '0' }}",
-     "maxWidth": "260px",
-     "textAlign": "center"
-    },
-    "componentId": "empty-state-message",
-    "componentName": "TextBlock",
+    "baseStyles": {},
+    "componentId": "empty-state",
+    "componentName": "ConnectEmptyState",
     "componentProps": {
-     "fontSize": "text-base",
-     "tag": "p",
-     "text": "{{ inputs.message }}"
+     "actionLabel": "{{ inputs.actionLabel }}",
+     "actionRoute": "{{ inputs.actionRoute }}",
+     "description": "{{ inputs.description }}",
+     "icon": "{{ inputs.icon }}",
+     "message": "{{ inputs.message }}"
     },
-    "componentSlots": {}
+    "componentEvents": {
+     "action": {
+      "action": "Run Script",
+      "event": "action",
+      "script": "if (inputs.action) inputs.action();"
+     }
+    },
+    "componentSlots": {},
+    "isCustomVueComponent": true
    }
   ],
   "componentId": "empty-state-root",
   "componentName": "container",
+  "componentProps": {},
   "componentSlots": {},
   "originalElement": "div"
  },
@@ -83,11 +55,39 @@
    "input_name": "icon",
    "required": 0,
    "type": "string"
+  },
+  {
+   "default": "",
+   "description": "Supporting line shown under the message",
+   "input_name": "description",
+   "required": 0,
+   "type": "string"
+  },
+  {
+   "default": "",
+   "description": "Label of the optional button, e.g. Browse partners",
+   "input_name": "actionLabel",
+   "required": 0,
+   "type": "string"
+  },
+  {
+   "default": "",
+   "description": "App route the button opens, e.g. /partner-directory. Leave empty when passing action",
+   "input_name": "actionRoute",
+   "required": 0,
+   "type": "string"
+  },
+  {
+   "default": "",
+   "description": "Page function the button calls on click, e.g. {{ openNewProject }}, when it opens a dialog instead of a route",
+   "input_name": "action",
+   "required": 0,
+   "type": "function"
   }
  ],
  "is_disabled": 0,
  "is_standard": 1,
- "modified": "2026-11-30 16:00:16.863695",
+ "modified": "2026-12-02 17:00:00.000000",
  "modified_by": "Administrator",
  "name": "emptystate",
  "owner": "Administrator"

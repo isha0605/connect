@@ -624,7 +624,41 @@
          "slotName": "default"
         }
        },
-       "isCustomVueComponent": true
+       "isCustomVueComponent": true,
+       "visibilityCondition": "!hasNoProjects"
+      },
+      {
+       "baseStyles": {},
+       "children": [
+        {
+         "componentId": "proj-empty-state",
+         "componentName": "emptystate",
+         "componentProps": {
+          "action": "{{ openNewProject }}",
+          "actionLabel": "New project",
+          "description": "When you connect with a partner, a project is created for you. You can also create one yourself here.",
+          "icon": "lucide-briefcase-business",
+          "message": "No projects created yet"
+         },
+         "componentSlots": {},
+         "isStudioComponent": true
+        }
+       ],
+       "componentId": "proj-empty",
+       "componentName": "container",
+       "componentProps": {},
+       "componentSlots": {},
+       "originalElement": "div",
+       "visibilityCondition": "hasNoProjects",
+       "classes": [
+        "flex",
+        "min-h-0",
+        "min-w-0",
+        "flex-1",
+        "items-center",
+        "justify-center",
+        "px-4"
+       ]
       }
      ],
      "componentId": "proj-main",
@@ -662,7 +696,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-24 13:00:00.000000",
+ "modified": "2026-12-02 15:00:00.000000",
  "modified_by": "Administrator",
  "name": "projects",
  "owner": "Administrator",

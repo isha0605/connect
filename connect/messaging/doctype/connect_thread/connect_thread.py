@@ -55,13 +55,16 @@ class ConnectThread(Document):
 
 			fail_open_chat_clock(self.name)
 
-	def post_system_message(self, content):
+	def post_system_message(self, content: str, customer_content: str | None = None):
+		"""A system line in the thread. With `customer_content`, the customer side reads that
+		instead, for a line worded for each side."""
 		frappe.get_doc({
 			"doctype": "Connect Message",
 			"thread": self.name,
 			"sender": frappe.session.user,
 			"message_type": "System",
 			"content": content,
+			"customer_content": customer_content,
 		}).insert(ignore_permissions=True)
 
 	def _authorize_side_admin(self, side, user):

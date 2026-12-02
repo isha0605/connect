@@ -359,7 +359,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onShortcut))
 						role="option"
 						tabindex="-1"
 						:aria-selected="row.index === activeIndex"
-						class="flex w-full items-center gap-3 rounded px-3 py-2 text-left"
+						class="flex w-full items-center gap-3 rounded-4 px-3 py-2 text-left"
 						:class="row.index === activeIndex ? 'bg-surface-gray-2' : ''"
 						@mouseenter="activeIndex = row.index"
 						@click="select(row)"

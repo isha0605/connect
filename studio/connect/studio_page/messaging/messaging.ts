@@ -8,6 +8,7 @@ import { usePartnerRegistration } from "@app/utils/partnerRegistration"
 import { useMyContext } from "@app/utils/myContext"
 import { useQuoteBrochure } from "@app/utils/quoteBrochure"
 import { getFileOpening, openInNewTab } from "@app/utils/messageFiles"
+import { BRIEF_DECLINE_REASONS } from "@app/utils/partnerLeads"
 
 // connect.messaging.customer_identity.ANONYMOUS_USER: who the partner side sees in place of an
 // anonymous customer's people.
@@ -149,6 +150,15 @@ export default function setup(context) {
 		return [...company, ...dms].sort(
 			(a, b) => new Date(b.last_message_at).getTime() - new Date(a.last_message_at).getTime(),
 		)
+	}
+
+	// A customer with no conversations at all gets a pointer to the directory instead of an
+	// empty inbox. A ?thread= deep link (fresh Contact Partner thread) can arrive before the
+	// list reloads, so a selected thread keeps the inbox.
+	function showEmptyInbox() {
+		const loaded = Boolean(myContext.data && context.myThreads.data && context.myDMThreads.data)
+		const isCustomer = loaded && !myContext.data.partner
+		return isCustomer && !selectedThread.value && unifiedThreadList().length === 0
 	}
 
 	function currentThread() {
@@ -1636,10 +1646,10 @@ export default function setup(context) {
 		showDeclineBriefDialog.value = Boolean(declineBriefQuote.value)
 	}
 
-	function declineBrief() {
+	function declineBrief({ reasons, note }) {
 		if (decliningBrief.value) return
 		decliningBrief.value = true
-		call("connect.api.projects.decline_brief", { quote: declineBriefQuote.value })
+		call("connect.api.projects.decline_brief", { quote: declineBriefQuote.value, reasons: JSON.stringify(reasons), note })
 			.then(() => {
 				showDeclineBriefDialog.value = false
 				toast.success("The customer has been told")
@@ -1765,10 +1775,14 @@ export default function setup(context) {
 		return editableBriefs.value.find((brief) => brief.brief_message === item?.name)
 	}
 
-	// The edit posts a new card here, which is now the one to edit from.
+	// The edit posts a new card here, which is now the one to edit from. Realtime skips the
+	// sender (notify_thread_members), so this tab shows the new card itself.
 	function onRequirementsEdited(project) {
 		requirementEditProject.value = project
 		loadEditableBriefs()
+		context.messages.reload()
+		context.myThreads.reload()
+		scrollMessagesToBottom()
 	}
 
 	// The project questions' answers, in their order. Looking for is only on cards sent before
@@ -3144,6 +3158,11 @@ export default function setup(context) {
 		return member ? member.side : null
 	}
 
+	// A system line worded for each side carries the customer's version separately.
+	function systemText(item) {
+		return myOwnSide() === "Customer" && item.customer_content ? item.customer_content : item.content
+	}
+
 	function showSenderSideBadge(item) {
 		const side = senderSide(item)
 		return !!side && side !== myOwnSide()
@@ -4070,6 +4089,7 @@ export default function setup(context) {
 		confirmQuote,
 		confirmingQuote,
 		showDeclineBriefDialog,
+		briefDeclineReasons: BRIEF_DECLINE_REASONS,
 		decliningBrief,
 		declineBrief,
 		messageToDelete,
@@ -4124,6 +4144,7 @@ export default function setup(context) {
 		isFullWidthCard,
 		senderSide,
 		showSenderSideBadge,
+		systemText,
 		isGrouped,
 		groupedHoverTime,
 		groupedMessages,
@@ -4143,6 +4164,7 @@ export default function setup(context) {
 		memberImage,
 		selectedThreadType,
 		unifiedThreadList,
+		showEmptyInbox,
 		currentMessages,
 		connectWithUser,
 		isAnonymousToPartners,

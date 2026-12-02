@@ -1,0 +1,31 @@
+<script setup>
+// Connect's one empty state, after Pragati's prototype: a glyph in a quiet circle, a title, at
+// most one short line, and an optional button. Studio pages reach it through the EmptyState
+// Studio component; Vue components import it directly.
+import { Button } from "frappe-ui"
+
+defineProps({
+	icon: { type: String, default: "" },
+	message: { type: String, required: true },
+	description: { type: String, default: "" },
+	actionLabel: { type: String, default: "" },
+	// A route opens a page; without one the button emits "action" (e.g. to open a dialog).
+	actionRoute: { type: String, default: "" },
+})
+defineEmits(["action"])
+</script>
+
+<template>
+	<div class="flex w-full flex-1 flex-col items-center justify-center py-16 text-center">
+		<div v-if="icon" class="rounded-full bg-surface-gray-2 p-3 text-ink-gray-5">
+			<span :class="icon" class="block size-6" aria-hidden="true" />
+		</div>
+		<div class="mt-3 flex flex-col items-center gap-1">
+			<p class="text-base text-ink-gray-7">{{ message }}</p>
+			<p v-if="description" class="max-w-xs text-p-sm text-ink-gray-5">{{ description }}</p>
+		</div>
+		<div v-if="actionLabel" class="mt-5">
+			<Button variant="subtle" :label="actionLabel" :route="actionRoute || undefined" @click="$emit('action')" />
+		</div>
+	</div>
+</template>

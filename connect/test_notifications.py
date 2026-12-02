@@ -6,7 +6,7 @@ from frappe.tests import IntegrationTestCase, UnitTestCase
 from connect.customer.doctype.customer_project.brief import send_brief
 from connect.customer.doctype.customer_project.test_hiring import make_buyer, make_partner, make_partner_admin
 from connect.customer.doctype.project_quote.test_leads import make_member
-from connect.notifications import notify_thread_members
+from connect.notifications import _send_new_requirement_email, notify_thread_members
 
 PARTNER = "_Test Requirement Email Partner"
 OWNER = "requirement.owner@example.test"
@@ -113,3 +113,37 @@ class TestNewRequirementEmail(IntegrationTestCase):
 			{"doctype": "Connect Message", "thread": thread, "sender": SALES, "message_type": "Requirement", "content": "{}"}
 		).insert(ignore_permissions=True)
 		self.assertEqual(self.emailed(), [])
+
+	def sent_email(self, thread, card):
+		with patch("connect.notifications.frappe.sendmail") as sendmail:
+			_send_new_requirement_email(thread, COMPANY, OWNER, frappe.as_json(card))
+		mail = sendmail.call_args.kwargs
+		return mail, frappe.render_template(f"templates/emails/{mail['template']}.html", mail["args"])
+
+	def test_the_email_opens_the_lead_and_shows_each_answer(self):
+		thread = self.send_requirement("Stock and expiry")
+		card = {"apps": ["Frappe Books"], "setup": ["Spreadsheets, email and paper"], "to_solve": ["We are outgrowing what we have"]}
+
+		mail, html = self.sent_email(thread, card)
+
+		lead = frappe.db.get_value("Partner Lead", {"thread": thread}, "name")
+		self.assertEqual(mail["subject"], f"New requirement from {COMPANY}")
+		self.assertTrue(mail["args"]["action"]["link"].endswith(f"/connect/leads/{lead}"))
+		for part in (f"{COMPANY} is looking for a partner", "Frappe Books", "We are outgrowing what we have"):
+			self.assertIn(part, html)
+
+	def test_an_older_card_shows_its_setup_sentence(self):
+		thread = self.send_requirement("Stock and expiry")
+		card = {"update": True, "changes": ["Budget"], "current_situation": "Spreadsheets. Wants to solve: payroll"}
+
+		_mail, html = self.sent_email(thread, card)
+
+		for part in (f"{COMPANY} updated their requirements", "They changed Budget", "Wants to solve: payroll"):
+			self.assertIn(part, html)
+
+	def test_what_the_customer_typed_is_shown_as_text(self):
+		thread = self.send_requirement("Stock and expiry")
+
+		_mail, html = self.sent_email(thread, {"description": "<b>urgent</b>"})
+
+		self.assertIn("&lt;b&gt;urgent&lt;/b&gt;", html)
