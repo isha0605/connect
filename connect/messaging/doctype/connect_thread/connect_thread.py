@@ -12,11 +12,6 @@ from connect.team import clean_email
 
 
 class ConnectThread(Document):
-	def before_insert(self):
-		# A Starter Pack consultant works for the customer who bought it, so they know who it is.
-		if self.consultant:
-			self.is_customer_revealed = 1
-
 	def validate(self):
 		if not self.is_new():
 			# freezing customer/partner stops a partner admin's write access from silently reassigning the thread to another customer
@@ -155,14 +150,6 @@ class ConnectThread(Document):
 			frappe.throw(denied_message, frappe.PermissionError)
 		return member_doc
 
-	def reveal_customer(self):
-		"""Lets the partner side see who the customer is. It never goes back: they can't unlearn it."""
-		if self.is_customer_revealed:
-			return
-		self.is_customer_revealed = 1
-		# A system step, run for whichever side triggered it; neither may write the thread itself.
-		self.save(ignore_permissions=True)
-
 	def close(self, user):
 		"""Closes the thread, restricted to a partner admin since the customer side has no close action by spec."""
 		from connect.permissions import _is_partner_admin
@@ -194,7 +181,6 @@ def open_contact_thread(customer: str, partner: str, user: str) -> str:
 			"customer": customer,
 			"partner": partner,
 		}).insert().name
-	frappe.get_doc("Connect Thread", thread).reveal_customer()
 
 	ensure_thread_member(thread, user, "Customer", user)
 

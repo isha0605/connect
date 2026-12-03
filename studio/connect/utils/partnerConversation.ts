@@ -93,8 +93,8 @@ function quoteError(amount, weeks, note) {
 	return ""
 }
 
-// `record` is the server's lead or customer (name, thread, messages, follow_ups,
-// is_customer_revealed), `reload` reads it again after anything here changes the thread, and
+// `record` is the server's lead or customer (name, thread, messages, follow_ups),
+// `reload` reads it again after anything here changes the thread, and
 // `followUpMethod` is the page's log_*_follow_up, which also sends a meeting invite. `me` is
 // the signed-in user (a ref), and `socket` is Studio's realtime connection.
 // As CRM does with a record's emails: once the messages are on screen, ease down to the newest,
@@ -125,7 +125,6 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 			isYou: m.from === "you",
 			// P for the partner's side, C for the customer's: who wrote is plain at a glance.
 			avatarLabel: m.from === "you" ? "P" : "C",
-			isWaiting: m.kind === "bid" && !current.is_customer_revealed,
 			...(m.kind === "meeting" ? meetingCard(m, followUps) : {}),
 			// a file, and a quote's brochure
 			...(m.attachment ? fileCard(m) : {}),

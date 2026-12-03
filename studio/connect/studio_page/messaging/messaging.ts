@@ -9,10 +9,6 @@ import { useMyContext } from "@app/utils/myContext"
 import { useQuoteBrochure } from "@app/utils/quoteBrochure"
 import { getFileOpening, openInNewTab } from "@app/utils/messageFiles"
 
-// connect.messaging.customer_identity.ANONYMOUS_USER: who the partner side sees in place of an
-// anonymous customer's people.
-const ANONYMOUS_CUSTOMER = "anonymous-customer"
-
 // Raven's FileTypeIcon (apps/web/src/components/common/FileIcons/FileTypeIcon.tsx, size "lg"):
 // a 28px coloured tile with a white glyph. PDF / Word / Excel / PowerPoint are Raven's own marks;
 // the rest are the Lucide icons it uses. Keyed by extension, exactly as Raven switches on it.
@@ -165,13 +161,6 @@ export default function setup(context) {
 			unifiedThreadList().find((t) => t.name === selectedThread.value && t.convType === selectedThreadType.value) ||
 			{}
 		)
-	}
-
-	// The customer's own Requirement card says so while the partner still sees them anonymously.
-	function isAnonymousToPartners() {
-		const thread = currentThread()
-		const amCustomer = myContext.data && myContext.data.customer
-		return Boolean(amCustomer) && thread.convType !== "dm" && thread.is_customer_revealed === 0
 	}
 
 	function otherPartyName(thread) {
@@ -3328,8 +3317,6 @@ export default function setup(context) {
 	// (no separate inbox or popup — see unifiedThreadList).
 	async function connectWithUser(email) {
 		if (!email || email === (myContext.data && myContext.data.user)) return
-		// An anonymous customer has no one to message directly until they're revealed.
-		if (email === ANONYMOUS_CUSTOMER) return
 		try {
 			const thread = await call("connect.api.dm.start_dm", { user: email })
 			await context.myDMThreads.reload()
@@ -4166,7 +4153,6 @@ export default function setup(context) {
 		showEmptyInbox,
 		currentMessages,
 		connectWithUser,
-		isAnonymousToPartners,
 		highlightedMessage,
 		flashedMessage,
 		threadLinks,

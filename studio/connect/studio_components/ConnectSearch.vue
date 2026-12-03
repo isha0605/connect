@@ -1,8 +1,7 @@
 <script setup>
 // The sidebar's Search item and the search dialog it opens (also Ctrl/Cmd+K), for an approved partner
 // or a signed-in customer. It searches the lists the person's own pages load, so it never shows more
-// than those pages do, and it matches only text those pages show: an anonymous lead's company is
-// "Anonymous company" here too, so searching a guessed name can't confirm it. It also runs
+// than those pages do, and it matches only text those pages show. It also runs
 // actions: Settings for anyone, and New project for a customer, in the same dialog as the
 // Projects page's New project button.
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"

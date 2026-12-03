@@ -17,8 +17,6 @@ from connect.partner.performance_events import RequirementEvents
 from connect.partner.sla import assign_answer_deadline, record_answer, withdraw_sibling_brief_clocks
 from connect.permissions import _has_partner_access
 
-# Once the customer shows interest in the partner's quote, the partner learns who they are.
-REVEALING_STATUSES = ("Interested", "Hire Requested", "Hired")
 # A hire request waiting for the partner's answer, and the hire itself. A project has one at most.
 HIRE_STATUSES = ("Hire Requested", "Hired")
 # What the CRM shows of the brief, on the partner's Lead note there.
@@ -88,7 +86,6 @@ class ProjectQuote(Document):
 		notify_quote_update(self)
 		hand_chat_clock_to_quote(self)
 		RequirementEvents(self).send_quote_steps()
-		self._reveal_customer()
 		if self.has_value_changed("status"):
 			self._update_project_hire()
 		if self.status == "Hired" and self.has_value_changed("status"):
@@ -300,10 +297,6 @@ class ProjectQuote(Document):
 		was_hire = bool(before) and before.status in HIRE_STATUSES
 		if self.status in HIRE_STATUSES or was_hire:
 			frappe.get_doc("Customer Project", self.customer_project).follow_hire(self)
-
-	def _reveal_customer(self):
-		if self.thread and self.status in REVEALING_STATUSES and self.has_value_changed("status"):
-			frappe.get_doc("Connect Thread", self.thread).reveal_customer()
 
 	def _win_lead(self):
 		"""The partner accepting the hire wins the lead: the customer joins their Customers."""

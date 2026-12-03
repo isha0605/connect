@@ -73,8 +73,7 @@ def send_thread_invitation(member) -> None:
 		link, expires_on = issue_sign_in_link(member)
 
 	inviter = frappe.utils.get_fullname(member.added_by)
-	# The email names only the inviter, an admin of the recipient's side: naming the other side
-	# could reveal an anonymous customer to a partner.
+	# The email names only the inviter, an admin of the recipient's side.
 	frappe.sendmail(
 		recipients=[member.user],
 		subject=_("{0} added you to a conversation on Frappe Connect").format(inviter),

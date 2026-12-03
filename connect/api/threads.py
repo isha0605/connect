@@ -1,16 +1,7 @@
 import frappe
 from frappe import _
 
-from connect.messaging.customer_identity import (
-	ANONYMOUS_USER,
-	anonymous_company,
-	anonymous_profile,
-	customer_users,
-	hidden_threads,
-	hides_customer,
-	mask_message,
-)
-from connect.membership import FULL_ACCESS, OWNER
+from connect.membership import FULL_ACCESS
 from connect.messaging.doctype.connect_thread_member.connect_thread_member import get_unread_counts, mark_read
 from connect.permissions import (
 	_check_can_read,
@@ -77,8 +68,6 @@ def get_thread_admins(thread):
 		frappe.throw(_("Thread not found"))
 
 	customer_roles = _get_company_roles("Customer Team Member", "customer", thread_doc.customer)
-	if hides_customer(thread, user):
-		customer_roles = {ANONYMOUS_USER: OWNER}
 	partner_roles = _get_company_roles("Connect Partner Member", "partner", thread_doc.partner)
 	return {"Partner": partner_roles, "Customer": customer_roles}
 
@@ -99,39 +88,33 @@ def get_thread_member_profiles(thread):
 	user = frappe.session.user
 	_check_can_read(thread, user)
 
-	# Read without permission checks: _check_can_read has scoped the thread, and the partner
-	# side's reads leave out an anonymous customer's members.
-	members = frappe.get_all("Connect Thread Member", filters={"thread": thread}, fields=["user", "side"])
-	hidden = hides_customer(thread, user)
-	emails = list({m.user for m in members if not (hidden and m.side == "Customer")})
-	profiles = frappe.get_all("User", filters={"name": ["in", emails]}, fields=["name", "full_name", "user_image"]) if emails else []
-	return profiles + ([anonymous_profile()] if hidden else [])
+	# Read without permission checks: _check_can_read has scoped the thread.
+	emails = list(set(frappe.get_all("Connect Thread Member", filters={"thread": thread}, pluck="user")))
+	if not emails:
+		return []
+	return frappe.get_all("User", filters={"name": ["in", emails]}, fields=["name", "full_name", "user_image"])
 
 
 @frappe.whitelist()
 def get_thread_messages(thread):
 	"""The thread's messages, newest first, as the caller may see them: a removed member up to
-	their removal, the partner side without an anonymous customer's identity."""
+	their removal."""
 	user = frappe.session.user
 	_check_can_read(thread, user)
 
 	# Read without permission checks: scoped to the thread and the caller's membership.
-	messages = frappe.get_all(
+	return frappe.get_all(
 		"Connect Message",
 		filters=_visible_message_filters(thread, user),
 		fields=THREAD_MESSAGE_FIELDS,
 		order_by="creation desc",
 		limit=THREAD_MESSAGE_LIMIT,
 	)
-	if not hides_customer(thread, user):
-		return messages
-	customers = customer_users(thread)
-	return [mask_message(message, customers) for message in messages]
 
 
 @frappe.whitelist()
 def get_thread_members(thread):
-	"""The thread's roster. The partner side sees an anonymous customer's people as one member."""
+	"""The thread's roster."""
 	user = frappe.session.user
 	_check_can_read(thread, user)
 
@@ -141,17 +124,8 @@ def get_thread_members(thread):
 		fields=["name", "user", "side", "permission", "is_removed"],
 		order_by="creation asc",
 	)
-	if not hides_customer(thread, user):
-		mark_invited(members)
-		return members
-	partner_side = [m for m in members if m.side != "Customer"]
-	mark_invited(partner_side)
-	return partner_side + [
-		{
-			"name": ANONYMOUS_USER, "user": ANONYMOUS_USER, "side": "Customer", "permission": "Write",
-			"is_removed": 0, "is_invited": False,
-		}
-	]
+	mark_invited(members)
+	return members
 
 
 def mark_invited(members: list) -> None:
@@ -175,8 +149,7 @@ def get_my_threads():
 		"Connect Thread",
 		fields=[
 			"name", "customer", "partner", "consultant", "status", "creation",
-			"last_message_at", "last_message_preview", "last_message_sender", "is_customer_revealed",
-			"last_message",
+			"last_message_at", "last_message_preview", "last_message_sender", "last_message",
 		],
 		order_by="last_message_at desc, creation desc",
 		limit_page_length=100,
@@ -186,8 +159,6 @@ def get_my_threads():
 
 	unread_counts = get_unread_counts([t.name for t in threads], user)
 	customer_previews = _customer_previews(threads, user)
-	hidden = hidden_threads([t.name for t in threads], user)
-	customers_hidden = _hidden_customer_senders(hidden)
 	partner_logos = {
 		p.name: p.logo_icon or p.logo
 		for p in frappe.get_all(
@@ -223,15 +194,10 @@ def get_my_threads():
 
 	result = []
 	for t in threads:
-		is_hidden = t.name in hidden
-		sender = t.last_message_sender
-		if is_hidden and sender in customers_hidden.get(t.name, ()):
-			sender = ANONYMOUS_USER
 		result.append({
 			"name": t.name,
-			# A Customer's ID is its company name, so an anonymous one has neither.
-			"customer": None if is_hidden else t.customer,
-			"customer_name": anonymous_company() if is_hidden else customer_names.get(t.customer),
+			"customer": t.customer,
+			"customer_name": customer_names.get(t.customer),
 			"partner": t.partner,
 			"partner_logo": partner_logos.get(t.partner),
 			"consultant": t.consultant,
@@ -241,10 +207,9 @@ def get_my_threads():
 			"creation": t.creation,
 			"last_message": customer_previews.get(t.name) or t.last_message_preview or "",
 			"last_message_at": t.last_message_at or t.creation,
-			"last_message_sender": sender,
-			"last_message_sender_name": anonymous_company() if sender == ANONYMOUS_USER else sender_names.get(sender),
+			"last_message_sender": t.last_message_sender,
+			"last_message_sender_name": sender_names.get(t.last_message_sender),
 			"unread_count": unread_counts.get(t.name, 0),
-			"is_customer_revealed": t.is_customer_revealed,
 		})
 
 	return result
@@ -270,17 +235,6 @@ def _customer_previews(threads: list, user: str) -> dict[str, str]:
 			fields=["thread", "customer_content"],
 		)
 	}
-
-
-def _hidden_customer_senders(threads: set[str]) -> dict[str, set[str]]:
-	if not threads:
-		return {}
-	senders = {}
-	for row in frappe.get_all(
-		"Connect Thread Member", filters={"thread": ["in", list(threads)], "side": "Customer"}, fields=["thread", "user"]
-	):
-		senders.setdefault(row.thread, set()).add(row.user)
-	return senders
 
 
 @frappe.whitelist()

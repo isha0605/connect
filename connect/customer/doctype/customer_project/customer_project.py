@@ -177,10 +177,7 @@ def start_project_with_partner(partner: str, project: str | None = None, answers
 
 	doc = _existing_project_to_send(project, partner) if project else frappe.new_doc("Customer Project")
 	_save_answers(doc, answers)
-	# The customer picked this partner themselves, so the partner sees who they are, from the
-	# brief's own notifications on.
 	thread = get_or_open_thread(customer, partner, doc.user)
-	frappe.get_doc("Connect Thread", thread).reveal_customer()
 	send_brief(doc, customer, partner)
 	if doc.status == "Draft":
 		doc.status = "Shared"

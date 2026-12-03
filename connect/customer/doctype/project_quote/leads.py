@@ -8,7 +8,6 @@ from frappe.query_builder import Order
 from connect.crm_integration import crm_settings
 from connect.customer.doctype.customer_project.brief import requirement_card
 from connect.customer.doctype.customer_project.reasons import reasons_text
-from connect.messaging.customer_identity import anonymous_company
 from connect.notifications import _message_preview_text
 from connect.partner.doctype.connect_partner_member.connect_partner_member import (
 	ACCESS_LEVELS,
@@ -78,13 +77,12 @@ def get_lead(name: str) -> dict:
 			"thread": row.thread,
 			"thread_closed": row.thread_status == "Closed",
 			"company_name": row.company_name,
-			# Until the customer is interested in the partner's quote, they stay anonymous.
-			"contact": _contact(latest.customer_user) if row.is_customer_revealed else {},
+			"contact": _contact(latest.customer_user),
 			"requirements": [_requirement_row(requirement) for requirement in requirements],
 			**_customer_decline(row, requirements),
 			**_crm_owner(row),
 			"crm_stage_note": row.crm_stage_note,
-			"messages": lead_messages(row.thread, partner_side, requirements, row.is_customer_revealed),
+			"messages": lead_messages(row.thread, partner_side, requirements),
 			**_lead_records(row, requirements),
 		},
 	}
@@ -216,7 +214,6 @@ def _lead_query(partner: str):
 			Lead.probability, Lead.lost_reason, Lead.crm_owner, Lead.crm_stage_note, Lead.creation,
 			Customer.customer_name,
 			Thread.status.as_("thread_status"), Thread.last_message_at, Thread.last_message_sender,
-			Thread.is_customer_revealed,
 			Owner.full_name.as_("owner_name"),
 		)
 		.where(Lead.partner == partner)
@@ -300,7 +297,6 @@ def _list_row(row, requirements: list, partner_side: set[str]) -> dict:
 		"requirement_count": len(requirements),
 		"requirement_names": [requirement.project_name for requirement in requirements],
 		"company": _company(row),
-		"is_customer_revealed": bool(row.is_customer_revealed),
 		"stage": row.stage,
 		"owner": row.assigned_to,
 		"owner_name": row.owner_name,
@@ -352,7 +348,7 @@ def _crm_owner(row) -> dict:
 
 
 def _company(row) -> str:
-	return (row.customer_name or row.customer) if row.is_customer_revealed else anonymous_company()
+	return row.customer_name or row.customer
 
 
 def _brief_card(requirement, customer: str) -> dict:
@@ -395,9 +391,7 @@ def _contact(user: str) -> dict:
 	return {"name": contact.get("full_name"), "email": contact.get("email"), "phone": contact.get("mobile_no")}
 
 
-def lead_messages(
-	thread: str, partner_side: set[str], requirements: list, is_customer_revealed: bool
-) -> list[dict]:
+def lead_messages(thread: str, partner_side: set[str], requirements: list) -> list[dict]:
 	"""The customer's whole conversation with the partner: the lead is all of it. Read without
 	permission checks: the caller has scoped the thread to the user's partner."""
 	from connect.customer.doctype.customer_project.hiring import hire_card_statuses
@@ -418,7 +412,7 @@ def lead_messages(
 		{
 			"id": message.name,
 			"from": "you" if message.sender in partner_side else "them",
-			"author": _author(message.sender, names, partner_side, is_customer_revealed),
+			"author": names.get(message.sender) or message.sender,
 			"at": message.creation,
 			"reply_to": message.reply_to,
 			**_message_body(message),
@@ -500,12 +494,6 @@ def _card_answer(message, briefs: dict, hires: dict) -> dict:
 	if message.message_type == "Hire Request":
 		return hires.get(message.name) or {}
 	return {}
-
-
-def _author(sender: str, names: dict, partner_side: set[str], is_customer_revealed: bool) -> str:
-	if sender not in partner_side and not is_customer_revealed:
-		return anonymous_company()
-	return names.get(sender) or sender
 
 
 def _user_names(users: set[str]) -> dict:
