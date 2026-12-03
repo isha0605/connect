@@ -26,13 +26,13 @@ const STATUSES = {
 	Withdrawn: { label: "Withdrawn", theme: "gray", note: () => "You withdrew the request" },
 }
 const WAITING = ["Sent", "Opened"]
-// A withdrawn or expired request frees its place under the server's limit.
-const FREES_A_PLACE = ["Withdrawn", "Expired"]
+// Requests still waiting count toward the server's limit; an answered one makes room.
+const UNANSWERED = ["Draft", ...WAITING]
 
 const requests = ref([])
 const partnerName = ref("")
 const defaultMessage = ref("")
-const maxPastProjects = ref(0)
+const maxOpenRequests = ref(0)
 const loading = ref(true)
 const loadError = ref("")
 
@@ -46,7 +46,7 @@ async function load() {
 		requests.value = page.requests
 		partnerName.value = page.partner_company_name
 		defaultMessage.value = page.default_message
-		maxPastProjects.value = page.max_past_projects
+		maxOpenRequests.value = page.max_open_requests
 		loadError.value = ""
 	} catch (error) {
 		loadError.value =
@@ -91,7 +91,7 @@ const rows = computed(() =>
 	}),
 )
 const isAtLimit = computed(
-	() => requests.value.filter((request) => !FREES_A_PLACE.includes(request.status)).length >= maxPastProjects.value,
+	() => requests.value.filter((request) => UNANSWERED.includes(request.status)).length >= maxOpenRequests.value,
 )
 const hasActions = (row) => row.actions.some((action) => action.condition())
 
@@ -175,7 +175,7 @@ async function save(send) {
 	<div class="flex min-h-0 flex-1 flex-col">
 		<div v-if="!loading && !loadError && rows.length" class="flex shrink-0 justify-end px-5 py-3">
 			<p v-if="isAtLimit" class="text-p-sm text-ink-gray-5">
-				You can add up to {{ maxPastProjects }} past projects. Withdraw a request that's still waiting to add another.
+				You can have up to {{ maxOpenRequests }} open review requests. Withdraw one or wait for an answer to add another.
 			</p>
 			<Button v-else variant="solid" label="Add past project" @click="openAdd">
 				<template #prefix><span class="lucide-plus size-4" /></template>

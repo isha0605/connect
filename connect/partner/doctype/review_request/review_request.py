@@ -12,13 +12,15 @@ LINK_DAYS = 30
 REMIND_AFTER_DAYS = 3
 SENT_A_DAY = 20
 MESSAGE_MAX_LENGTH = 1000
-# Keeps the profile to a partner's strongest past work, not every project it can find a contact for.
-MAX_PAST_PROJECTS = 5
+# A partner asks a few customers at a time; an answered request makes room for the next.
+MAX_OPEN_REQUESTS = 5
 # Where the emailed link opens: it says who is asking, and acts only when the customer answers.
 REVIEW_PAGE = "/connect/review-request"
 
 # The link works while the request is in one of these.
 OPEN = ("Sent", "Opened")
+# Still waiting, so it counts toward MAX_OPEN_REQUESTS; the partner can withdraw any of these.
+UNANSWERED = ("Draft", *OPEN)
 # A partner may ask the same person again only after one of these.
 ASK_AGAIN = ("Expired", "Withdrawn")
 NEXT_STATUSES = {
@@ -130,10 +132,11 @@ class ReviewRequest(Document):
 			frappe.throw(_("{0} is your own company's email address. Ask a customer instead.").format(self.contact_email))
 
 	def _check_under_limit(self):
-		"""A withdrawn or expired request frees its place; every other one keeps it."""
-		count = frappe.db.count("Review Request", {"partner": self.partner, "status": ["not in", ASK_AGAIN]})
-		if count >= MAX_PAST_PROJECTS:
-			frappe.throw(_("You can add up to {0} past projects.").format(MAX_PAST_PROJECTS))
+		count = frappe.db.count("Review Request", {"partner": self.partner, "status": ["in", UNANSWERED]})
+		if count >= MAX_OPEN_REQUESTS:
+			frappe.throw(
+				_("You can have up to {0} open review requests. Withdraw one or wait for an answer.").format(MAX_OPEN_REQUESTS)
+			)
 
 	def _check_not_asked_before(self):
 		asked = frappe.db.exists(
@@ -273,7 +276,7 @@ def past_projects() -> dict:
 		"requests": my_requests(),
 		"partner_company_name": frappe.db.get_value("Partner", _my_partner(), "company_name"),
 		"default_message": default_message(),
-		"max_past_projects": MAX_PAST_PROJECTS,
+		"max_open_requests": MAX_OPEN_REQUESTS,
 	}
 
 
