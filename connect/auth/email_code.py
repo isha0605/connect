@@ -28,6 +28,20 @@ def demo_sign_in() -> bool:
 	return bool(frappe.conf.developer_mode and frappe.conf.get("connect_demo_sign_in"))
 
 
+def get_test_sign_in_code(email: str) -> str | None:
+	"""Staging testers only: the fixed code from the site's connect_test_sign_in setting, for an
+	email on its list. A System User can change anything from Desk, so they always get a real code."""
+	setting = frappe.conf.get("connect_test_sign_in") or {}
+	code = str(setting.get("code") or "")
+	listed = {listed_email.lower() for listed_email in setting.get("emails") or []}
+	if not code or email.lower() not in listed:
+		return None
+
+	if frappe.db.get_value("User", email, "user_type") != "Website User":
+		return None
+	return code
+
+
 class EmailCode:
 	TTL_SECONDS = 10 * 60
 	MAX_ATTEMPTS = 5
@@ -45,13 +59,15 @@ class EmailCode:
 	def send(self, subject, heading, details=None):
 		"""Email a fresh code. Wrong tries carry over, so a resend can't reset the lock; the
 		sign-up details are kept from the first request unless new ones are given. With demo
-		sign-in on, the code is returned instead of emailed."""
+		sign-in on, the code is returned instead of emailed; a listed tester's fixed code is not
+		emailed at all."""
 		pending = self.pending or {}
 		attempts = pending.get("attempts", 0)
 		if attempts >= self.MAX_ATTEMPTS:
 			self._throw_locked()
 
-		code = f"{secrets.randbelow(900_000) + 100_000}"
+		test_code = get_test_sign_in_code(self.email)
+		code = test_code or f"{secrets.randbelow(900_000) + 100_000}"
 		self._store(
 			{
 				"code_hash": self._hash(code),
@@ -59,6 +75,8 @@ class EmailCode:
 				"details": {**(pending.get("details") or {}), **{k: v for k, v in (details or {}).items() if v}},
 			}
 		)
+		if test_code:
+			return None
 		if demo_sign_in():
 			return code
 		if frappe.conf.developer_mode:
