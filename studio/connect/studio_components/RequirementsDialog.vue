@@ -10,7 +10,6 @@ import {
 	PROBLEM_OPTIONS,
 	SYSTEM_OPTIONS,
 } from "@app/utils/recommendation"
-import { blankCriteria } from "@app/utils/partnerCriteria"
 import {
 	MISSING_ANSWERS,
 	OTHER_SYSTEM,
@@ -40,8 +39,6 @@ let initial = ""
 const tried = ref(false)
 const sending = ref(false)
 const sendError = ref("")
-const cityOptions = ref([])
-const tierOptions = ref([])
 const descriptionField = ref(null)
 const scroller = ref(null)
 // The reading view's height, which editing keeps: the form scrolls inside the same dialog.
@@ -49,7 +46,6 @@ let readingHeight = 0
 // Rounding at display scaling, and the line gap under the inline dialog, take a few pixels.
 const SAFETY_GAP = 16
 
-const criteria = computed(() => ({ ...blankCriteria(), ...(props.project?.criteria || {}) }))
 const canEdit = computed(() => !props.card && props.project?.status === "Shared")
 const lockNote = computed(() => {
 	if (props.card) return ""
@@ -68,10 +64,11 @@ const sendLabel = computed(() => `Send to ${recipients.value} ${recipients.value
 const errors = computed(() => (tried.value ? missingAnswers(form.value, EDITED) : {}))
 
 // The rows come from the server (brief.requirement_rows), the same for the project and each
-// card. A card sent before the rows were kept falls back to the fields it carried.
+// card. A card sent before the rows were kept falls back to the fields it carried. Cards sent
+// before partner tier and city were dropped still carry a "Looking for" row, hidden here.
 const rows = computed(() => {
 	if (!props.card) return props.project?.requirement_rows || []
-	if (props.card.rows) return props.card.rows
+	if (props.card.rows) return props.card.rows.filter((row) => row.label !== "Looking for")
 	const c = props.card
 	// "Spreadsheets…. Wants to solve: payroll…" (or "Wants fixed:") holds both Today and To fix.
 	const [today, toFix = ""] = String(c.current_situation || "").split(/\.\s*Wants (?:to solve|fixed):\s*/)
@@ -81,7 +78,6 @@ const rows = computed(() => {
 		{ label: "Apps", text: andList(Array.isArray(c.apps) ? c.apps : []) },
 		{ label: "Today", text: today },
 		{ label: "To fix", text: toFix ? toFix.charAt(0).toUpperCase() + toFix.slice(1) : "" },
-		{ label: "Looking for", text: c.partner_brief },
 		{ label: "Company", text: [c.industry, size && `${size} employees`].filter(Boolean).join(" · ") },
 	].filter((row) => row.text)
 })
@@ -123,15 +119,12 @@ function startEditing() {
 		systems: [...(current.systems || [])],
 		other_system: current.other_system || "",
 		problems: [...(current.problems || [])],
-		cities: [...criteria.value.cities],
-		tiers: [...criteria.value.tiers],
 		description: current.description || "",
 	}
 	initial = comparable(form.value)
 	tried.value = false
 	sendError.value = ""
 	editing.value = true
-	loadOptions()
 	nextTick(fitDescription)
 }
 
@@ -141,21 +134,10 @@ function loadAppLogos() {
 		.catch(() => {})
 }
 
-// Every listed partner's cities and tiers, not only the project's matches: an edit goes to the
-// partners who have the brief whatever is picked, and a narrow match can leave both lists empty.
-function loadOptions() {
-	call("connect.api.projects.partner_criteria")
-		.then((facets) => {
-			cityOptions.value = (facets?.cities || []).map((c) => ({ label: c.value, value: c.value }))
-			tierOptions.value = (facets?.tiers || []).map((t) => ({ label: t.value, value: t.value }))
-		})
-		.catch(() => {})
-}
-
 function payload() {
-	const { cities, tiers, ...answers } = form.value
+	const answers = { ...form.value }
 	if (!usesOtherSystems(answers.operations)) answers.systems = []
-	return JSON.stringify({ ...answers, description: answers.description.trim(), criteria: { cities, tiers } })
+	return JSON.stringify({ ...answers, description: answers.description.trim() })
 }
 
 function send() {
@@ -311,21 +293,6 @@ function andList(values) {
 								<span class="text-ink-gray-8">{{ fixedSummary }}</span>
 							</template>
 						</MultiSelect>
-						<!-- "Partner" in both labels: on their own, City and Tier read as yours. -->
-						<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-							<MultiSelect v-model="form.cities" label="Partner city" :options="cityOptions">
-								<template #footer />
-								<template #summary>
-									<span class="text-ink-gray-8">{{ namesOf(form.cities, cityOptions, "Any city") }}</span>
-								</template>
-							</MultiSelect>
-							<MultiSelect v-model="form.tiers" label="Partner tier" :options="tierOptions" hide-search>
-								<template #footer />
-								<template #summary>
-									<span class="text-ink-gray-8">{{ namesOf(form.tiers, tierOptions, "Any tier") }}</span>
-								</template>
-							</MultiSelect>
-						</div>
 						<FormControl
 							ref="descriptionField"
 							v-model="form.description"
