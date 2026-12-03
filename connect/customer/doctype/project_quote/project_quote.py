@@ -210,7 +210,9 @@ class ProjectQuote(Document):
 			customer_message = _("{0} is not available to take on new clients right now.").format(company_name)
 		else:
 			customer_message = _("{0} is not taking up this brief. Reason: {1}").format(company_name, reasons)
-		message = _("You said Not interested to this brief. Reason: {0}").format(reasons) if reasons else ""
+		# The whole partner team reads this line, so it names who declined.
+		decliner = frappe.utils.get_fullname(frappe.session.user)
+		message = _("{0} said Not interested to this brief. Reason: {1}").format(decliner, reasons) if reasons else ""
 		frappe.get_doc("Connect Thread", self.thread).post_system_message(message or customer_message, customer_message)
 
 	def _post_customer_decline(self):
@@ -223,14 +225,17 @@ class ProjectQuote(Document):
 		)
 		if self.not_interested_note:
 			message += " · " + _("Note: {0}").format(self.not_interested_note)
-		customer_message = _("You're not taking this forward · {0}").format(reasons)
+		# The whole customer team reads this line, so it names who declined.
+		customer_message = _("{0} isn't taking this forward · {1}").format(
+			frappe.utils.get_fullname(frappe.session.user), reasons
+		)
 		frappe.get_doc("Connect Thread", self.thread).post_system_message(message, customer_message)
 
 	def _post_customer_restore(self):
 		if not self.thread:
 			return
 		message = _("{0} is considering your quote again.").format(self._customer_company())
-		customer_message = _("You're taking this forward again")
+		customer_message = _("{0} is taking this forward again").format(frappe.utils.get_fullname(frappe.session.user))
 		frappe.get_doc("Connect Thread", self.thread).post_system_message(message, customer_message)
 
 	def _customer_company(self) -> str:

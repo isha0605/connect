@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 
 from connect.membership import FULL_ACCESS
+from connect.notifications import _message_preview_text
 from connect.messaging.doctype.connect_thread_member.connect_thread_member import get_unread_counts, mark_read
 from connect.permissions import (
 	_check_can_read,
@@ -227,8 +228,9 @@ def _customer_previews(threads: list, user: str) -> dict[str, str]:
 	last_messages = [t.last_message for t in threads if t.name in on_customer_side and t.last_message]
 	if not last_messages:
 		return {}
+	# Cut like every other preview (see _message_preview_text).
 	return {
-		message.thread: message.customer_content
+		message.thread: _message_preview_text({"content": message.customer_content})
 		for message in frappe.get_all(
 			"Connect Message",
 			filters={"name": ["in", last_messages], "customer_content": ["is", "set"]},

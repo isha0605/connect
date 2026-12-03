@@ -166,18 +166,27 @@ def notify_thread_members(doc, method=None):
 
 
 def _notify_by_bell(doc, members: list[str]) -> None:
-	enqueue_create_notification(
-		members,
-		{
-			"type": "Alert",
-			"document_type": "Connect Thread",
-			"document_name": doc.thread,
-			"subject": frappe.utils.strip_html(_bell_subject(doc))[:140],
-			"from_user": doc.sender,
-			# Opens the thread at this message (Messaging scrolls to and highlights it).
-			"link": f"/messaging?thread={doc.thread}&message={doc.name}",
-		},
-	)
+	"""A bell notification for each member. A system line worded for each side gives the
+	customer side its own wording, as the chat does."""
+	customer_side = _customer_side_members(doc.thread, members) if doc.customer_content else set()
+	for recipients, subject in (
+		(set(members) - customer_side, _bell_subject(doc)),
+		(customer_side, doc.customer_content),
+	):
+		if not recipients:
+			continue
+		enqueue_create_notification(
+			list(recipients),
+			{
+				"type": "Alert",
+				"document_type": "Connect Thread",
+				"document_name": doc.thread,
+				"subject": frappe.utils.strip_html(subject)[:140],
+				"from_user": doc.sender,
+				# Opens the thread at this message (Messaging scrolls to and highlights it).
+				"link": f"/messaging?thread={doc.thread}&message={doc.name}",
+			},
+		)
 
 
 def _bell_subject(doc) -> str:
@@ -185,6 +194,16 @@ def _bell_subject(doc) -> str:
 		return "Shared requirement details"
 	# A Hire Request's content is a JSON snapshot, so the bell shows the sidebar's preview of it.
 	return _message_preview_text(doc.as_dict())
+
+
+def _customer_side_members(thread: str, members: list[str]) -> set[str]:
+	return set(
+		frappe.get_all(
+			"Connect Thread Member",
+			filters={"thread": thread, "user": ["in", members], "side": "Customer"},
+			pluck="user",
+		)
+	)
 
 
 def notify_message_deleted(doc):
