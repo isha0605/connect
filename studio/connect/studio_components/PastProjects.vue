@@ -166,9 +166,8 @@ async function save(send) {
 
 <template>
 	<div class="flex min-h-0 flex-1 flex-col">
-		<div class="flex shrink-0 flex-wrap items-center justify-between gap-2 px-5 py-3">
-			<p class="text-p-base text-ink-gray-5">Projects you did before Connect, and the customers you asked for a review.</p>
-			<Button v-if="!loadError" variant="solid" label="Add past project" @click="openAdd">
+		<div v-if="!loading && !loadError && rows.length" class="flex shrink-0 justify-end px-5 py-3">
+			<Button variant="solid" label="Add past project" @click="openAdd">
 				<template #prefix><span class="lucide-plus size-4" /></template>
 			</Button>
 		</div>
