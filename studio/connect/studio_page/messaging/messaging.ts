@@ -8,6 +8,7 @@ import { usePartnerRegistration } from "@app/utils/partnerRegistration"
 import { useMyContext } from "@app/utils/myContext"
 import { useQuoteBrochure } from "@app/utils/quoteBrochure"
 import { getFileOpening, openInNewTab } from "@app/utils/messageFiles"
+import { templatesEmptyCopy } from "@app/utils/messageTemplates"
 
 // Raven's FileTypeIcon (apps/web/src/components/common/FileIcons/FileTypeIcon.tsx, size "lg"):
 // a 28px coloured tile with a white glyph. PDF / Word / Excel / PowerPoint are Raven's own marks;
@@ -448,10 +449,25 @@ export default function setup(context) {
 		)
 	}
 
-	function templatesEmptyMessage() {
-		if (templateSearchQuery.value.trim()) return "No templates match your search."
-		if (templateScopeFilter.value === "All") return "No templates yet."
-		return "No " + templateScopeLabel(templateScopeFilter.value).toLowerCase() + " templates yet."
+	function templatesEmptyState() {
+		return templatesEmptyCopy(templateScopeFilter.value, !!templateSearchQuery.value.trim())
+	}
+
+	// The header's New hides while the empty state offers the same button.
+	function showsNewTemplateButton() {
+		return filteredMessageTemplates().length > 0 || templatesEmptyState().actionLabel !== "New template"
+	}
+
+	// Clears the search, or opens a new template in the scope being looked at.
+	function onTemplatesEmptyAction() {
+		if (templateSearchQuery.value.trim()) {
+			setInputText(inputElement("templates-search", "input"), "")
+			templateSearchQuery.value = ""
+			return
+		}
+		const scope = templateScopeFilter.value
+		openNewTemplate()
+		if (scope === "Team") newTemplateScope.value = "Team"
 	}
 
 	// Global templates are side-wide, so they're created by an admin in Desk, not from here.
@@ -3931,7 +3947,9 @@ export default function setup(context) {
 		filteredMessageTemplates,
 		templateScopeFilterOptions,
 		templateScopeLabel,
-		templatesEmptyMessage,
+		templatesEmptyState,
+		onTemplatesEmptyAction,
+		showsNewTemplateButton,
 		openTemplatesDialog,
 		onTemplateSearchInput,
 		newTemplateTitle,

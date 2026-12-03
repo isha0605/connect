@@ -4995,7 +4995,8 @@
               "theme": "gray",
               "variant": "subtle"
              },
-             "componentSlots": {}
+             "componentSlots": {},
+             "visibilityCondition": "showsNewTemplateButton()"
             }
            ],
            "componentId": "templates-list-header",
@@ -5271,7 +5272,11 @@
            "componentId": "templates-grid-empty",
            "componentName": "emptystate",
            "componentProps": {
-            "message": "{{ templatesEmptyMessage() }}"
+            "action": "{{ onTemplatesEmptyAction }}",
+            "actionLabel": "{{ templatesEmptyState().actionLabel }}",
+            "description": "{{ templatesEmptyState().description }}",
+            "icon": "{{ templatesEmptyState().icon }}",
+            "message": "{{ templatesEmptyState().message }}"
            },
            "componentSlots": {},
            "isStudioComponent": true,
