@@ -12,6 +12,8 @@ LINK_DAYS = 30
 REMIND_AFTER_DAYS = 3
 SENT_A_DAY = 20
 MESSAGE_MAX_LENGTH = 1000
+# Keeps the profile to a partner's strongest past work, not every project it can find a contact for.
+MAX_PAST_PROJECTS = 5
 # Where the emailed link opens: it says who is asking, and acts only when the customer answers.
 REVIEW_PAGE = "/connect/review-request"
 
@@ -48,6 +50,8 @@ class ReviewRequest(Document):
 		if len(self.message) > MESSAGE_MAX_LENGTH:
 			frappe.throw(_("Keep your message under {0} characters.").format(MESSAGE_MAX_LENGTH))
 		self.is_free_email = email_domain(self.contact_email) in FREE_EMAIL_DOMAINS
+		if self.is_new():
+			self._check_under_limit()
 		if self.is_new() or self.has_value_changed("contact_email"):
 			self._check_not_the_partners_own()
 			self._check_not_asked_before()
@@ -124,6 +128,12 @@ class ReviewRequest(Document):
 		domain = email_domain(self.contact_email)
 		if domain not in FREE_EMAIL_DOMAINS and domain in partner_domains(self.partner):
 			frappe.throw(_("{0} is your own company's email address. Ask a customer instead.").format(self.contact_email))
+
+	def _check_under_limit(self):
+		"""A withdrawn or expired request frees its place; every other one keeps it."""
+		count = frappe.db.count("Review Request", {"partner": self.partner, "status": ["not in", ASK_AGAIN]})
+		if count >= MAX_PAST_PROJECTS:
+			frappe.throw(_("You can add up to {0} past projects.").format(MAX_PAST_PROJECTS))
 
 	def _check_not_asked_before(self):
 		asked = frappe.db.exists(
@@ -263,6 +273,7 @@ def past_projects() -> dict:
 		"requests": my_requests(),
 		"partner_company_name": frappe.db.get_value("Partner", _my_partner(), "company_name"),
 		"default_message": default_message(),
+		"max_past_projects": MAX_PAST_PROJECTS,
 	}
 
 
