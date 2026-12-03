@@ -138,9 +138,6 @@ def requirement_rows(doc, company) -> list[dict]:
 	"""The requirements as one label and value per answer, blank ones left out: what the
 	Requirements dialog shows, on the project page and from each card in a chat."""
 	criteria = get_partner_criteria(doc)
-	place = criteria["cities"] or criteria["countries"]
-	tier = _("{0} tier").format(_listed(criteria["tiers"], _("or"))) if criteria["tiers"] else _("Any tier")
-	looking_for = [tier, _("in {0}").format(_listed(place, _("or"))) if place else _("anywhere")]
 	today = [answer_label("operations", doc.operations), _uses(doc)]
 	size = answer_label("employees", company.company_size) if company else ""
 	industries = company.get_industries() if company else []
@@ -149,7 +146,6 @@ def requirement_rows(doc, company) -> list[dict]:
 		(_("Apps"), _listed(criteria["apps"])),
 		(_("Today"), ". ".join(filter(None, today))),
 		(_("To fix"), ", ".join(filter(None, (answer_label("problems", p) for p in frappe.parse_json(doc.problems) or [])))),
-		(_("Looking for"), ", ".join(looking_for)),
 		(
 			_("Company"),
 			" · ".join(filter(None, [_listed(industries), size and _("{0} employees").format(size), company and company.country])),

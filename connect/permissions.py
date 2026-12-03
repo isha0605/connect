@@ -376,35 +376,10 @@ def has_message_permission(doc, ptype="read", user=None, **kwargs):
 				return False
 		return True
 
-	if _is_anonymous_customer_row(doc.thread, user, doc.get("sender")):
-		return False
 	# removed members keep a frozen view up to the moment they were removed
 	if not membership.is_removed:
 		return True
 	return bool(doc.get("creation")) and doc.creation <= membership.removed_on
-
-
-def _is_anonymous_customer_row(thread, user, customer_user):
-	"""A row that would tell the partner side who an anonymous customer is: the masked APIs in
-	connect.api.threads serve it instead."""
-	from connect.messaging.customer_identity import customer_users, hides_customer
-
-	return hides_customer(thread, user) and customer_user in customer_users(thread)
-
-
-def _anonymous_customer_sql(user, table, user_column):
-	"""SQL that holds for a row of `table` whose `user_column` is the customer side of a thread
-	where `user` writes for the partner and the customer is still anonymous."""
-	return f"""exists (
-		select 1 from `tabConnect Thread` anon_thread
-		join `tabConnect Thread Member` anon_viewer
-			on anon_viewer.thread = anon_thread.name and anon_viewer.user = {user} and anon_viewer.side = 'Partner'
-		join `tabConnect Thread Member` anon_customer
-			on anon_customer.thread = anon_thread.name and anon_customer.side = 'Customer'
-		where anon_thread.name = `{table}`.thread
-		and anon_thread.is_customer_revealed = 0
-		and anon_customer.user = `{table}`.{user_column}
-	)"""
 
 
 def get_message_permission_query_conditions(user, doctype=None):
@@ -417,7 +392,7 @@ def get_message_permission_query_conditions(user, doctype=None):
 		and ctm.user = {escaped_user}
 		and (ctm.is_removed = 0 or `tabConnect Message`.creation <= ctm.removed_on)
 		and {_visible_thread_member_sql(user, "ctm")}
-	) and not {_anonymous_customer_sql(escaped_user, "tabConnect Message", "sender")}"""
+	)"""
 
 
 def has_thread_member_permission(doc, ptype="read", user=None, **kwargs):
@@ -441,8 +416,6 @@ def has_thread_member_permission(doc, ptype="read", user=None, **kwargs):
 		return False
 
 	# read: any active member of the same thread can see the roster
-	if doc.side == "Customer" and _is_anonymous_customer_row(doc.thread, user, doc.user):
-		return False
 	return bool(_thread_membership(doc.thread, user))
 
 
@@ -453,7 +426,7 @@ def get_thread_member_permission_query_conditions(user, doctype=None):
 	return f"""`tabConnect Thread Member`.thread in (
 		select own.thread from `tabConnect Thread Member` own
 		where own.user = {escaped_user} and {_visible_thread_member_sql(user, "own")}
-	) and not {_anonymous_customer_sql(escaped_user, "tabConnect Thread Member", "user")}"""
+	)"""
 
 
 def has_dm_thread_permission(doc, ptype="read", user=None, **kwargs):

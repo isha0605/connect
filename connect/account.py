@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 
 from connect.customer.doctype.customer.customer import get_customer_for_user
+from connect.customer.doctype.project_quote.project_quote import PARTNER_DECLINE_REASONS
 from connect.membership import FULL_ACCESS, MEMBER
 from connect.notifications import unread_notification_count
 from connect.partner.doctype.connect_partner_member.connect_partner_member import (
@@ -121,6 +122,8 @@ def partner_access(membership) -> dict:
 	is_approved = verification_status == VERIFIED
 	return {
 		"company_name": company_name,
+		# The Not interested dialog on a brief offers these; the server accepts only these.
+		"brief_decline_reasons": list(PARTNER_DECLINE_REASONS),
 		# the partner pages show Frappe Cloud revenue and bills in it
 		"currency": currency,
 		# Approving the partner's application verifies the partner. Until then the sidebar has only

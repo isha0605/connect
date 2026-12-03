@@ -1151,18 +1151,6 @@
                            },
                            "originalElement": "div",
                            "visibilityCondition": "dataItem.attachment"
-                          },
-                          {
-                           "classes": [
-                            "mt-3"
-                           ],
-                           "componentId": "cd-msg-bid-waiting",
-                           "componentName": "Badge",
-                           "componentProps": {
-                            "label": "Waiting on their decision",
-                            "theme": "gray"
-                           },
-                           "visibilityCondition": "dataItem.isWaiting"
                           }
                          ],
                          "classes": [
@@ -4872,7 +4860,8 @@
               "theme": "gray",
               "variant": "subtle"
              },
-             "componentSlots": {}
+             "componentSlots": {},
+             "visibilityCondition": "showsNewTemplateButton()"
             }
            ],
            "componentId": "templates-list-header",
@@ -5148,7 +5137,11 @@
            "componentId": "templates-grid-empty",
            "componentName": "emptystate",
            "componentProps": {
-            "message": "{{ templatesEmptyMessage() }}"
+            "action": "{{ onTemplatesEmptyAction }}",
+            "actionLabel": "{{ templatesEmptyState().actionLabel }}",
+            "description": "{{ templatesEmptyState().description }}",
+            "icon": "{{ templatesEmptyState().icon }}",
+            "message": "{{ templatesEmptyState().message }}"
            },
            "componentSlots": {},
            "isStudioComponent": true,
@@ -5925,5 +5918,5 @@
  "resources": [],
  "route": "/customers/:customer_id",
  "studio_app": "connect",
- "modified": "2026-12-02 19:00:00.000000"
+ "modified": "2026-12-03 10:00:00.000000"
 }

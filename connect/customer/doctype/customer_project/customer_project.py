@@ -22,6 +22,7 @@ from connect.customer.doctype.customer_project.questions import (
 )
 from connect.partner.cloud_integration import queue_cloud_link
 from connect.partner.performance_events import send_project_events
+from connect.customer.doctype.customer_project.reasons import picked_reasons
 from connect.customer.doctype.customer_project.project_notifications import (
 	notify_project_created,
 	notify_project_step,
@@ -176,10 +177,7 @@ def start_project_with_partner(partner: str, project: str | None = None, answers
 
 	doc = _existing_project_to_send(project, partner) if project else frappe.new_doc("Customer Project")
 	_save_answers(doc, answers)
-	# The customer picked this partner themselves, so the partner sees who they are, from the
-	# brief's own notifications on.
 	thread = get_or_open_thread(customer, partner, doc.user)
-	frappe.get_doc("Connect Thread", thread).reveal_customer()
 	send_brief(doc, customer, partner)
 	if doc.status == "Draft":
 		doc.status = "Shared"
@@ -434,13 +432,11 @@ def _not_interested_answer(status: str, reasons: str | list | None, note: str | 
 	quote; any other status clears them."""
 	if status != "Not Interested":
 		return None, None
-	picked = frappe.parse_json(reasons) if isinstance(reasons, str) else reasons
-	if not isinstance(picked, list) or not picked or not set(picked) <= set(NOT_INTERESTED_REASONS):
-		frappe.throw(_("Tell the partner why you're not interested."))
+	picked = picked_reasons(reasons, NOT_INTERESTED_REASONS, _("Tell the partner why you're not interested."))
 	note = (note or "").strip()
 	if len(note) > HIRE_NOTE_LIMIT:
 		frappe.throw(_("Keep the note under {0} characters.").format(HIRE_NOTE_LIMIT))
-	return "\n".join(reason for reason in NOT_INTERESTED_REASONS if reason in picked), note or None
+	return picked, note or None
 
 
 # The name shows in the project's header and on partners' leads; Data holds up to 140.

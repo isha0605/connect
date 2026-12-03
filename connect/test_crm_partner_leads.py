@@ -79,7 +79,11 @@ class IntegrationTestPartnerLeadsInFrappeCRM(IntegrationTestCase):
 		)
 
 	def queued_customers(self):
-		return [call.kwargs.get("customer") for call in self.enqueue.call_args_list if call.kwargs.get("customer")]
+		return [
+			call.kwargs["customer"]
+			for call in self.enqueue.call_args_list
+			if call.args and call.args[0] == "connect.crm_partner_leads.sync_customer_lead"
+		]
 
 	def test_a_partners_brief_is_queued_and_frappes_own_leads_are_left_out(self):
 		with patch(f"{MODULE}.frappe_crm", return_value=SETTINGS):
