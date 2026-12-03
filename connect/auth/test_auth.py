@@ -303,3 +303,64 @@ class IntegrationTestDemoSignIn(IntegrationTestCase):
 		reply = self.send(developer_mode=1, connect_demo_sign_in=0)
 		self.assertNotIn("demo_code", reply)
 		self.sendmail.assert_called_once()
+
+
+class IntegrationTestTestSignIn(IntegrationTestCase):
+	"""Staging testers: an email on the connect_test_sign_in list signs in with its fixed code,
+	and no email is sent. Anyone else, and any System User, gets an emailed code as always."""
+
+	CODE = "123456"
+
+	def setUp(self):
+		patch("connect.auth.email_code.demo_sign_in", return_value=False).start()
+		self.sendmail = patch("frappe.sendmail").start()
+		self.login_manager = MagicMock()
+		patch.object(frappe.local, "login_manager", self.login_manager, create=True).start()
+
+	def tearDown(self):
+		patch.stopall()
+
+	def user(self, roles=()):
+		email = new_email("tester")
+		user = frappe.get_doc({"doctype": "User", "email": email, "first_name": "Tester", "send_welcome_email": 0})
+		for role in roles:
+			user.append("roles", {"role": role})
+		user.insert(ignore_permissions=True)
+		return email
+
+	def list_testers(self, *emails):
+		setting = {"connect_test_sign_in": {"code": self.CODE, "emails": list(emails)}}
+		patch.dict(frappe.conf, setting).start()
+
+	def test_a_listed_tester_signs_in_with_the_fixed_code_and_gets_no_email(self):
+		email = self.user()
+		self.list_testers(email.upper())
+		send_code(email)
+		self.sendmail.assert_not_called()
+
+		verify_code(email, self.CODE)
+		self.login_manager.login_as.assert_called_once_with(email)
+
+	def test_an_email_not_on_the_list_gets_an_emailed_code(self):
+		email = self.user()
+		self.list_testers(self.user())
+		send_code(email)
+		self.sendmail.assert_called_once()
+		with self.assertRaises(EmailCodeError):
+			verify_code(email, self.CODE)
+
+	def test_a_listed_system_user_gets_an_emailed_code(self):
+		email = self.user(roles=["System Manager"])
+		self.list_testers(email)
+		send_code(email)
+		self.sendmail.assert_called_once()
+
+	def test_wrong_tries_still_lock_a_tester(self):
+		email = self.user()
+		self.list_testers(email)
+		send_code(email)
+		for _ in range(EmailCode.MAX_ATTEMPTS):
+			with self.assertRaises(EmailCodeError):
+				verify_code(email, "000000")
+		with self.assertRaises(EmailCodeError):
+			verify_code(email, self.CODE)
