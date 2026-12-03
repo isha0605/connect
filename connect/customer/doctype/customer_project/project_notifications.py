@@ -4,6 +4,7 @@ from frappe.desk.doctype.notification_log.notification_log import enqueue_create
 from frappe.utils import flt
 
 from connect.customer.doctype.customer.customer import get_customer_for_user
+from connect.customer.doctype.customer_project.reasons import reasons_text
 from connect.partner.doctype.partner.partner import get_target_currency
 from connect.partner.press_integration import USD_TO_INR
 
@@ -173,7 +174,7 @@ def send_quote_declined_email(user: str, quote: str) -> None:
 		rows=[
 			(_("Project"), project),
 			(_("Your quote"), offer_line(row)),
-			(_("Reason"), not_interested_reason_text(row.not_interested_reason)),
+			(_("Reason"), reasons_text(row.not_interested_reason)),
 			(_("Their note"), row.not_interested_note),
 		],
 		link=(_("Open the lead"), f"/connect/leads/{row.lead}" if row.lead else "/connect/leads"),
@@ -218,7 +219,7 @@ def send_partner_declined_email(quote: str) -> None:
 		),
 		rows=[
 			(_("Project"), project.project_name),
-			(_("Reason"), ", ".join(_(reason) for reason in (row.partner_declined_reasons or "").splitlines())),
+			(_("Reason"), reasons_text(row.partner_declined_reasons)),
 			(_("Their note"), row.partner_declined_note),
 		],
 		link=(_("Open your project"), "/connect" + project_link(project)),
@@ -301,6 +302,3 @@ def send_decision_email(user: str, subject: str, intro: str, rows: list, link: t
 		frappe.log_error(title=f"Decision email failed for {quote}")
 
 
-def not_interested_reason_text(stored: str | None) -> str:
-	"""The customer's Not interested reasons, stored one per line, as one readable line."""
-	return ", ".join(_(reason) for reason in (stored or "").splitlines())

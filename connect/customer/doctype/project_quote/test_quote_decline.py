@@ -161,6 +161,10 @@ class TestQuoteDecline(IntegrationTestCase):
 		with self.assertRaisesRegex(frappe.ValidationError, "why you're not interested"):
 			self.decide("Not Interested", ["Price", "Too slow"])
 
+	def test_a_reason_that_isnt_text_is_refused(self):
+		with self.assertRaisesRegex(frappe.ValidationError, "why you're not interested"):
+			self.decide("Not Interested", '[{"reason": "Price"}]')
+
 	def test_the_lost_lead_is_sent_to_the_partners_crm(self):
 		with (
 			patch("connect.crm_stage_sync.queue_stage_sync") as stage_sync,

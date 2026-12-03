@@ -8,7 +8,6 @@ import { usePartnerRegistration } from "@app/utils/partnerRegistration"
 import { useMyContext } from "@app/utils/myContext"
 import { useQuoteBrochure } from "@app/utils/quoteBrochure"
 import { getFileOpening, openInNewTab } from "@app/utils/messageFiles"
-import { BRIEF_DECLINE_REASONS } from "@app/utils/partnerLeads"
 
 // connect.messaging.customer_identity.ANONYMOUS_USER: who the partner side sees in place of an
 // anonymous customer's people.
@@ -4089,7 +4088,7 @@ export default function setup(context) {
 		confirmQuote,
 		confirmingQuote,
 		showDeclineBriefDialog,
-		briefDeclineReasons: BRIEF_DECLINE_REASONS,
+		briefDeclineReasons: computed(() => myContext.data?.partner?.brief_decline_reasons || []),
 		decliningBrief,
 		declineBrief,
 		messageToDelete,

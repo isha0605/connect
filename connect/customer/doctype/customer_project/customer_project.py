@@ -22,6 +22,7 @@ from connect.customer.doctype.customer_project.questions import (
 )
 from connect.partner.cloud_integration import queue_cloud_link
 from connect.partner.performance_events import send_project_events
+from connect.customer.doctype.customer_project.reasons import picked_reasons
 from connect.customer.doctype.customer_project.project_notifications import (
 	notify_project_created,
 	notify_project_step,
@@ -434,13 +435,11 @@ def _not_interested_answer(status: str, reasons: str | list | None, note: str | 
 	quote; any other status clears them."""
 	if status != "Not Interested":
 		return None, None
-	picked = frappe.parse_json(reasons) if isinstance(reasons, str) else reasons
-	if not isinstance(picked, list) or not picked or not set(picked) <= set(NOT_INTERESTED_REASONS):
-		frappe.throw(_("Tell the partner why you're not interested."))
+	picked = picked_reasons(reasons, NOT_INTERESTED_REASONS, _("Tell the partner why you're not interested."))
 	note = (note or "").strip()
 	if len(note) > HIRE_NOTE_LIMIT:
 		frappe.throw(_("Keep the note under {0} characters.").format(HIRE_NOTE_LIMIT))
-	return "\n".join(reason for reason in NOT_INTERESTED_REASONS if reason in picked), note or None
+	return picked, note or None
 
 
 # The name shows in the project's header and on partners' leads; Data holds up to 140.

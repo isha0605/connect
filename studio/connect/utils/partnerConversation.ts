@@ -20,7 +20,7 @@ import {
 	toTime,
 } from "@app/utils/partnerRecords"
 import { useQuoteBrochure } from "@app/utils/quoteBrochure"
-import { BRIEF_DECLINE_REASONS } from "@app/utils/partnerLeads"
+import { useMyContext } from "@app/utils/myContext"
 import { currencySymbol, exampleQuote, formatMoney } from "@app/utils/money"
 
 const MAX_QUOTE_WEEKS = 104
@@ -113,6 +113,7 @@ export function revealLatestMessage(rowId) {
 
 export function useConversation({ call, toast, record, reload, followUpMethod, me, socket }) {
 	const thread = computed(() => record.value?.thread || "")
+	const myContext = useMyContext()
 
 	const messages = computed(() => {
 		const current = record.value
@@ -508,7 +509,7 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 		joinMeeting: (link) => link && window.open(link, "_blank", "noopener"),
 		answering,
 		declineBriefOpen,
-		briefDeclineReasons: BRIEF_DECLINE_REASONS,
+		briefDeclineReasons: computed(() => myContext.data?.partner?.brief_decline_reasons || []),
 		askDeclineBrief,
 		declineBrief,
 		closeDeclineBrief: () => (declineBriefOpen.value = false),

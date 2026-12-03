@@ -7,7 +7,7 @@ from frappe.query_builder import Order
 
 from connect.crm_integration import crm_settings
 from connect.customer.doctype.customer_project.brief import requirement_card
-from connect.customer.doctype.customer_project.project_notifications import not_interested_reason_text
+from connect.customer.doctype.customer_project.reasons import reasons_text
 from connect.messaging.customer_identity import anonymous_company
 from connect.notifications import _message_preview_text
 from connect.partner.doctype.connect_partner_member.connect_partner_member import (
@@ -337,7 +337,7 @@ def _customer_decline(row, requirements: list) -> dict:
 	if not declined:
 		return {"declined_reason": "", "declined_note": ""}
 	return {
-		"declined_reason": not_interested_reason_text(declined.not_interested_reason),
+		"declined_reason": reasons_text(declined.not_interested_reason),
 		"declined_note": declined.not_interested_note or "",
 	}
 

@@ -9,11 +9,8 @@ from frappe.model.document import Document
 from frappe.utils import cint, flt, now_datetime
 
 from connect.api.attachments import _attach_file_to_message, _copy_message_attachment
-from connect.customer.doctype.customer_project.project_notifications import (
-	email_quote_declined,
-	not_interested_reason_text,
-	notify_quote_update,
-)
+from connect.customer.doctype.customer_project.project_notifications import email_quote_declined, notify_quote_update
+from connect.customer.doctype.customer_project.reasons import picked_reasons, reasons_text
 from connect.partner.doctype.connect_partner_member.connect_partner_member import LEAD_ACCESS
 from connect.partner.chat_sla import hand_chat_clock_to_quote
 from connect.partner.performance_events import RequirementEvents
@@ -191,14 +188,16 @@ class ProjectQuote(Document):
 			frappe.throw(_("This brief already has an answer, so it can't be declined now."))
 
 		self.status = "Partner Declined"
-		self.partner_declined_reasons = _picked_decline_reasons(reasons)
+		self.partner_declined_reasons = picked_reasons(
+			reasons, PARTNER_DECLINE_REASONS, _("Tell the customer why you're not interested.")
+		)
 		self.partner_declined_note = _decline_note(note)
 		# Partners have no Desk write on briefs; the check above made sure this one is theirs.
 		self.save(ignore_permissions=True)
 
 	def get_partner_decline_text(self) -> str:
 		"""The partner's reasons and note as one line for the customer."""
-		text = ", ".join(_(reason) for reason in (self.partner_declined_reasons or "").splitlines())
+		text = reasons_text(self.partner_declined_reasons)
 		if self.partner_declined_note:
 			text += " · " + _("Note: {0}").format(self.partner_declined_note)
 		return text
@@ -221,7 +220,7 @@ class ProjectQuote(Document):
 		"""One line in the thread, worded for each side: the partner reads who declined and why."""
 		if not self.thread:
 			return
-		reasons = not_interested_reason_text(self.not_interested_reason)
+		reasons = reasons_text(self.not_interested_reason)
 		message = _("{0} has chosen not to move forward with your quote. Reason: {1}").format(
 			self._customer_company(), reasons
 		)
@@ -400,14 +399,6 @@ def quotable_briefs(thread: str) -> list[dict]:
 		.orderby(Quote.creation)
 		.run(as_dict=True)
 	)
-
-
-def _picked_decline_reasons(reasons: str | list | None) -> str:
-	"""The partner's picked reasons, one per line in the listed order. At least one is needed."""
-	picked = frappe.parse_json(reasons) if isinstance(reasons, str) else reasons
-	if not isinstance(picked, list) or not picked or not set(picked) <= set(PARTNER_DECLINE_REASONS):
-		frappe.throw(_("Tell the customer why you're not interested."))
-	return "\n".join(reason for reason in PARTNER_DECLINE_REASONS if reason in picked)
 
 
 def _decline_note(note: str | None) -> str | None:
