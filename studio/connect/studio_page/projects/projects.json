@@ -161,6 +161,19 @@
                "children": [
                 {
                  "baseStyles": {
+                  "width": "100%"
+                 },
+                 "blockName": "ProjectRowSkeleton",
+                 "componentId": "proj-row-skeleton",
+                 "componentName": "ProjectRowSkeleton",
+                 "componentProps": {
+                  "rows": 4
+                 },
+                 "isCustomVueComponent": true,
+                 "visibilityCondition": "isLoadingProjects"
+                },
+                {
+                 "baseStyles": {
                   "display": "flex",
                   "flexDirection": "column",
                   "gap": "0px",
@@ -593,7 +606,8 @@
                    "slotId": "default",
                    "slotName": "default"
                   }
-                 }
+                 },
+                 "visibilityCondition": "!isLoadingProjects"
                 }
                ],
                "componentId": "proj-list",
@@ -625,7 +639,7 @@
         }
        },
        "isCustomVueComponent": true,
-       "visibilityCondition": "!hasNoProjects"
+       "visibilityCondition": "!showsEmptyLayout"
       },
       {
        "baseStyles": {},
@@ -641,7 +655,18 @@
           "message": "No projects created yet"
          },
          "componentSlots": {},
-         "isStudioComponent": true
+         "isStudioComponent": true,
+         "visibilityCondition": "!isLoadingProjects"
+        },
+        {
+         "blockName": "EmptyStateSkeleton",
+         "componentId": "proj-empty-skeleton",
+         "componentName": "EmptyStateSkeleton",
+         "componentProps": {
+          "descriptionLines": 3
+         },
+         "isCustomVueComponent": true,
+         "visibilityCondition": "isLoadingProjects"
         }
        ],
        "componentId": "proj-empty",
@@ -649,7 +674,7 @@
        "componentProps": {},
        "componentSlots": {},
        "originalElement": "div",
-       "visibilityCondition": "hasNoProjects",
+       "visibilityCondition": "showsEmptyLayout",
        "classes": [
         "flex",
         "min-h-0",
@@ -696,7 +721,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-02 15:00:00.000000",
+ "modified": "2026-12-04 14:00:00.000000",
  "modified_by": "Administrator",
  "name": "projects",
  "owner": "Administrator",
