@@ -9,20 +9,19 @@ import { STARTER_PACKS_ENABLED } from "@app/utils/recommendation"
 // required one says when left unanswered. How they run today (operations, systems, what
 // else) is optional. The server (questions.py) refuses a project missing any required one.
 export const PROJECT_QUESTION_STEPS = [
-	["country", "company_size", "industries"],
+	["company_size", "industries"],
 	["operations", "systems", "other_system"],
-	["problems"],
-	["budget", "apps", "description"],
+	["budget", "timeline", "apps", "description"],
 ]
 export const MISSING_ANSWERS = {
-	country: "Pick where your business is based.",
 	company_size: "Pick the number of employees.",
 	industries: "Pick your industry.",
-	problems: "Pick what you are trying to fix.",
-	budget: "Pick a budget range.",
 	apps: "Pick the apps you need.",
-	description: "Tell partners what you need.",
+	description: "Tell partners what problem you want to solve.",
 }
+// When they need it live (optional): the go-live, which a partner plans the work back from.
+export const TIMELINES = ["As soon as possible", "Live in 3 months", "Live in 6 months", "No fixed deadline"]
+
 // The system that asks "What else do you use?".
 export const OTHER_SYSTEM = "Something else"
 
