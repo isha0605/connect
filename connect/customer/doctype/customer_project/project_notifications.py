@@ -50,20 +50,16 @@ def notify_quote_update(quote) -> None:
 		return
 
 	project = frappe.get_doc("Customer Project", quote.customer_project)
-	# A demo's simulated answers stay in the app: no real inbox should get them.
-	email = not frappe.flags.simulated_answer
 	if quote.status == "Quoted" and before.status == "Awaiting":
 		notify_customer(project, _("New quote from {0}").format(company_name(quote.partner)), quote_summary(project, quote))
-		if email:
-			_enqueue_email("send_new_quote_email", quote=quote.name)
+		_enqueue_email("send_new_quote_email", quote=quote.name)
 	elif quote.status == "Partner Declined":
 		notify_customer(
 			project,
 			_("{0} is not available to take on new clients").format(company_name(quote.partner)),
 			quote.get_partner_decline_text() or project.project_name,
 		)
-		if email:
-			_enqueue_email("send_partner_declined_email", quote=quote.name)
+		_enqueue_email("send_partner_declined_email", quote=quote.name)
 	elif quote.status == "Hire Declined":
 		notify_customer(
 			project,
