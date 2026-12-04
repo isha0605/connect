@@ -12,6 +12,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from connect.partner.doctype.partner.test_partner import make_partner
+from connect.partner.logo import MAX_SOURCE_BYTES
 from connect.partner.test_logo import RED, bar_logo, boxed_logo
 from connect.partner.tile_logo.partner import clean_tile_logos, get_tile_logo_shape, load_tile_logos
 from connect.partner.tile_logo.test_cleaning import boxed
@@ -35,6 +36,15 @@ class IntegrationTestTileLogo(IntegrationTestCase):
 		read_source.return_value = b"<svg></svg>"
 		with self.assertRaises(frappe.ValidationError):
 			get_tile_logo_shape("/files/logo.svg")
+
+	def test_a_file_over_the_size_limit_is_refused(self, read_source):
+		read_source.return_value = b"0" * (MAX_SOURCE_BYTES + 1)
+		with self.assertRaises(frappe.ValidationError):
+			get_tile_logo_shape("/files/huge.png")
+
+	def test_an_image_with_too_many_pixels_is_refused(self, _read_source):
+		with patch("PIL.Image.MAX_IMAGE_PIXELS", 100), self.assertRaises(frappe.ValidationError):
+			get_tile_logo_shape("/files/huge.png")
 
 	def test_saving_a_tile_logo_stores_its_shape(self, _read_source):
 		partner = frappe.get_doc("Partner", TILE_PARTNER)

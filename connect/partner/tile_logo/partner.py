@@ -14,7 +14,7 @@ import frappe
 from frappe import _
 from frappe.utils import now_datetime
 
-from connect.partner.logo import OPAQUE_ALPHA, read_source
+from connect.partner.logo import MAX_SOURCE_BYTES, OPAQUE_ALPHA, read_source
 
 REVIEW_FOLDER = "tile-logo-review"
 
@@ -22,16 +22,7 @@ REVIEW_FOLDER = "tile-logo-review"
 def get_tile_logo_shape(file_url: str) -> dict:
 	"""A cleaned tile logo's artwork width-to-height ratio and the share of that box it inks, which
 	the partner logo tile sizes it by. Raises a ValidationError for a file it can't read."""
-	from PIL import Image, UnidentifiedImageError
-
-	raw = read_source(file_url)
-	if not raw:
-		frappe.throw(_("Could not read the tile logo {0}.").format(file_url), title=_("Tile Logo"))
-	try:
-		image = Image.open(io.BytesIO(raw)).convert("RGBA")
-	except UnidentifiedImageError:
-		frappe.throw(_("The tile logo must be a PNG, JPG or WEBP image."), title=_("Tile Logo"))
-
+	image = _open_tile_logo(file_url)
 	ink = image.getchannel("A").point(lambda alpha: 255 if alpha > OPAQUE_ALPHA else 0)
 	box = ink.getbbox()
 	if not box:
@@ -42,6 +33,25 @@ def get_tile_logo_shape(file_url: str) -> dict:
 		"logo_tile_ratio": round(ink.width / ink.height, 3),
 		"logo_tile_ink": round(ink.histogram()[255] / (ink.width * ink.height), 3),
 	}
+
+
+def _open_tile_logo(file_url: str):
+	"""The tile logo as an RGBA image. Raises a ValidationError the operator can act on for a file
+	that is missing, too large, or not a readable image."""
+	from PIL import Image
+
+	raw = read_source(file_url)
+	if not raw:
+		frappe.throw(_("Could not read the tile logo {0}.").format(file_url), title=_("Tile Logo"))
+	# read_source stops one byte past the limit. Frappe loads a cut-short image without an error,
+	# so a longer file would be measured from its top part only.
+	if len(raw) > MAX_SOURCE_BYTES:
+		frappe.throw(_("The tile logo must be smaller than 8 MiB."), title=_("Tile Logo"))
+
+	try:
+		return Image.open(io.BytesIO(raw)).convert("RGBA")
+	except (OSError, Image.DecompressionBombError):
+		frappe.throw(_("The tile logo must be a readable PNG, JPG or WEBP image."), title=_("Tile Logo"))
 
 
 def clean_tile_logos(partners: list[str] | None = None, apply: bool = False) -> dict:
