@@ -4,7 +4,11 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from connect.customer.doctype.customer_project.customer_project import share_requirements, update_requirements
+from connect.customer.doctype.customer_project.customer_project import (
+	create_project,
+	start_project_with_partner,
+	update_requirements,
+)
 from connect.customer.doctype.customer_project.test_hiring import PROJECT_ANSWERS, make_buyer
 from connect.customer.doctype.customer_project.test_questions import (
 	BUYER,
@@ -26,7 +30,8 @@ class TestRequirementsUpdate(IntegrationTestCase):
 		self.addCleanup(frappe.db.rollback)
 		make_buyer(BUYER, COMPANY)
 		make_matching_partner()
-		self.project = self.as_buyer(share_requirements, PROJECT_ANSWERS)["name"]
+		self.project = self.as_buyer(create_project, PROJECT_ANSWERS)["name"]
+		self.as_buyer(start_project_with_partner, MATCHING, self.project)
 		self.quote = frappe.get_doc("Project Quote", {"customer_project": self.project, "partner": MATCHING})
 
 	def as_buyer(self, method, *args):
