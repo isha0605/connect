@@ -112,6 +112,7 @@ website_redirects = [
 
 # before_install = "connect.install.before_install"
 after_install = "connect.install.after_install"
+after_migrate = ["connect.insights_viewers.make_insights_users_viewers"]
 
 # Uninstallation
 # ------------
