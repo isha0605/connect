@@ -180,16 +180,6 @@ class IntegrationTestPartnerPageHtml(IntegrationTestCase):
 		self.assertNotIn("<script>alert(1)</script>", html)
 		self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
 
-	def test_the_studio_page_still_has_the_parts_this_page_edits(self):
-		# The partner page edits Frappe's Studio page by matching these lines. If Frappe changes
-		# them, the edits stop silently, so this test fails first.
-		with open(frappe.get_app_path("frappe", "templates", "generators", "app_renderer.html")) as studio_page:
-			source = studio_page.read()
-
-		for part in ("<title>{{ app_title }}</title>", "</head>", '<div id="app" class="h-full"></div>'):
-			with self.subTest(part=part):
-				self.assertEqual(source.count(part), 1)
-
 
 class IntegrationTestPartnerSitemap(IntegrationTestCase):
 	"""The partner sitemap lists the directory and every public profile, at their canonical addresses."""

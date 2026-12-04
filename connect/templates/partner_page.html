@@ -1,8 +1,10 @@
 {#- Frappe's Studio page with the partner page's title, tags and a short summary added. The summary
 	shows until the Studio app mounts into #app and replaces it. -#}
-{%- set studio_page -%}{% include "templates/generators/app_renderer.html" %}{%- endset -%}
+{%- extends "templates/generators/app_renderer.html" -%}
 
-{%- set head_tags -%}
+{%- block title -%}{{ title | e }}{%- endblock -%}
+
+{%- block head %}
 {% include "templates/includes/meta_block.html" %}
 <link rel="canonical" href="{{ canonical_url | e }}">
 <style>
@@ -14,11 +16,10 @@
 	.partner-page-summary h2 { margin: 2rem 0 0.5rem; font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
 	.partner-page-summary ul { margin: 0; padding-left: 1.25rem; list-style: disc; font-size: 0.875rem; line-height: 1.5rem; }
 </style>
-</head>
-{%- endset -%}
+{%- endblock -%}
 
-{%- set summary -%}
-<div id="app" class="h-full"><main class="partner-page-summary">
+{%- block app -%}
+<main class="partner-page-summary">
 	{%- if partner_summary and partner_summary.logo %}
 	<img src="{{ partner_summary.logo | e }}" alt="">
 	{%- endif %}
@@ -37,10 +38,5 @@
 		</ul>
 	</nav>
 	{%- endif %}
-</main></div>
-{%- endset -%}
-
-{{ studio_page
-	| replace("<title>" ~ app_title ~ "</title>", "<title>" ~ (title | e) ~ "</title>", 1)
-	| replace("</head>", head_tags, 1)
-	| replace('<div id="app" class="h-full"></div>', summary, 1) }}
+</main>
+{%- endblock -%}
