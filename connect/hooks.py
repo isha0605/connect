@@ -74,6 +74,8 @@ signup_form_template = "connect/templates/includes/signup_redirect.html"
 # Frappe consultants work from Messaging, on the partner side of their buyers' threads.
 role_home_page = {"Frappe Consultant": "connect/messaging"}
 
+update_website_context = "connect.website.update_studio_page_context"
+
 # The Connect pages dropped "-redesign" from their addresses. Emails and bookmarks made before
 # that still use the old ones, so they open the new page, with the rest of the link kept.
 website_redirects = [
