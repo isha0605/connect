@@ -7,6 +7,7 @@ from frappe import _
 from frappe.utils.password import get_decrypted_password
 
 from connect.membership import FULL_ACCESS
+from connect.partner.cloud_integration import is_cloud_enabled
 from connect.partner.doctype.connect_partner_member.connect_partner_member import (
 	access_level_of,
 	get_current_membership,
@@ -87,9 +88,15 @@ def _my_approved_partner() -> tuple[frappe._dict | None, frappe._dict | None]:
 
 
 def _steps_for(membership: frappe._dict) -> list[Step]:
-	"""The steps this person can do: only an Owner or Admin connects Frappe Cloud or a CRM."""
+	"""The steps this person can do: only an Owner or Admin connects Frappe Cloud or a CRM, and no one
+	connects Frappe Cloud while Connect's link to it is off."""
 	is_admin = access_level_of(membership) in FULL_ACCESS
-	return [step for step in _steps() if is_admin or not step.is_admin_only]
+	has_cloud = is_cloud_enabled()
+	return [
+		step
+		for step in _steps()
+		if (is_admin or not step.is_admin_only) and (has_cloud or step.name != "frappe_cloud")
+	]
 
 
 def _describe(step: Step, partner: frappe._dict, skipped: set[str]) -> dict:

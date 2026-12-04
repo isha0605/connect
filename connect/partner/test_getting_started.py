@@ -31,6 +31,7 @@ def reset_partner() -> None:
 	make_partner(PARTNER)
 	make_partner_admin(PARTNER, OWNER)
 	frappe.db.set_value("Partner", PARTNER, EMPTY)
+	frappe.db.set_single_value("Integration Settings", "cloud_enabled", 1)
 	set_skipped(OWNER, [])
 
 	frappe.db.delete("Partner Industry", {"parenttype": "Partner", "parent": PARTNER})
@@ -136,6 +137,11 @@ class TestGettingStartedSteps(IntegrationTestCase):
 		self.assertNotIn("frappe_cloud", steps)
 		self.assertNotIn("crm", steps)
 		self.assertIn("company_details", steps)
+
+	def test_no_frappe_cloud_step_while_the_link_is_off(self):
+		frappe.db.set_single_value("Integration Settings", "cloud_enabled", 0)
+
+		self.assertNotIn("frappe_cloud", steps_by_name(OWNER))
 
 	def test_an_unapproved_partner_has_no_steps(self):
 		frappe.db.set_value("Partner", PARTNER, "verification_status", "Pending")
