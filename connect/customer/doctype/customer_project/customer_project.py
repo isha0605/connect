@@ -50,7 +50,13 @@ INVITED_QUOTE_STATUSES = ("Awaiting", "Partner Declined")
 HIRE_REASONS = ("Price", "Timeline", "Their profile", "How they replied")
 HIRE_NOTE_LIMIT = 500
 # Why the customer set a quote aside: one is required, and the partner is emailed it.
-NOT_INTERESTED_REASONS = ("Price", "Timeline", "Picked another partner", "Not a good fit", "Other")
+NOT_INTERESTED_REASONS = (
+	"Over our budget",
+	"Timeline doesn't work",
+	"Went with another partner",
+	"Not the right fit",
+	"Project on hold",
+)
 
 # The quote statuses a hire request moves through, which only hiring.py sets.
 HIRE_QUOTE_STATUSES = ("Hire Requested", "Hire Declined", "Hired")
