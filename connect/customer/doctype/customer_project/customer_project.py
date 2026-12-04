@@ -46,8 +46,8 @@ OPEN_QUOTE_STATUSES = ("Quoted", "Interested")
 # Partners the brief went to who have no quote to show: still to answer, or not available.
 INVITED_QUOTE_STATUSES = ("Awaiting", "Partner Declined")
 
-# Why the customer chose their partner. The page's Other chip is the free-text `hire_note`.
-HIRE_REASONS = ("Price", "Timeline", "Their profile", "How they replied")
+# Why the customer chose their partner.
+HIRE_REASONS = ("Quick to reply", "Product knowledge", "Industry knowledge", "Price")
 HIRE_NOTE_LIMIT = 500
 # Why the customer set a quote aside: one is required, and the partner is emailed it.
 NOT_INTERESTED_REASONS = (
