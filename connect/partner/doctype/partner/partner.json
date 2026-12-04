@@ -21,12 +21,14 @@
   "column_break_logo_1",
   "logo_icon",
   "section_break_logo_tile",
+  "logo_tile_enabled",
   "logo_tile",
   "logo_tile_dark",
   "column_break_logo_tile",
   "logo_tile_scale",
   "logo_tile_ratio",
   "logo_tile_ink",
+  "logo_tile_settings",
   "section_break_contact",
   "email",
   "contact_email",
@@ -282,6 +284,15 @@
    "label": "Logo Tile"
   },
   {
+   "default": "0",
+   "description": "Turns off when the partner uploads a new Logo or Logo Icon. Tick it to show the tile logo again.",
+   "fieldname": "logo_tile_enabled",
+   "fieldtype": "Check",
+   "in_standard_filter": 1,
+   "label": "Show Tile Logo",
+   "permlevel": 1
+  },
+  {
    "description": "Cleaned logomark for the logo tile. Leave empty to show Logo Icon or Logo.",
    "fieldname": "logo_tile",
    "fieldtype": "Attach Image",
@@ -326,6 +337,13 @@
    "permlevel": 1,
    "precision": "3",
    "read_only": 1
+  },
+  {
+   "description": "How the logo cleanup made the tile logo from the partner's upload: crop, parts, box color and tint.",
+   "fieldname": "logo_tile_settings",
+   "fieldtype": "JSON",
+   "label": "Tile Logo Settings",
+   "permlevel": 1
   },
   {
    "fieldname": "section_break_contact",
@@ -1368,7 +1386,7 @@
    "link_fieldname": "partner"
   }
  ],
- "modified": "2026-12-02 12:53:36.941705",
+ "modified": "2026-12-04 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Partner",
  "name": "Partner",

@@ -13,6 +13,7 @@ const NARROW_MAX_SHARE = 26 / 32
 export type PartnerTileLogo = {
 	logo?: string
 	logo_icon?: string
+	logo_tile_enabled?: number
 	logo_tile?: string
 	logo_tile_dark?: string
 	logo_tile_scale?: number
@@ -24,10 +25,10 @@ export type PartnerTileStyle = { backgroundColor: string; backgroundImage: strin
 
 // The logo tile's background at `tileSize` px: the cleaned logomark (Partner's Logo Tile section) on a gray
 // tile, sized by its measured shape so every logo looks the same size beside its neighbours. A partner
-// without a cleaned copy shows its own upload as before, on white and fitted to the tile.
+// whose cleaned copy is not shown shows its own upload as before, on white and fitted to the tile.
 export function partnerTile(partner: PartnerTileLogo | null | undefined, tileSize = 40): PartnerTileStyle {
 	const ratio = Number(partner?.logo_tile_ratio)
-	if (!partner?.logo_tile || !ratio) {
+	if (!partner?.logo_tile_enabled || !partner.logo_tile || !ratio) {
 		const upload = partner?.logo_icon || partner?.logo
 		return {
 			backgroundColor: upload ? "#ffffff" : "var(--surface-gray-2)",

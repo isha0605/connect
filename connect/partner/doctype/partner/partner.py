@@ -21,9 +21,10 @@ from connect.partner.industries import (
 	suggested_industries,
 	validate_industries,
 )
-from connect.partner.logo import attach_normalized_logos, get_tile_logo_shape
+from connect.partner.logo import attach_normalized_logos
 from connect.partner.story_apps import apps_from_stories, queue_missing_story_apps
 from connect.partner.story_image import queue_missing_story_images
+from connect.partner.tile_logo.partner import get_tile_logo_shape
 from connect.partner.doctype.connect_partner_member.connect_partner_member import (
 	get_current_membership,
 	set_member_logins,
@@ -69,12 +70,15 @@ class Partner(Document):
 		self.set_tile_logo_shape()
 
 	def set_tile_logo_shape(self):
-		"""Measures the cleaned tile logo when it changes. A new Logo or Logo Icon drops the cleaned
-		copies made from the old one, so the tile shows the new upload until it is cleaned too."""
-		if not self.is_new() and not self.has_value_changed("logo_tile"):
-			if self.has_value_changed("logo") or self.has_value_changed("logo_icon"):
-				self.logo_tile = self.logo_tile_dark = None
-				self.logo_tile_scale = 1
+		"""Measures the cleaned tile logo when it changes, and shows it. A new Logo or Logo Icon hides the
+		copies cleaned from the old one, so the tile shows the new upload until staff clean it or show them again."""
+		if self.has_value_changed("logo_tile"):
+			self.logo_tile_enabled = bool(self.logo_tile)
+		elif not self.is_new() and (self.has_value_changed("logo") or self.has_value_changed("logo_icon")):
+			self.logo_tile_enabled = 0
+
+		if self.logo_tile_enabled and not self.logo_tile:
+			frappe.throw(_("Add a Tile Logo before you show it."), title=_("Tile Logo"))
 
 		# Guests see the tile, so a private file would show as a broken image.
 		for fieldname in ("logo_tile", "logo_tile_dark"):
@@ -270,7 +274,9 @@ def _normalize_multi(value):
 
 
 # What the partner logo tile draws: the cleaned copies and their measured shape.
-TILE_LOGO_FIELDS = ["logo_tile", "logo_tile_dark", "logo_tile_scale", "logo_tile_ratio", "logo_tile_ink"]
+TILE_LOGO_FIELDS = [
+	"logo_tile_enabled", "logo_tile", "logo_tile_dark", "logo_tile_scale", "logo_tile_ratio", "logo_tile_ink",
+]
 PARTNER_FIELDS = [
 	"name", "company_name", "logo", "logo_icon", "tagline", "tier", "specialist",
 	"rating", "country", "city", "successful_projects_count", "hourly_rate", "currency",
@@ -1119,7 +1125,8 @@ def upload_partner_logo():
 	})
 	file_doc.insert(ignore_permissions=True)
 
-	frappe.db.set_value("Partner", partner, "logo", file_doc.file_url)
+	# A direct write skips validate, which hides tile copies cleaned from the old logo.
+	frappe.db.set_value("Partner", partner, {"logo": file_doc.file_url, "logo_tile_enabled": 0})
 	return {"logo": file_doc.file_url}
 
 
