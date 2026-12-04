@@ -35,9 +35,17 @@ def remove_thread_member(thread, member):
 
 @frappe.whitelist()
 def close_thread(thread):
-	"""Thin API entry; the partner-admin-only rule lives on Connect Thread."""
+	"""Thin API entry; the admin-only rule lives on Connect Thread."""
 	thread_doc = frappe.get_doc("Connect Thread", thread)
 	thread_doc.close(frappe.session.user)
+	return {"status": thread_doc.status}
+
+
+@frappe.whitelist()
+def reopen_thread(thread):
+	"""Thin API entry; the admin-only rule lives on Connect Thread."""
+	thread_doc = frappe.get_doc("Connect Thread", thread)
+	thread_doc.reopen(frappe.session.user)
 	return {"status": thread_doc.status}
 
 
