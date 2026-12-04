@@ -330,7 +330,8 @@ export default function setup(context) {
 			})
 	}
 	const breadcrumbItems = computed(() => [
-		{ label: "Projects", route: { path: "/projects" } },
+		// The list itself: plain /projects would open this project again when it is the only one.
+		{ label: "Projects", route: { path: "/projects", query: { view: "list" } } },
 		{ label: projectTitle.value },
 	])
 
