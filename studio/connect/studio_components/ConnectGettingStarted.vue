@@ -7,9 +7,9 @@ const steps = ref([])
 </script>
 
 <script setup>
-// Getting started, above the account menu: an approved partner's steps to finish setting up, from
-// connect.partner.getting_started. The server decides which are done, so a step ticks once the
-// partner does it anywhere. Gone once every step is done or skipped.
+// Getting started, above the account menu: an approved partner's steps to finish setting up, for its
+// Owner and Admins, from connect.partner.getting_started. The server decides which are done, so a step
+// ticks once the partner does it anywhere. Gone once every step is done or skipped.
 import { computed, getCurrentInstance, inject, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { Button, Dialog, call, sidebarCollapsedKey, toast } from "frappe-ui"
 
@@ -26,7 +26,8 @@ const isCollapsed = inject(sidebarCollapsedKey, computed(() => false))
 const open = ref(false)
 const busyStep = ref("")
 
-const isApprovedPartner = computed(() => !!props.context?.partner?.is_approved)
+// The steps belong to whoever sets the partner up: its Owner and Admins, once approved.
+const isApprovedPartner = computed(() => !!(props.context?.partner?.is_approved && props.context.partner.is_admin))
 const required = computed(() => steps.value.filter((step) => step.is_required))
 const optional = computed(() => steps.value.filter((step) => !step.is_required))
 const requiredDone = computed(() => required.value.filter((step) => step.is_done).length)

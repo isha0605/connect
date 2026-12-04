@@ -129,14 +129,17 @@ class TestGettingStartedSteps(IntegrationTestCase):
 			["company_details", "public_profile", "frappe_cloud"],
 		)
 
-	def test_a_member_does_not_see_the_admin_steps(self):
+	def test_an_admin_sees_the_steps(self):
+		make_partner_admin(PARTNER, MEMBER, access="Admin")
+
+		self.assertIn("company_details", steps_by_name(MEMBER))
+
+	def test_sales_finance_and_members_have_no_steps(self):
 		make_partner_admin(PARTNER, MEMBER, access="Member")
 
-		steps = steps_by_name(MEMBER)
-
-		self.assertNotIn("frappe_cloud", steps)
-		self.assertNotIn("crm", steps)
-		self.assertIn("company_details", steps)
+		for access in ("Sales", "Finance", "Member"):
+			frappe.db.set_value("Connect Partner Member", {"user": MEMBER}, "access", access)
+			self.assertEqual(steps_by_name(MEMBER), {}, access)
 
 	def test_no_frappe_cloud_step_while_the_link_is_off(self):
 		frappe.db.set_single_value("Integration Settings", "cloud_enabled", 0)
@@ -263,10 +266,10 @@ class TestSkipGettingStartedStep(IntegrationTestCase):
 	def test_an_unknown_step_cannot_be_skipped(self):
 		self.assertRaises(frappe.ValidationError, skip_as, OWNER, "anything")
 
-	def test_a_member_cannot_skip_an_admin_step(self):
+	def test_a_member_cannot_skip(self):
 		make_partner_admin(PARTNER, MEMBER, access="Member")
 
-		self.assertRaises(frappe.ValidationError, skip_as, MEMBER, "crm")
+		self.assertRaises(frappe.PermissionError, skip_as, MEMBER, "team")
 
 	def test_an_unapproved_partner_cannot_skip(self):
 		frappe.db.set_value("Partner", PARTNER, "verification_status", "Pending")
