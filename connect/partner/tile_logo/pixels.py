@@ -7,9 +7,9 @@ from itertools import pairwise
 import numpy as np
 from PIL import Image, ImageDraw
 
-# The tiles the copies are checked against: light and dark gray.
-LIGHT_TILE = (243, 243, 243)
-DARK_TILE = (41, 41, 41)
+# The tile's surface-gray-1 in light and dark mode, which the copies are checked against.
+LIGHT_TILE = (248, 248, 248)
+DARK_TILE = (31, 31, 31)
 
 INK_ALPHA = 25 / 255
 # A pixel whose contrast with the tile is below this flips its lightness (hue and chroma stay).
