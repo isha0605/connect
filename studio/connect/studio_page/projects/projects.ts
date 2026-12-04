@@ -1,17 +1,19 @@
 // The customer's projects: shared projects (a Customer Project, made from the New project
 // dialog) and paid Starter Packs (a Starter Pack Order), newest first, from
 // connect.api.projects.list_projects. A paid one opens its implementation steps; a project
-// opens on its quotes.
+// opens on its quotes. With exactly one Customer Project, the sidebar's /projects opens that
+// project instead; ?view=list (the breadcrumbs, Home's View all) always shows the list.
 
 import { computed, watch } from "vue"
 import { projectDialog, projectPath } from "@app/utils/projectDialog"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
-import { rememberEmpty, wasEmptyLastTime } from "@app/utils/loadingShape"
+import { lastLoadingShape, rememberLoadingShape } from "@app/utils/loadingShape"
 
 export default function setup(context) {
 	startTracking(context)
-	const { router, myProjects } = context
+	const { route, router, myProjects } = context
+	const wantsList = route.query.view === "list"
 
 	// The repeater needs one key across both kinds of row.
 	const projects = computed(() =>
@@ -30,12 +32,31 @@ export default function setup(context) {
 	// Only after the list has loaded, so the empty state doesn't flash while it's in flight.
 	const hasNoProjects = computed(() => Array.isArray(myProjects?.data) && myProjects.data.length === 0)
 
-	// While loading, an account that had no projects last time sees the empty state's skeleton.
-	const wasEmpty = wasEmptyLastTime("projects")
-	const showsEmptyLayout = computed(() => hasNoProjects.value || (isLoadingProjects.value && wasEmpty))
+	// Starter Pack orders don't count: one Customer Project opens directly, whatever orders sit beside it.
+	const onlyProject = computed(() => {
+		const customerProjects = projects.value.filter((row) => row.kind !== "order")
+		return customerProjects.length === 1 ? customerProjects[0] : null
+	})
+
+	// While loading, the skeleton follows last time's shape: no projects shows the empty state's,
+	// a single project the project page's (the page it is about to open).
+	const lastShape = lastLoadingShape("projects")
+	const showsEmptyLayout = computed(
+		() => hasNoProjects.value || (isLoadingProjects.value && lastShape === "empty"),
+	)
+	// Stays up after the list arrives, until the redirect lands, so the list never flashes.
+	const showsProjectSkeleton = computed(
+		() => !wantsList && (!!onlyProject.value || (isLoadingProjects.value && lastShape === "single")),
+	)
+
 	watch(
 		() => myProjects?.data,
-		(data) => Array.isArray(data) && rememberEmpty("projects", data.length === 0),
+		(data) => {
+			if (!Array.isArray(data)) return
+			rememberLoadingShape("projects", data.length === 0 ? "empty" : onlyProject.value ? "single" : null)
+			// Replace, not push: Back from the project must not land here and bounce forward again.
+			if (!wantsList && onlyProject.value) router.replace(projectPath(onlyProject.value))
+		},
 		{ immediate: true },
 	)
 
@@ -68,6 +89,7 @@ export default function setup(context) {
 		isLoadingProjects,
 		hasNoProjects,
 		showsEmptyLayout,
+		showsProjectSkeleton,
 		openProject,
 		projectDate,
 	}
