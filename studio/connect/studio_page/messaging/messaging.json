@@ -6211,7 +6211,18 @@
           "message": "No messages yet"
          },
          "componentSlots": {},
-         "isStudioComponent": true
+         "isStudioComponent": true,
+         "visibilityCondition": "!isLoadingInbox()"
+        },
+        {
+         "blockName": "EmptyStateSkeleton",
+         "componentId": "messaging-empty-skeleton",
+         "componentName": "EmptyStateSkeleton",
+         "componentProps": {
+          "descriptionLines": 1
+         },
+         "isCustomVueComponent": true,
+         "visibilityCondition": "isLoadingInbox()"
         }
        ],
        "componentId": "messaging-empty-body",
@@ -6235,40 +6246,30 @@
      "componentProps": {},
      "componentSlots": {},
      "originalElement": "div",
-     "visibilityCondition": "showEmptyInbox()"
+     "visibilityCondition": "showEmptyInbox() || (isLoadingInbox() && inboxWasEmpty)"
     },
     {
      "baseStyles": {
-      "alignItems": "center",
-      "display": "{{ !(myContext.data && myThreads.data && myDMThreads.data) ? 'flex' : 'none' }}",
+      "display": "{{ isLoadingInbox() && !inboxWasEmpty ? 'flex' : 'none' }}",
       "flex": "1",
-      "flexDirection": "column",
       "height": "100%",
-      "justifyContent": "center"
+      "minWidth": "0px"
      },
      "children": [
       {
-       "componentId": "Spinner-messaging-loading",
-       "componentName": "Spinner",
-       "componentProps": {
-        "size": "lg",
-        "theme": "gray"
-       },
-       "componentSlots": {}
-      },
-      {
        "baseStyles": {
-        "color": "var(--ink-gray-5)",
-        "marginTop": "12px"
+        "display": "flex",
+        "flex": "1",
+        "height": "100%",
+        "minWidth": "0px"
        },
-       "componentId": "TextBlock-messaging-loading",
-       "componentName": "TextBlock",
+       "blockName": "MessagingSkeleton",
+       "componentId": "messaging-skeleton",
+       "componentName": "MessagingSkeleton",
        "componentProps": {
-        "fontSize": "text-base",
-        "tag": "span",
-        "text": "Loading messages..."
+        "rows": 8
        },
-       "componentSlots": {}
+       "isCustomVueComponent": true
       }
      ],
      "componentId": "container-messaging-loading",
@@ -15389,7 +15390,7 @@
  "frappe_app": "connect",
  "idx": 1,
  "is_standard": 1,
- "modified": "2026-12-03 10:00:00.000000",
+ "modified": "2026-12-04 14:00:00.000000",
  "modified_by": "tridots@example.com",
  "name": "messaging",
  "owner": "Administrator",

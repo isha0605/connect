@@ -6,6 +6,7 @@ import { goToSignIn, signOut } from "@app/utils/signIn"
 import { startTracking } from "@app/utils/tracking"
 import { usePartnerRegistration } from "@app/utils/partnerRegistration"
 import { useMyContext } from "@app/utils/myContext"
+import { rememberEmpty, wasEmptyLastTime } from "@app/utils/loadingShape"
 import { useQuoteBrochure } from "@app/utils/quoteBrochure"
 import { getFileOpening, openInNewTab } from "@app/utils/messageFiles"
 import { templatesEmptyCopy } from "@app/utils/messageTemplates"
@@ -156,6 +157,21 @@ export default function setup(context) {
 		const isCustomer = loaded && !myContext.data.partner
 		return isCustomer && !selectedThread.value && unifiedThreadList().length === 0
 	}
+
+	function isLoadingInbox() {
+		return !(myContext.data && context.myThreads.data && context.myDMThreads.data)
+	}
+
+	// While loading, a customer whose inbox was empty last time sees the empty state's skeleton.
+	const inboxWasEmpty = wasEmptyLastTime("messages")
+	watch(
+		() => [myContext.data, context.myThreads.data, context.myDMThreads.data],
+		() => {
+			if (isLoadingInbox()) return
+			rememberEmpty("messages", !myContext.data.partner && unifiedThreadList().length === 0)
+		},
+		{ immediate: true },
+	)
 
 	function currentThread() {
 		return (
@@ -4169,6 +4185,8 @@ export default function setup(context) {
 		selectedThreadType,
 		unifiedThreadList,
 		showEmptyInbox,
+		isLoadingInbox,
+		inboxWasEmpty,
 		currentMessages,
 		connectWithUser,
 		highlightedMessage,
