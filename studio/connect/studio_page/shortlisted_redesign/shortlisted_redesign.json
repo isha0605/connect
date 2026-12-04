@@ -212,11 +212,11 @@
                           {
                            "baseStyles": {
                             "alignItems": "center",
-                            "backgroundColor": "{{ (item.logo_icon || item.logo) ? '#ffffff' : 'var(--surface-gray-2)' }}",
-                            "backgroundImage": "{{ (item.logo_icon || item.logo) ? 'url(\"' + (item.logo_icon || item.logo) + '\")' : 'none' }}",
+                            "backgroundColor": "{{ partnerTile(item).backgroundColor }}",
+                            "backgroundImage": "{{ partnerTile(item).backgroundImage }}",
                             "backgroundPosition": "center",
                             "backgroundRepeat": "no-repeat",
-                            "backgroundSize": "contain",
+                            "backgroundSize": "{{ partnerTile(item).backgroundSize }}",
                             "borderRadius": "8px",
                             "display": "flex",
                             "flexShrink": "0",
@@ -816,7 +816,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-02 18:00:00.000000",
+ "modified": "2026-12-02 18:05:00.000000",
  "modified_by": "Administrator",
  "name": "shortlisted_redesign",
  "owner": "Administrator",

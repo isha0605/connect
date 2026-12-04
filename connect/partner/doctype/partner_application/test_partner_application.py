@@ -77,6 +77,17 @@ class TestPartnerApplicationMRR(IntegrationTestCase):
 
 		self.assertEqual(frappe.db.get_value("Partner", PARTNER, "state"), "Gujarat")
 
+	def test_approval_with_a_new_logo_hides_the_cleaned_tile_logo(self):
+		frappe.db.set_value("Partner", PARTNER, {"logo": "/files/old.png", "logo_tile_enabled": 1})
+		application = self.indian_application("Pending Review")
+		application.db_set("company_logo", "/files/new.png")
+
+		frappe.get_doc("Partner Application", application.name).approve()
+
+		self.assertEqual(
+			frappe.db.get_value("Partner", PARTNER, ["logo", "logo_tile_enabled"]), ("/files/new.png", 0)
+		)
+
 	def test_state_patch_fills_partners_approved_before(self):
 		self.indian_application("Approved")
 		frappe.db.set_value("Partner", PARTNER, "state", None)
