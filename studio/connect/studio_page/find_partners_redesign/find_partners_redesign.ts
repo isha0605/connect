@@ -232,12 +232,14 @@ export default function setup(context) {
 	const seenByLabel = computed(() =>
 		recipientCount.value ? `What these ${recipientCount.value} ${partnersWord.value} will see` : "What partners will see",
 	)
+	// Nothing is sent from here: the project page suggests these partners and the customer
+	// contacts the ones they pick.
 	const shareButtonLabel = computed(() =>
-		recipientCount.value ? `Share with ${recipientCount.value} ${partnersWord.value}` : "Share requirements",
+		recipientCount.value ? `Choose from ${recipientCount.value} ${partnersWord.value}` : "Create project",
 	)
 	const shareFootnote = computed(() =>
 		recipientCount.value
-			? `Only ${recipientCount.value === 1 ? "this partner" : `these ${recipientCount.value} partners`} will see your brief. They reply in Messages with a quote.`
+			? "Nothing is sent yet. Next, pick the partners who get your brief."
 			: "Widen your criteria to reach more partners.",
 	)
 	// What the Requirement card carries to each partner, beyond the criteria listed above.
@@ -276,7 +278,7 @@ export default function setup(context) {
 		if (editingCriteria.value) toggleEditCriteria()
 		sharing.value = true
 		const systems = usesOtherSystems(operations.value) ? currentSystems.value || [] : []
-		call("connect.api.projects.share_requirements", {
+		call("connect.api.projects.create_project", {
 			answers: JSON.stringify({
 				country: businessCountry.value,
 				company_size: employeeCount.value,
@@ -297,18 +299,11 @@ export default function setup(context) {
 				} catch {
 					// Nothing kept, nothing to clear.
 				}
-				const n = project.shared_count || 0
-				toast.success(`Sent to ${n} partner${n === 1 ? "" : "s"}. Their replies come back as quotes.`, {
-					action: project.brief_thread && {
-						label: "View",
-						onClick: () => router.push({ path: "/messaging", query: { thread: project.brief_thread } }),
-					},
-				})
 				shareOpen.value = false
 				router.push({ path: "/custom-implementation", query: { project: project.name } })
 			})
 			.catch((error) => {
-				toast.error(error?.messages?.[0] || "Couldn't send your requirements. Try again.")
+				toast.error(error?.messages?.[0] || "Couldn't create your project. Try again.")
 			})
 			.finally(() => {
 				sharing.value = false
