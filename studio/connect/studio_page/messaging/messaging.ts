@@ -200,7 +200,7 @@ export default function setup(context) {
 		return amPartner ? "" : thread.consultant_photo || thread.partner_logo || ""
 	}
 
-	// ---- Inbox Active/Inactive tabs ----
+	// ---- Inbox Active/Closed tabs ----
 	// A DM thread has no `status` field at all (Connect DM Thread doesn't carry one — see
 	// get_my_dm_threads), so it's always "active"; only a company thread can be closed
 	// (see closeThread / Connect Thread's status: Open|Closed).
@@ -214,7 +214,7 @@ export default function setup(context) {
 		return unifiedThreadList().filter(isThreadActive).length
 	}
 
-	function inactiveThreadCount() {
+	function closedThreadCount() {
 		return unifiedThreadList().filter((t) => !isThreadActive(t)).length
 	}
 
@@ -366,14 +366,25 @@ export default function setup(context) {
 			{ icon: "lucide-file", label: "Files", onClick: () => openMediaTab("Files") },
 			{ icon: "lucide-link", label: "Links", onClick: () => openMediaTab("Links") },
 		]
-		if (amPartner() || selectedThreadType.value === "dm" || !thread.partner || thread.consultant) return media
+		const options = [...profileOption(thread), ...media]
+		if (selectedThreadType.value === "company" && isAnyAdmin()) options.push(statusOption(thread))
+		return options
+	}
 
-		const profile = {
+	function profileOption(thread) {
+		if (amPartner() || selectedThreadType.value === "dm" || !thread.partner || thread.consultant) return []
+		return [{
 			icon: "lucide-building-2",
 			label: "View profile",
 			onClick: () => context.router.push(`/partner-profile/${encodeURIComponent(thread.partner)}`),
+		}]
+	}
+
+	function statusOption(thread) {
+		if (thread.status === "Closed") {
+			return { icon: "lucide-rotate-ccw", label: "Reopen chat", onClick: reopenThread }
 		}
-		return [profile, ...media]
+		return { icon: "lucide-circle-x", label: "Close chat", theme: "red", onClick: closeThread }
 	}
 
 	function openMediaTab(tab) {
@@ -1020,11 +1031,25 @@ export default function setup(context) {
 			confirmLabel: "Close chat",
 			onConfirm: async () => {
 				await callOrThrow("connect.api.threads.close_thread", { thread: selectedThread.value }, "Could not close the chat.")
+				activeInboxTab.value = "closed"
 				context.myThreads.reload()
 				context.messages.reload()
-				toast.success("Chat closed")
+				toast.success("Chat closed. You can reopen it from the Closed tab.")
 			},
 		})
+	}
+
+	async function reopenThread() {
+		try {
+			await call("connect.api.threads.reopen_thread", { thread: selectedThread.value })
+		} catch (e) {
+			toast.error((e && e.messages && e.messages[0]) || "Could not reopen the chat.")
+			return
+		}
+		activeInboxTab.value = "active"
+		context.myThreads.reload()
+		context.messages.reload()
+		toast.success("Chat reopened")
 	}
 
 	// A failed call inside a confirm dialog shows its message in the dialog, which stays open to retry.
@@ -4011,6 +4036,7 @@ export default function setup(context) {
 		selectThread,
 		goBackToThreadList,
 		closeThread,
+		reopenThread,
 		amPartner,
 		canShareMeeting,
 		isMeetingReplaced,
@@ -4177,7 +4203,7 @@ export default function setup(context) {
 		threadAvatarImage,
 		activeInboxTab,
 		activeThreadCount,
-		inactiveThreadCount,
+		closedThreadCount,
 		filteredThreadList,
 		memberProfile,
 		memberDisplayName,
