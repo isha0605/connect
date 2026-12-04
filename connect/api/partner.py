@@ -228,6 +228,13 @@ def get_my_getting_started():
 	return get_my_steps()
 
 
+@frappe.whitelist(methods=["POST"])
+def skip_getting_started_step(step: str):
+	from connect.partner.getting_started import skip_step
+
+	return skip_step(step)
+
+
 @frappe.whitelist()
 def get_my_crm_settings():
 	from connect.partner.doctype.partner_crm_settings.partner_crm_settings import get_my_settings

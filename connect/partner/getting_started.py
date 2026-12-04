@@ -1,3 +1,4 @@
+import json
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -44,6 +45,27 @@ def get_my_steps() -> list[dict]:
 	if all(step["is_done"] or step["is_skipped"] for step in steps):
 		return []
 	return steps
+
+
+def skip_step(step: str) -> list[dict]:
+	"""Skips one of the caller's optional steps, then returns their steps. Skipping is per person:
+	someone else on the team still sees the step."""
+	membership, partner = _my_approved_partner()
+	if not partner:
+		frappe.throw(_("Only an approved partner's team has getting-started steps."), frappe.PermissionError)
+
+	optional = {each.name for each in _steps_for(membership) if not each.is_required}
+	if step not in optional:
+		frappe.throw(_("This step can't be skipped."))
+
+	status = _onboarding_status()
+	skipped = _skipped_steps() | {step}
+	status[STATUS_KEY] = [{"name": name, "skipped": 1} for name in sorted(skipped)]
+	frappe.db.set_value(
+		"User", frappe.session.user, "onboarding_status", json.dumps(status), update_modified=False
+	)
+
+	return get_my_steps()
 
 
 def _my_approved_partner() -> tuple[frappe._dict | None, frappe._dict | None]:

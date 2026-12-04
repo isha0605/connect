@@ -6,7 +6,7 @@ from frappe.utils import now_datetime
 from frappe.utils.password import set_encrypted_password
 
 from connect.customer.doctype.customer_project.test_hiring import make_buyer, make_partner, make_partner_admin
-from connect.partner.getting_started import STATUS_KEY, get_my_steps
+from connect.partner.getting_started import STATUS_KEY, get_my_steps, skip_step
 
 PARTNER = "_Test Getting Started Partner"
 OWNER = "getting.started.owner@example.test"
@@ -25,12 +25,38 @@ PROFILE = {"tagline": "ERPNext for manufacturers", "description": "We set up ERP
 EMPTY = dict.fromkeys(["cloud_registration", *COMPANY_DETAILS, *PROFILE], None)
 
 
+def reset_partner() -> None:
+	"""An approved partner with only its Owner and nothing done. Records stay until a class ends,
+	so every test starts from here."""
+	make_partner(PARTNER)
+	make_partner_admin(PARTNER, OWNER)
+	frappe.db.set_value("Partner", PARTNER, EMPTY)
+	set_skipped(OWNER, [])
+
+	frappe.db.delete("Partner Industry", {"parenttype": "Partner", "parent": PARTNER})
+	frappe.db.delete("Connect Partner Member", {"partner": PARTNER, "user": ["!=", OWNER]})
+	frappe.db.delete("Partner CRM Settings", {"partner": PARTNER})
+	frappe.db.delete("Review Request", {"partner": PARTNER})
+
+
 def steps_by_name(user: str) -> dict[str, dict]:
 	frappe.set_user(user)
 	try:
 		return {step["name"]: step for step in get_my_steps()}
 	finally:
 		frappe.set_user("Administrator")
+
+
+def skip_as(user: str, step: str) -> list[dict]:
+	frappe.set_user(user)
+	try:
+		return skip_step(step)
+	finally:
+		frappe.set_user("Administrator")
+
+
+def skipped_by(user: str) -> list[dict]:
+	return json.loads(frappe.db.get_value("User", user, "onboarding_status"))[STATUS_KEY]
 
 
 def set_skipped(user: str, steps: list[str]) -> None:
@@ -87,16 +113,7 @@ def add_review_request(partner: str, sent_on) -> None:
 class TestGettingStartedSteps(IntegrationTestCase):
 	def setUp(self):
 		frappe.set_user("Administrator")
-		make_partner(PARTNER)
-		make_partner_admin(PARTNER, OWNER)
-		frappe.db.set_value("Partner", PARTNER, EMPTY)
-		set_skipped(OWNER, [])
-
-		# Records stay until the class ends, so each test starts from a partner with nothing done.
-		frappe.db.delete("Partner Industry", {"parenttype": "Partner", "parent": PARTNER})
-		frappe.db.delete("Connect Partner Member", {"partner": PARTNER, "user": ["!=", OWNER]})
-		frappe.db.delete("Partner CRM Settings", {"partner": PARTNER})
-		frappe.db.delete("Review Request", {"partner": PARTNER})
+		reset_partner()
 
 	def test_owner_sees_every_step_in_order(self):
 		steps = steps_by_name(OWNER)
@@ -211,3 +228,41 @@ class TestGettingStartedSteps(IntegrationTestCase):
 		frappe.db.set_value("User", OWNER, "onboarding_status", None, update_modified=False)
 
 		self.assertIn("company_details", steps_by_name(OWNER))
+
+
+class TestSkipGettingStartedStep(IntegrationTestCase):
+	def setUp(self):
+		frappe.set_user("Administrator")
+		reset_partner()
+
+	def test_skipping_an_optional_step(self):
+		steps = {step["name"]: step for step in skip_as(OWNER, "team")}
+
+		self.assertTrue(steps["team"]["is_skipped"])
+		self.assertEqual(skipped_by(OWNER), [{"name": "team", "skipped": 1}])
+
+	def test_skipping_keeps_other_apps_progress(self):
+		other = {"frappecrm_onboarding_status": [{"name": "create_first_lead", "completed": True}]}
+		frappe.db.set_value("User", OWNER, "onboarding_status", json.dumps(other), update_modified=False)
+
+		skip_as(OWNER, "tour")
+
+		status = json.loads(frappe.db.get_value("User", OWNER, "onboarding_status"))
+		self.assertEqual(status["frappecrm_onboarding_status"], other["frappecrm_onboarding_status"])
+		self.assertEqual(status[STATUS_KEY], [{"name": "tour", "skipped": 1}])
+
+	def test_a_required_step_cannot_be_skipped(self):
+		self.assertRaises(frappe.ValidationError, skip_as, OWNER, "company_details")
+
+	def test_an_unknown_step_cannot_be_skipped(self):
+		self.assertRaises(frappe.ValidationError, skip_as, OWNER, "anything")
+
+	def test_a_member_cannot_skip_an_admin_step(self):
+		make_partner_admin(PARTNER, MEMBER, access="Member")
+
+		self.assertRaises(frappe.ValidationError, skip_as, MEMBER, "crm")
+
+	def test_an_unapproved_partner_cannot_skip(self):
+		frappe.db.set_value("Partner", PARTNER, "verification_status", "Pending")
+
+		self.assertRaises(frappe.PermissionError, skip_as, OWNER, "team")
