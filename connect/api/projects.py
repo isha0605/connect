@@ -85,13 +85,6 @@ def set_quote_status(quote, status, reasons=None, note=None):
 	return set_quote_status(quote, status, reasons, note)
 
 
-# Demo only: every partner still Awaiting replies with a made-up quote. See simulate_quotes.
-@frappe.whitelist(methods=["POST"])
-def simulate_quotes(name):
-	from connect.customer.doctype.customer_project.demo_quotes import simulate_quotes
-	return simulate_quotes(name)
-
-
 @frappe.whitelist(methods=["POST"])
 def hire_partner(quote):
 	from connect.customer.doctype.customer_project.hiring import hire_partner
