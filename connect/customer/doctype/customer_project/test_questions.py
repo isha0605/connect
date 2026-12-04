@@ -4,7 +4,7 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from connect.customer.doctype.customer_project.customer_project import share_requirements
+from connect.customer.doctype.customer_project.customer_project import create_project
 from connect.customer.doctype.customer_project.partner_matching import get_partner_filters, normalize_criteria
 from connect.customer.doctype.customer_project.test_hiring import (
 	PROJECT_ANSWERS,
@@ -30,7 +30,8 @@ def make_matching_partner(name=MATCHING):
 		)
 	doc = frappe.get_doc("Partner", name)
 	doc.set("industries", [{"industry": "Retail"}])
-	doc.set("apps", [{"app": "ERPNext"}])
+	# A partner's apps are the ones its success stories name (Partner.set_apps_from_stories).
+	doc.set("success_stories", [{"client_name": "Test Client", "apps": "ERPNext"}])
 	doc.set("delivery_options", [{"delivery_mode": "Remote"}])
 	doc.save(ignore_permissions=True)
 	make_partner_admin(name, "questions.partner.admin@example.test")
@@ -89,14 +90,14 @@ class TestProjectQuestions(IntegrationTestCase):
 
 		self.assertEqual(frappe.db.get_value("Customer Project", project.name, "budget"), "$6k to $18k")
 
-	def test_every_question_must_be_answered(self):
-		for question, message in (
-			("apps", "apps"),
-			("problems", "trying to fix"),
-			("budget", "budget range"),
-		):
+	def test_the_required_questions_must_be_answered(self):
+		for question, empty, message in (("apps", [], "apps"), ("description", "", "problem you want to solve")):
 			with self.subTest(question), self.assertRaisesRegex(frappe.ValidationError, message):
-				make_project(**{question: [] if question != "budget" else ""})
+				make_project(**{question: empty})
+
+	def test_what_to_fix_and_the_budget_are_optional(self):
+		project = make_project(problems=[], budget="")
+		self.assertEqual((frappe.parse_json(project.problems), project.budget), ([], ""))
 
 	def test_how_they_run_today_is_optional(self):
 		project = make_project(operations="", systems=[])
@@ -123,8 +124,9 @@ class TestProjectQuestions(IntegrationTestCase):
 		self.assertEqual(frappe.parse_json(project.criteria), {"cities": ["Pune"], "tiers": ["Gold"]})
 
 
-class TestShareRequirements(IntegrationTestCase):
-	"""New project: saved and sent to every matching partner in one go, or not saved at all."""
+class TestCreateProject(IntegrationTestCase):
+	"""New project: saved as a draft that no partner gets until the customer contacts them, or
+	not saved at all when no partner matches."""
 
 	def setUp(self):
 		frappe.set_user("Administrator")
@@ -136,29 +138,27 @@ class TestShareRequirements(IntegrationTestCase):
 	def share(self, **answers):
 		frappe.set_user(BUYER)
 		try:
-			return share_requirements({**PROJECT_ANSWERS, **answers})
+			return create_project({**PROJECT_ANSWERS, **answers})
 		finally:
 			frappe.set_user("Administrator")
 
-	def test_a_new_project_goes_to_the_partners_it_matches(self):
+	def test_a_new_project_goes_to_no_partner(self):
 		project = self.share()
 
-		self.assertEqual(project["status"], "Shared")
-		self.assertTrue(
-			frappe.db.exists("Project Quote", {"customer_project": project["name"], "partner": MATCHING})
-		)
+		self.assertEqual(project["status"], "Draft")
+		self.assertFalse(frappe.db.exists("Project Quote", {"customer_project": project["name"]}))
 
-	def test_contact_partners_sends_without_fix_and_apps(self):
+	def test_contact_partners_saves_without_apps(self):
 		frappe.set_user(BUYER)
 		try:
-			project = share_requirements({**PROJECT_ANSWERS, "problems": [], "apps": []}, contact_partners=True)
+			project = create_project({**PROJECT_ANSWERS, "problems": [], "apps": []}, contact_partners=True)
 		finally:
 			frappe.set_user("Administrator")
-		self.assertEqual(project["status"], "Shared")
+		self.assertEqual(project["status"], "Draft")
 
-	def test_the_project_questions_still_need_fix_and_apps(self):
-		with self.assertRaisesRegex(frappe.ValidationError, "trying to fix"):
-			self.share(problems=[])
+	def test_the_project_questions_still_need_apps(self):
+		with self.assertRaisesRegex(frappe.ValidationError, "apps"):
+			self.share(apps=[])
 
 	def test_with_no_partner_to_send_to_nothing_is_saved(self):
 		before = frappe.db.count("Customer Project", {"user": BUYER})
@@ -175,7 +175,7 @@ class TestAppMatching(IntegrationTestCase):
 		for partner, app in ((WITH_ERPNEXT, "ERPNext"), (WITH_HR, "Frappe HR")):
 			make_listed_partner(partner)
 			doc = frappe.get_doc("Partner", partner)
-			doc.set("apps", [{"app": app}])
+			doc.set("success_stories", [{"client_name": "Test Client", "apps": app}])
 			doc.save(ignore_permissions=True)
 
 	def matching(self, apps):
