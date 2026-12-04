@@ -20,6 +20,7 @@ import {
 	toTime,
 } from "@app/utils/partnerRecords"
 import { useQuoteBrochure } from "@app/utils/quoteBrochure"
+import { useMyContext } from "@app/utils/myContext"
 import { currencySymbol, exampleQuote, formatMoney } from "@app/utils/money"
 
 const MAX_QUOTE_WEEKS = 104
@@ -92,8 +93,8 @@ function quoteError(amount, weeks, note) {
 	return ""
 }
 
-// `record` is the server's lead or customer (name, thread, messages, follow_ups,
-// is_customer_revealed), `reload` reads it again after anything here changes the thread, and
+// `record` is the server's lead or customer (name, thread, messages, follow_ups),
+// `reload` reads it again after anything here changes the thread, and
 // `followUpMethod` is the page's log_*_follow_up, which also sends a meeting invite. `me` is
 // the signed-in user (a ref), and `socket` is Studio's realtime connection.
 // As CRM does with a record's emails: once the messages are on screen, ease down to the newest,
@@ -112,6 +113,7 @@ export function revealLatestMessage(rowId) {
 
 export function useConversation({ call, toast, record, reload, followUpMethod, me, socket }) {
 	const thread = computed(() => record.value?.thread || "")
+	const myContext = useMyContext()
 
 	const messages = computed(() => {
 		const current = record.value
@@ -123,7 +125,6 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 			isYou: m.from === "you",
 			// P for the partner's side, C for the customer's: who wrote is plain at a glance.
 			avatarLabel: m.from === "you" ? "P" : "C",
-			isWaiting: m.kind === "bid" && !current.is_customer_revealed,
 			...(m.kind === "meeting" ? meetingCard(m, followUps) : {}),
 			// a file, and a quote's brochure
 			...(m.attachment ? fileCard(m) : {}),
@@ -431,8 +432,8 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 		declineBriefOpen.value = true
 	}
 
-	async function declineBrief() {
-		const args = { quote: declineBriefQuote.value }
+	async function declineBrief({ reasons, note }) {
+		const args = { quote: declineBriefQuote.value, reasons: JSON.stringify(reasons), note }
 		const failed = "Couldn't save your answer. Try again."
 		if (await answer("connect.api.projects.decline_brief", args, "The customer has been told", failed)) {
 			declineBriefOpen.value = false
@@ -507,6 +508,7 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 		joinMeeting: (link) => link && window.open(link, "_blank", "noopener"),
 		answering,
 		declineBriefOpen,
+		briefDeclineReasons: computed(() => myContext.data?.partner?.brief_decline_reasons || []),
 		askDeclineBrief,
 		declineBrief,
 		closeDeclineBrief: () => (declineBriefOpen.value = false),

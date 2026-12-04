@@ -3,7 +3,7 @@
 // The project page and a Quote card in Messages both open it, so a hire reads the same from
 // either. `quote` is a quote row as list_quotes or quote_card_statuses gives it.
 import { computed, ref, watch } from "vue"
-import { Avatar, Badge, Button, Checkbox, Dialog, ErrorMessage, Textarea, Tooltip, call, toast } from "frappe-ui"
+import { Avatar, Badge, Button, Checkbox, Dialog, ErrorMessage, Tooltip, call, toast } from "frappe-ui"
 import { moneyFor, viewerCurrency } from "@app/utils/money"
 import { useMyContext } from "@app/utils/myContext"
 import { tierSeal } from "@app/utils/tierSeal"
@@ -17,14 +17,12 @@ const props = defineProps({
 // `hired` carries the project as hire_partner returns it.
 const emit = defineEmits(["update:modelValue", "hired"])
 
-const OTHER_REASON = "Other"
 
 const step = ref("terms")
 const agreed = ref(false)
 const hiring = ref(false)
 const project = ref(null)
 const pickedReasons = ref([])
-const note = ref("")
 const savingReasons = ref(false)
 const reasonError = ref("")
 
@@ -35,24 +33,16 @@ const timeline = computed(() => {
 	const weeks = props.quote?.timeline_weeks || 0
 	return `${weeks} week${weeks === 1 ? "" : "s"}`
 })
-// The reasons come from the server, which checks them; Other opens a note of its own.
-const reasons = computed(() => [...(project.value?.hire_reasons || []), OTHER_REASON])
-const noteLimit = computed(() => project.value?.hire_note_limit || 500)
-const hasOtherReason = computed(() => pickedReasons.value.includes(OTHER_REASON))
-const terms = computed(() =>
-	[
-		{ icon: "lucide-wallet", text: `Pay ${name.value} directly` },
-		{ icon: "lucide-file-check", text: "Scope, price and timeline are as quoted" },
-		{ icon: "lucide-cloud", text: `Get help hosting on Frappe Cloud from ${name.value}` },
-		// Hire only sends a request; saying so here keeps the next screen from feeling like a surprise.
-		{ icon: "lucide-handshake", text: "Work starts once they confirm the hire" },
-		// Hire is on every quote, so it can be the first time this partner learns who you are.
-		props.quote?.status !== "Interested" && {
-			icon: "lucide-building-2",
-			text: "Your company name and contact details are shared with them",
-		},
-	].filter(Boolean),
-)
+// The reasons come from the server, which checks them.
+const reasons = computed(() => project.value?.hire_reasons || [])
+const terms = computed(() => [
+	{ icon: "lucide-wallet", text: `Pay ${name.value} directly` },
+	{ icon: "lucide-file-check", text: "Scope, price and timeline are the ones you agreed on" },
+	{ icon: "lucide-cloud", text: `Get help hosting on Frappe Cloud from ${name.value}` },
+	// Hire only sends a request; saying so here keeps the next screen from feeling like a surprise.
+	{ icon: "lucide-handshake", text: "Work will start once they confirm the hire" },
+	{ icon: "lucide-life-buoy", text: "If you face any issues, you can contact Frappe directly" },
+])
 
 watch(
 	() => props.modelValue,
@@ -62,7 +52,6 @@ watch(
 		agreed.value = false
 		project.value = null
 		pickedReasons.value = []
-		note.value = ""
 		reasonError.value = ""
 	},
 )
@@ -93,14 +82,13 @@ function toggleReason(reason) {
 // open with the reason, so the answer isn't lost.
 async function sendReasons() {
 	if (savingReasons.value) return
-	const picked = pickedReasons.value.filter((reason) => reason !== OTHER_REASON)
-	const otherNote = hasOtherReason.value ? note.value.trim() : ""
-	if (!project.value || (!picked.length && !otherNote)) return close()
+	const picked = pickedReasons.value
+	if (!project.value || !picked.length) return close()
 
 	savingReasons.value = true
 	reasonError.value = ""
 	try {
-		const args = { name: project.value.name, reasons: JSON.stringify(picked), note: otherNote }
+		const args = { name: project.value.name, reasons: JSON.stringify(picked) }
 		await call("connect.api.projects.set_hire_reason", args)
 		close()
 	} catch (error) {
@@ -169,15 +157,6 @@ async function sendReasons() {
 						</template>
 					</Button>
 				</div>
-				<Textarea
-					v-if="hasOtherReason"
-					v-model="note"
-					class="mt-3"
-					:rows="3"
-					:maxlength="noteLimit"
-					placeholder="What else helped you decide?"
-					aria-label="What else helped you decide?"
-				/>
 				<ErrorMessage class="mt-2" :message="reasonError" />
 			</div>
 		</template>

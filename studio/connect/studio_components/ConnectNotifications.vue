@@ -5,6 +5,7 @@
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref } from "vue"
 import { Button, Select, Spinner, TabButtons, call, toast } from "frappe-ui"
 import { LOG_API, bodyOf, categoryOf, titleOf as logTitle } from "@app/utils/notificationLogs"
+import ConnectEmptyState from "./ConnectEmptyState.vue"
 
 // Icons match the sidebar items with the same name.
 const CATEGORIES = {
@@ -157,11 +158,12 @@ onBeforeUnmount(() => {
 		<template v-if="open">
 			<div class="fixed inset-0 z-40" @click="close" />
 			<aside
-				class="fixed bottom-0 top-0 z-50 flex w-[430px] max-w-[calc(100vw-48px)] flex-col border-r border-outline-gray-2 bg-surface-base shadow-xl"
+				class="fixed bottom-0 top-0 z-50 flex w-[430px] max-w-[calc(100vw-48px)] flex-col bg-surface-base shadow-xl [clip-path:inset(0_-3rem_0_0)]"
 				:style="{ left: `${left}px` }"
 				aria-label="Notifications"
 			>
-				<header class="flex h-11 shrink-0 items-center justify-between border-b border-outline-gray-1 pl-4 pr-3">
+				<!-- 48px, the height of every page's header, so the two rules line up. -->
+				<header class="flex h-12 shrink-0 items-center justify-between border-b border-outline-gray-1 pl-4 pr-3">
 					<h2 class="text-lg font-semibold text-ink-gray-9">Notifications</h2>
 					<div class="flex items-center gap-1">
 						<Button
@@ -199,12 +201,12 @@ onBeforeUnmount(() => {
 						<Spinner class="size-5 text-ink-gray-5" />
 					</div>
 
-					<div v-else-if="!rows.length" class="flex flex-col items-center gap-2 px-6 py-16 text-center">
-						<span class="lucide-bell-off size-6 text-ink-gray-4" />
-						<p class="text-base font-medium text-ink-gray-8">
-							{{ view === "unread" ? "You're all caught up" : "No notifications yet" }}
-						</p>
-						<p class="text-p-sm text-ink-gray-5">New messages and updates will show up here.</p>
+					<div v-else-if="!rows.length" class="flex h-full items-center justify-center px-4">
+						<ConnectEmptyState
+							icon="lucide-bell-off"
+							:message="view === 'unread' ? 'You\'re all caught up' : 'No notifications yet'"
+							description="New messages and updates will show up here."
+						/>
 					</div>
 
 					<button

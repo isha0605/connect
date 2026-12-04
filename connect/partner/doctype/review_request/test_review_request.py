@@ -41,7 +41,7 @@ class TestReviewRequest(IntegrationTestCase):
 		add_member(PARTNER, FINANCE, access="Finance")
 		self.customer_email = f"ravi.{frappe.generate_hash(length=6)}@acme-steel.test"
 
-	def ask(self, email=None, send=True, user=OWNER):
+	def ask(self, email=None, send=True, user=OWNER, message=None):
 		frappe.set_user(user)
 		request = requests.create_request(
 			{
@@ -49,6 +49,7 @@ class TestReviewRequest(IntegrationTestCase):
 				"contact_email": email or self.customer_email,
 				"company_name": f"Acme Steel {frappe.generate_hash(length=6)}",
 				"project_title": "ERPNext rollout",
+				"message": message,
 			},
 			send=send,
 		)
@@ -85,6 +86,20 @@ class TestReviewRequest(IntegrationTestCase):
 		self.ask()
 		with self.assertRaises(frappe.ValidationError):
 			self.ask()
+
+	def test_a_partner_has_at_most_five_open_requests_and_an_answer_or_withdrawal_frees_a_place(self):
+		emails = [f"customer{index}.{frappe.generate_hash(length=6)}@acme-steel.test" for index in range(7)]
+		asked = [self.ask(email=email, send=False) for email in emails[:5]]
+
+		with self.assertRaises(frappe.ValidationError):
+			self.ask(email=emails[5], send=False)
+
+		frappe.set_user(OWNER)
+		requests.withdraw_request(asked[0]["name"])
+		self.ask(email=emails[5], send=False)
+
+		frappe.db.set_value("Review Request", asked[1]["name"], "status", "Reviewed")
+		self.assertEqual(self.ask(email=emails[6], send=False)["status"], "Draft")
 
 	def test_a_free_email_is_flagged(self):
 		request = self.ask(email=f"ravi.{frappe.generate_hash(length=6)}@gmail.com")
@@ -196,8 +211,28 @@ class TestReviewRequest(IntegrationTestCase):
 		frappe.db.set_value("Review Request", request["name"], "sent_on", add_days(now_datetime(), -4))
 		requests.remind_request(request["name"])
 		self.assertTrue(self.sendmail.call_args.kwargs["args"]["reminder"])
+		self.assertEqual(self.sendmail.call_args.kwargs["args"]["message"], requests.default_message())
 		with self.assertRaises(frappe.ValidationError):
 			requests.remind_request(request["name"])
+
+	def test_the_email_carries_connects_message_until_the_partner_writes_its_own(self):
+		self.ask()
+		self.assertEqual(self.sendmail.call_args.kwargs["args"]["message"], requests.default_message())
+
+		self.ask(email=f"meera.{frappe.generate_hash(length=6)}@acme-steel.test", message="  Thanks, Meera!\nRahul  ")
+		self.assertEqual(self.sendmail.call_args.kwargs["args"]["message"], "Thanks, Meera!\nRahul")
+
+	def test_a_message_over_the_limit_is_refused(self):
+		with self.assertRaisesRegex(frappe.ValidationError, "under 1000 characters"):
+			self.ask(message="a" * 1001)
+
+	def test_past_projects_offer_the_default_message_and_the_partners_name(self):
+		frappe.set_user(OWNER)
+		page = requests.past_projects()
+
+		self.assertEqual(page["default_message"], requests.default_message())
+		self.assertEqual(page["partner_company_name"], PARTNER)
+		self.assertEqual(page["requests"], [])
 
 
 def make_reviewer(email):

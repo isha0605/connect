@@ -257,28 +257,14 @@
             {
              "children": [
               {
-               "classes": [
-                "mt-6",
-                "block",
-                "text-center",
-                "text-ink-gray-5"
-               ],
-               "componentId": "le-messages-intro",
-               "componentName": "TextBlock",
-               "componentProps": {
-                "fontSize": "text-p-sm",
-                "tag": "p",
-                "text": "Sent to you and the other partners who match"
-               }
-              },
-              {
                "baseStyles": {
                 "flexWrap": "nowrap",
                 "gap": "0px"
                },
                "classes": [
                 "flex",
-                "flex-col"
+                "flex-col",
+                "pt-4"
                ],
                "componentId": "le-messages-list",
                "componentName": "Repeater",
@@ -937,18 +923,6 @@
                            },
                            "originalElement": "div",
                            "visibilityCondition": "dataItem.attachment"
-                          },
-                          {
-                           "classes": [
-                            "mt-3"
-                           ],
-                           "componentId": "le-msg-bid-waiting",
-                           "componentName": "Badge",
-                           "componentProps": {
-                            "label": "Waiting on their decision",
-                            "theme": "gray"
-                           },
-                           "visibilityCondition": "dataItem.isWaiting"
                           }
                          ],
                          "classes": [
@@ -1542,7 +1516,8 @@
                     "iconLeft": "lucide-plus",
                     "label": "Log follow-up",
                     "variant": "subtle"
-                   }
+                   },
+                   "visibilityCondition": "followUps.length"
                   },
                   {
                    "componentEvents": {
@@ -1564,8 +1539,7 @@
                  "componentId": "le-followups-buttons",
                  "componentName": "container",
                  "componentProps": {},
-                 "originalElement": "div",
-                 "visibilityCondition": "!closed"
+                 "originalElement": "div"
                 }
                ],
                "classes": [
@@ -1584,59 +1558,21 @@
                "originalElement": "div"
               },
               {
-               "children": [
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "block",
-                    "size-6"
-                   ],
-                   "componentId": "le-followups-empty-icon",
-                   "componentName": "Icon",
-                   "componentProps": {
-                    "icon": "lucide-phone"
-                   }
-                  }
-                 ],
-                 "classes": [
-                  "rounded-full",
-                  "bg-surface-gray-2",
-                  "p-3",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "le-followups-empty-icon-wrap",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                },
-                {
-                 "classes": [
-                  "text-ink-gray-7"
-                 ],
-                 "componentId": "le-followups-empty-title",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-base",
-                  "tag": "p",
-                  "text": "No follow-ups yet"
-                 }
-                }
-               ],
-               "classes": [
-                "flex",
-                "flex-col",
-                "items-center",
-                "justify-center",
-                "gap-3",
-                "py-16",
-                "text-center"
-               ],
                "componentId": "le-followups-empty",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div",
-               "visibilityCondition": "!followUps.length"
+               "componentName": "emptystate",
+               "isStudioComponent": true,
+               "componentProps": {
+                "message": "No follow-ups yet",
+                "icon": "lucide-phone",
+                "description": "Log calls and meetings with this customer to keep track of what's next.",
+                "actionLabel": "Log follow-up",
+                "action": "{{ startFollowUp }}"
+               },
+               "componentSlots": {},
+               "visibilityCondition": "!followUps.length",
+               "classes": [
+                "flex-1"
+               ]
               },
               {
                "baseStyles": {
@@ -1807,6 +1743,9 @@
               }
              ],
              "classes": [
+              "flex",
+              "min-h-full",
+              "flex-col",
               "px-3",
               "sm:px-10"
              ],
@@ -1852,59 +1791,21 @@
                "originalElement": "div"
               },
               {
-               "children": [
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "block",
-                    "size-6"
-                   ],
-                   "componentId": "le-activity-empty-icon",
-                   "componentName": "Icon",
-                   "componentProps": {
-                    "icon": "lucide-history"
-                   }
-                  }
-                 ],
-                 "classes": [
-                  "rounded-full",
-                  "bg-surface-gray-2",
-                  "p-3",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "le-activity-empty-icon-wrap",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                },
-                {
-                 "classes": [
-                  "text-ink-gray-7"
-                 ],
-                 "componentId": "le-activity-empty-title",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-base",
-                  "tag": "p",
-                  "text": "No activity yet"
-                 }
-                }
-               ],
-               "classes": [
-                "flex",
-                "flex-col",
-                "items-center",
-                "justify-center",
-                "gap-3",
-                "py-16",
-                "text-center"
-               ],
                "componentId": "le-activity-empty",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div",
-               "visibilityCondition": "!activity.length"
+               "componentName": "emptystate",
+               "isStudioComponent": true,
+               "componentProps": {
+                "message": "No activity yet",
+                "icon": "lucide-history",
+                "description": "Briefs, changes to this lead and follow-ups you log show up here.",
+                "actionLabel": "Log follow-up",
+                "action": "{{ startFollowUp }}"
+               },
+               "componentSlots": {},
+               "visibilityCondition": "!activity.length",
+               "classes": [
+                "flex-1"
+               ]
               },
               {
                "baseStyles": {
@@ -2158,6 +2059,9 @@
               }
              ],
              "classes": [
+              "flex",
+              "min-h-full",
+              "flex-col",
               "px-3",
               "sm:px-10"
              ],
@@ -2201,7 +2105,7 @@
                   "label": "Add note",
                   "variant": "solid"
                  },
-                 "visibilityCondition": "!closed"
+                 "visibilityCondition": "notes.length"
                 }
                ],
                "classes": [
@@ -2356,62 +2260,27 @@
                "visibilityCondition": "(notes || []).length"
               },
               {
-               "children": [
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "block",
-                    "size-6"
-                   ],
-                   "componentId": "le-notes-empty-icon",
-                   "componentName": "Icon",
-                   "componentProps": {
-                    "icon": "lucide-sticky-note"
-                   }
-                  }
-                 ],
-                 "classes": [
-                  "rounded-full",
-                  "bg-surface-gray-2",
-                  "p-3",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "le-notes-empty-icon-wrap",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                },
-                {
-                 "classes": [
-                  "text-ink-gray-7"
-                 ],
-                 "componentId": "le-notes-empty-title",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-base",
-                  "tag": "p",
-                  "text": "No notes yet"
-                 }
-                }
-               ],
-               "classes": [
-                "flex",
-                "flex-col",
-                "items-center",
-                "justify-center",
-                "gap-3",
-                "py-16",
-                "text-center"
-               ],
                "componentId": "le-notes-empty",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div",
-               "visibilityCondition": "closed && !notes.length"
+               "componentName": "emptystate",
+               "isStudioComponent": true,
+               "componentProps": {
+                "message": "No notes yet",
+                "icon": "lucide-sticky-note",
+                "description": "Notes stay with your team. The customer never sees them.",
+                "actionLabel": "Add note",
+                "action": "{{ openNote }}"
+               },
+               "componentSlots": {},
+               "visibilityCondition": "!notes.length",
+               "classes": [
+                "flex-1"
+               ]
               }
              ],
              "classes": [
+              "flex",
+              "min-h-full",
+              "flex-col",
               "px-3",
               "sm:px-10"
              ],
@@ -3062,33 +2931,6 @@
                "visibilityCondition": "lead.company"
               },
               {
-               "componentId": "le-aside-avatar-anon",
-               "componentName": "Avatar",
-               "componentProps": {
-                "shape": "square",
-                "size": "3xl"
-               },
-               "componentSlots": {
-                "default": {
-                 "parentBlockId": "le-aside-avatar-anon",
-                 "slotContent": [
-                  {
-                   "classes": [
-                    "size-full",
-                    "text-ink-gray-5"
-                   ],
-                   "componentId": "le-aside-avatar-anon-icon",
-                   "componentName": "Icon",
-                   "componentProps": {
-                    "icon": "lucide-building-2"
-                   }
-                  }
-                 ]
-                }
-               },
-               "visibilityCondition": "!lead.company"
-              },
-              {
                "children": [
                 {
                  "classes": [
@@ -3411,8 +3253,10 @@
                    "children": [
                     {
                      "classes": [
-                      "truncate",
+                      "whitespace-normal",
+                      "[overflow-wrap:anywhere]",
                       "px-2",
+                      "py-1",
                       "text-ink-gray-8"
                      ],
                      "componentId": "le-f-reason-text",
@@ -3422,6 +3266,23 @@
                       "tag": "span",
                       "text": "{{ lead.lostReason }}"
                      }
+                    },
+                    {
+                     "classes": [
+                      "whitespace-normal",
+                      "[overflow-wrap:anywhere]",
+                      "px-2",
+                      "pb-1",
+                      "text-ink-gray-6"
+                     ],
+                     "componentId": "le-f-reason-note",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-sm",
+                      "tag": "span",
+                      "text": "{{ '“' + lead.lostNote + '”' }}"
+                     },
+                     "visibilityCondition": "lead.lostNote"
                     }
                    ],
                    "classes": [
@@ -3832,7 +3693,7 @@
                        "children": [
                         {
                          "classes": [
-                          "break-words",
+                          "[overflow-wrap:anywhere]",
                           "px-2",
                           "text-ink-gray-8"
                          ],
@@ -4967,87 +4828,24 @@
      ]
     },
     {
-     "children": [
-      {
-       "children": [
-        {
-         "classes": [
-          "text-ink-gray-7"
-         ],
-         "componentId": "le-decline-brief-note",
-         "componentName": "TextBlock",
-         "componentProps": {
-          "fontSize": "text-p-base",
-          "tag": "p",
-          "text": "The customer is told you are not available to take on new clients. You cannot change this answer later."
-         }
-        },
-        {
-         "children": [
-          {
-           "componentEvents": {
-            "click": {
-             "action": "Run Script",
-             "event": "click",
-             "script": "closeDeclineBrief()"
-            }
-           },
-           "componentId": "le-decline-brief-actions-cancel",
-           "componentName": "Button",
-           "componentProps": {
-            "label": "Cancel"
-           }
-          },
-          {
-           "componentEvents": {
-            "click": {
-             "action": "Run Script",
-             "event": "click",
-             "script": "declineBrief()"
-            }
-           },
-           "componentId": "le-decline-brief-actions-submit",
-           "componentName": "Button",
-           "componentProps": {
-            "label": "Not interested",
-            "variant": "solid",
-            "loading": "{{ answering }}",
-            "theme": "red"
-           }
-          }
-         ],
-         "classes": [
-          "flex",
-          "justify-end",
-          "gap-2",
-          "pt-2"
-         ],
-         "componentId": "le-decline-brief-actions",
-         "componentName": "container",
-         "componentProps": {},
-         "originalElement": "div"
-        }
-       ],
-       "classes": [
-        "flex",
-        "flex-col",
-        "gap-4"
-       ],
-       "componentId": "le-decline-brief-body",
-       "componentName": "container",
-       "componentProps": {},
-       "originalElement": "div"
-      }
-     ],
+     "blockName": "NotInterestedDialog",
      "componentId": "le-decline-brief-dialog",
-     "componentName": "Dialog",
+     "componentName": "NotInterestedDialog",
      "componentProps": {
+      "title": "Not interested in this brief?",
+      "description": "We will let the customer know your reason.",
+      "reasons": "{{ briefDeclineReasons }}",
+      "notePlaceholder": "Add a note for the customer (optional)",
+      "noteLimit": 300,
       "modelValue": {
        "$type": "variable",
        "name": "declineBriefOpen"
       },
-      "title": "Not interested in this brief?"
-     }
+      "loading": "{{ answering }}",
+      "onConfirm": "{{ declineBrief }}"
+     },
+     "componentSlots": {},
+     "isCustomVueComponent": true
     },
     {
      "children": [
@@ -5197,7 +4995,8 @@
               "theme": "gray",
               "variant": "subtle"
              },
-             "componentSlots": {}
+             "componentSlots": {},
+             "visibilityCondition": "showsNewTemplateButton()"
             }
            ],
            "componentId": "templates-list-header",
@@ -5473,7 +5272,11 @@
            "componentId": "templates-grid-empty",
            "componentName": "emptystate",
            "componentProps": {
-            "message": "{{ templatesEmptyMessage() }}"
+            "action": "{{ onTemplatesEmptyAction }}",
+            "actionLabel": "{{ templatesEmptyState().actionLabel }}",
+            "description": "{{ templatesEmptyState().description }}",
+            "icon": "{{ templatesEmptyState().icon }}",
+            "message": "{{ templatesEmptyState().message }}"
            },
            "componentSlots": {},
            "isStudioComponent": true,
@@ -6250,5 +6053,5 @@
  "resources": [],
  "route": "/leads/:lead_id",
  "studio_app": "connect",
- "modified": "2026-11-29 22:21:00.000000"
+ "modified": "2026-12-03 10:00:00.000000"
 }

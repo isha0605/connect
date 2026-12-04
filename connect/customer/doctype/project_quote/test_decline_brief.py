@@ -8,7 +8,8 @@ from frappe.tests import IntegrationTestCase
 
 from connect.api.projects import decline_brief, list_quotes, quotable_briefs, send_quote
 from connect.customer.doctype.customer_project.brief import send_brief
-from connect.customer.doctype.customer_project.test_hiring import make_buyer, make_partner, make_partner_admin
+from connect.customer.doctype.customer_project.project_notifications import send_partner_declined_email
+from connect.customer.doctype.customer_project.test_hiring import make_buyer, make_partner, make_partner_admin, sent_email
 from connect.customer.doctype.project_quote.leads import get_lead
 from connect.customer.doctype.project_quote.test_leads import make_member
 
@@ -50,10 +51,10 @@ class IntegrationTestDeclineBrief(IntegrationTestCase):
 		project.db_set("user", BUYER)
 		return project
 
-	def decline_as(self, user, quote=None):
+	def decline_as(self, user, quote=None, reasons=("Fully booked right now",), note=None):
 		frappe.set_user(user)
 		try:
-			decline_brief(quote or self.quote)
+			decline_brief(quote or self.quote, list(reasons), note)
 		finally:
 			frappe.set_user("Administrator")
 
@@ -65,8 +66,7 @@ class IntegrationTestDeclineBrief(IntegrationTestCase):
 		self.assertEqual(
 			frappe.db.get_value("Partner Lead", quote.lead, ["stage", "lost_reason"]), ("Lost", "Not taking new clients")
 		)
-		notice = frappe.get_last_doc("Connect Message", {"thread": self.thread, "message_type": "System"})
-		self.assertIn("not available to take on new clients", notice.content)
+		self.assertEqual(quote.partner_declined_reasons, "Fully booked right now")
 
 		frappe.set_user(BUYER)
 		rows = list_quotes(self.project.name)
@@ -78,18 +78,59 @@ class IntegrationTestDeclineBrief(IntegrationTestCase):
 		frappe.set_user(OWNER)
 		self.assertEqual(quotable_briefs(self.thread), [])
 		self.assertRaises(frappe.ValidationError, send_quote, self.quote, 400000, 6)
-		self.assertRaises(frappe.ValidationError, decline_brief, self.quote)
+		self.assertRaises(frappe.ValidationError, decline_brief, self.quote, ["Other"])
+
+	def test_the_customer_reads_the_reasons_and_note(self):
+		self.decline_as(SALES, reasons=["Timeline too short", "Budget too low"], note="We need 12 weeks")
+
+		notice = frappe.get_last_doc("Connect Message", {"thread": self.thread, "message_type": "System"})
+		self.assertEqual(
+			notice.customer_content,
+			"_Test Decline Partner is not taking up this brief. "
+			"Reason: Budget too low, Timeline too short · Note: We need 12 weeks",
+		)
+		self.assertIn(f"{frappe.utils.get_fullname(SALES)} said Not interested", notice.content)
+
+		frappe.set_user(BUYER)
+		row = list_quotes(self.project.name)[0]
+		self.assertEqual(row.partner_declined_reasons, "Budget too low\nTimeline too short")
+		self.assertEqual(row.partner_declined_note, "We need 12 weeks")
+
+	def queued_emails(self, action) -> list[str]:
+		with patch("frappe.enqueue") as enqueue:
+			action()
+		return [call.args[0].rsplit(".", 1)[-1] for call in enqueue.call_args_list if call.args]
+
+	def test_the_customer_is_emailed_the_partners_reasons(self):
+		jobs = self.queued_emails(lambda: self.decline_as(SALES, reasons=["Budget too low"], note="Our minimum is 10L"))
+		self.assertIn("send_partner_declined_email", jobs)
+
+		mail, html = sent_email(send_partner_declined_email, self.quote)
+		self.assertEqual(mail["recipients"], [BUYER])
+		self.assertEqual(mail["subject"], "_Test Decline Partner isn't taking up Batch tracking")
+		for part in ("Budget too low", "Our minimum is 10L", "Open your project"):
+			self.assertIn(part, html)
+
+	def test_a_new_quote_is_emailed_to_the_customer(self):
+		frappe.set_user(OWNER)
+		jobs = self.queued_emails(lambda: send_quote(self.quote, 400000, 6))
+		self.assertIn("send_new_quote_email", jobs)
+
+	def test_a_reason_is_needed(self):
+		for reasons in ([], ["Too busy"]):
+			self.assertRaisesRegex(frappe.ValidationError, "why you're not interested", self.decline_as, OWNER, reasons=reasons)
+		self.assertEqual(frappe.db.get_value("Project Quote", self.quote, "status"), "Awaiting")
 
 	def test_a_quoted_brief_cannot_be_declined(self):
 		frappe.set_user(OWNER)
 		send_quote(self.quote, 400000, 6)
 
-		self.assertRaises(frappe.ValidationError, decline_brief, self.quote)
+		self.assertRaises(frappe.ValidationError, decline_brief, self.quote, ["Other"])
 
 	def test_only_the_partners_owners_and_sales_decline(self):
 		for user in (FINANCE, OTHER_OWNER, BUYER):
 			frappe.set_user(user)
-			self.assertRaises(frappe.PermissionError, decline_brief, self.quote)
+			self.assertRaises(frappe.PermissionError, decline_brief, self.quote, ["Other"])
 		frappe.set_user("Administrator")
 		self.assertEqual(frappe.db.get_value("Project Quote", self.quote, "status"), "Awaiting")
 
@@ -108,7 +149,7 @@ class IntegrationTestDeclineBrief(IntegrationTestCase):
 		card = next(m for m in get_lead(lead)["lead"]["messages"] if m["kind"] == "brief")
 		self.assertEqual((card["quote"], card["can_answer"], card["is_declined"]), (self.quote, True, False))
 
-		decline_brief(self.quote)
+		decline_brief(self.quote, ["Other"])
 
 		card = next(m for m in get_lead(lead)["lead"]["messages"] if m["kind"] == "brief")
 		self.assertEqual((card["can_answer"], card["is_declined"]), (False, True))

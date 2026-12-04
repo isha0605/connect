@@ -72,7 +72,7 @@ def cached_logo_url(source_url: str) -> str | None:
 	return url if os.path.exists(path) else None
 
 
-def _read_source(source_url: str) -> bytes | None:
+def read_source(source_url: str) -> bytes | None:
 	"""Fetches the source image, reading local site files straight off disk."""
 	if source_url.startswith("/files/") or source_url.startswith("/private/files/"):
 		relative = source_url.lstrip("/")
@@ -210,7 +210,7 @@ def build_logo(source_url: str) -> str | None:
 		return url
 
 	try:
-		raw = _read_source(source_url)
+		raw = read_source(source_url)
 		if not raw or len(raw) > MAX_SOURCE_BYTES:
 			return None
 		normalized = _normalize(raw)

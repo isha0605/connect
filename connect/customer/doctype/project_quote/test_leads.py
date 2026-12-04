@@ -35,7 +35,7 @@ class TestLeads(IntegrationTestCase):
 	def setUp(self):
 		frappe.set_user("Administrator")
 		self.addCleanup(frappe.set_user, "Administrator")
-		# Each test changes the shared thread (revealing it, say); start every test afresh.
+		# Each test changes the shared thread; start every test afresh.
 		self.addCleanup(frappe.db.rollback)
 		# The new-requirement email job runs at once in tests and commits; these tests check data, not mail.
 		patch("connect.notifications.frappe.enqueue").start()
@@ -74,7 +74,7 @@ class TestLeads(IntegrationTestCase):
 
 		lead = get_lead(self.lead)["lead"]
 		self.assertEqual(lead["stage"], "Open")
-		self.assertEqual(lead["company"], "Anonymous company")
+		self.assertEqual(lead["company"], "Leads Buyer Co")
 		self.assertEqual(lead["messages"][0]["kind"], "brief")
 		self.assertTrue(lead["needs_reply"])
 
@@ -201,7 +201,7 @@ class TestLeads(IntegrationTestCase):
 		self.as_user(OWNER)
 		reply = get_lead(self.lead)["lead"]["messages"][-1]
 		self.assertEqual(reply["from"], "you")
-		self.assertNotEqual(reply["author"], "Anonymous company")
+		self.assertEqual(reply["author"], frappe.utils.get_fullname(MEMBER))
 
 	def test_with_crm_sync_the_team_says_who_is_on_the_crm(self):
 		frappe.db.set_value("Connect Partner Member", {"partner": PARTNER, "user": SALES}, "crm_user", SALES)

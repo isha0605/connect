@@ -4,7 +4,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cint, escape_html, now_datetime, today
+from frappe.utils import cint, now_datetime, today
 
 from connect.partner.doctype.certificate_link_request.certificate_link_request import (
 	course_page_url,
@@ -108,10 +108,15 @@ class CertificateApplication(Document):
 		frappe.sendmail(
 			recipients=reviewers,
 			subject=_("{0} applied for a free {1} certification").format(self.partner_name or self.partner, self.certificate_type),
-			message=_("{0} asked for a free {1} certification for {2}. Approve or reject it in Desk: {3}").format(
-				escape_html(self.partner_name or self.partner), self.certificate_type, escape_html(self.member_email),
-				frappe.utils.get_url_to_form(self.doctype, self.name),
-			),
+			template="connect_notice",
+			args={
+				"tag": _("Free certification"),
+				"heading": _("{0} applied for a free {1} certification").format(
+					self.partner_name or self.partner, self.certificate_type
+				),
+				"rows": [(_("Partner"), self.partner_name or self.partner), (_("Team member"), self.member_email)],
+				"action": {"label": _("Approve or reject"), "link": frappe.utils.get_url_to_form(self.doctype, self.name)},
+			},
 		)
 
 	def _email_approved(self):
@@ -121,12 +126,20 @@ class CertificateApplication(Document):
 		frappe.sendmail(
 			recipients=list(dict.fromkeys([self.member_email, *_get_partner_admins(self.partner)])),
 			subject=_("Your free {0} certification is approved").format(self.certificate_type),
-			message=_(
-				"{0} can now take the {1} course and exam on Frappe School: <a href='{2}'>{2}</a>. Frappe gives "
-				"them free access to the exam. Once the certificate is issued, we'll ask them to confirm it "
-				"for {3}."
-			).format(escape_html(self.member_name or self.member_email), self.certificate_type, link,
-				escape_html(self.partner_name or self.partner)),
+			template="connect_notice",
+			args={
+				"tag": _("Free certification"),
+				"heading": _("Your free {0} certification is approved").format(self.certificate_type),
+				"paragraphs": [
+					_("{0} can now take the {1} course and exam on Frappe School. Frappe gives them free access to the exam.").format(
+						self.member_name or self.member_email, self.certificate_type
+					)
+				],
+				"action": {"label": _("Open the course"), "link": link},
+				"note": _("Once the certificate is issued, we'll ask them to confirm it for {0}.").format(
+					self.partner_name or self.partner
+				),
+			},
 		)
 
 	def _email_rejected(self):
@@ -138,9 +151,12 @@ class CertificateApplication(Document):
 		frappe.sendmail(
 			recipients=owners,
 			subject=_("Your free {0} certification wasn't approved").format(self.certificate_type),
-			message=_("The application for {0} wasn't approved: {1}").format(
-				escape_html(self.member_email), escape_html(self.rejection_reason)
-			),
+			template="connect_notice",
+			args={
+				"tag": _("Free certification"),
+				"heading": _("Your free {0} certification wasn't approved").format(self.certificate_type),
+				"rows": [(_("Team member"), self.member_email), (_("Reason"), self.rejection_reason)],
+			},
 		)
 
 

@@ -12,11 +12,6 @@ from connect.team import clean_email
 
 
 class ConnectThread(Document):
-	def before_insert(self):
-		# A Starter Pack consultant works for the customer who bought it, so they know who it is.
-		if self.consultant:
-			self.is_customer_revealed = 1
-
 	def validate(self):
 		if not self.is_new():
 			# freezing customer/partner stops a partner admin's write access from silently reassigning the thread to another customer
@@ -55,13 +50,16 @@ class ConnectThread(Document):
 
 			fail_open_chat_clock(self.name)
 
-	def post_system_message(self, content):
+	def post_system_message(self, content: str, customer_content: str | None = None):
+		"""A system line in the thread. With `customer_content`, the customer side reads that
+		instead, for a line worded for each side."""
 		frappe.get_doc({
 			"doctype": "Connect Message",
 			"thread": self.name,
 			"sender": frappe.session.user,
 			"message_type": "System",
 			"content": content,
+			"customer_content": customer_content,
 		}).insert(ignore_permissions=True)
 
 	def _authorize_side_admin(self, side, user):
@@ -96,11 +94,31 @@ class ConnectThread(Document):
 		})
 		# caller was verified as same-side admin above, which satisfies has_thread_member_permission's create rule
 		member.save()
+		if side == "Customer":
+			self._join_customer_team(email)
 
 		self.post_system_message(_("{0} was added to this thread").format(email))
 		send_thread_invitation(member)
 
 		return member, created_user
+
+	def _join_customer_team(self, email):
+		"""Someone a customer adds to a chat works for that customer: they join its team as a
+		Member, so they can connect with other partners too. Anyone already on a company stays there,
+		and someone removed from this team stays removed: only the Team page brings them back."""
+		from connect.membership import MEMBER
+		from connect.permissions import _my_company_membership
+
+		was_on_team = frappe.db.exists("Customer Team Member", {"customer": self.customer, "user": email})
+		if was_on_team or _my_company_membership(email)[0]:
+			return
+
+		team_member = frappe.new_doc("Customer Team Member")
+		team_member.update({"customer": self.customer, "user": email, "access": MEMBER})
+		# The thread invitation is the only email they get.
+		team_member.flags.skip_invitation = True
+		# add_member checked the caller is an admin of this customer, who may add a Member.
+		team_member.save(ignore_permissions=True)
 
 	def remove_member(self, member_name, removed_by):
 		"""Soft-removes a member from this thread; only an admin of their own side may do this."""
@@ -131,14 +149,6 @@ class ConnectThread(Document):
 		if not self._authorize_side_admin(member_doc.side, user):
 			frappe.throw(denied_message, frappe.PermissionError)
 		return member_doc
-
-	def reveal_customer(self):
-		"""Lets the partner side see who the customer is. It never goes back: they can't unlearn it."""
-		if self.is_customer_revealed:
-			return
-		self.is_customer_revealed = 1
-		# A system step, run for whichever side triggered it; neither may write the thread itself.
-		self.save(ignore_permissions=True)
 
 	def close(self, user):
 		"""Closes the thread, restricted to a partner admin since the customer side has no close action by spec."""
@@ -171,7 +181,6 @@ def open_contact_thread(customer: str, partner: str, user: str) -> str:
 			"customer": customer,
 			"partner": partner,
 		}).insert().name
-	frappe.get_doc("Connect Thread", thread).reveal_customer()
 
 	ensure_thread_member(thread, user, "Customer", user)
 

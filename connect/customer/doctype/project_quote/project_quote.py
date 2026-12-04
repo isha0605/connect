@@ -10,14 +10,13 @@ from frappe.utils import cint, flt, now_datetime
 
 from connect.api.attachments import _attach_file_to_message, _copy_message_attachment
 from connect.customer.doctype.customer_project.project_notifications import email_quote_declined, notify_quote_update
+from connect.customer.doctype.customer_project.reasons import picked_reasons, reasons_text
 from connect.partner.doctype.connect_partner_member.connect_partner_member import LEAD_ACCESS
 from connect.partner.chat_sla import hand_chat_clock_to_quote
 from connect.partner.performance_events import RequirementEvents
 from connect.partner.sla import assign_answer_deadline, record_answer, withdraw_sibling_brief_clocks
 from connect.permissions import _has_partner_access
 
-# Once the customer shows interest in the partner's quote, the partner learns who they are.
-REVEALING_STATUSES = ("Interested", "Hire Requested", "Hired")
 # A hire request waiting for the partner's answer, and the hire itself. A project has one at most.
 HIRE_STATUSES = ("Hire Requested", "Hired")
 # What the CRM shows of the brief, on the partner's Lead note there.
@@ -29,6 +28,14 @@ QUOTED_STATUSES = ("Quoted", "Interested")
 # A brief the partner may still win, which keeps its lead open when they decline another.
 OPEN_FOR_PARTNER_STATUSES = ("Awaiting", "Quoted", "Interested", "Hire Requested", "Hired")
 DECLINED_LOST_REASON = "Not taking new clients"
+# Why a partner says Not interested to a brief. The customer is told; the dialog lists them in this order.
+PARTNER_DECLINE_REASONS = (
+	"Fully booked right now",
+	"Outside our expertise",
+	"Budget too low",
+	"Timeline too short",
+	"Other",
+)
 # The customer set the quote aside; Restore reopens only a lead lost for this reason.
 CUSTOMER_DECLINED_LOST_REASON = "Customer declined the quote"
 # The customer took back their hire request.
@@ -79,7 +86,6 @@ class ProjectQuote(Document):
 		notify_quote_update(self)
 		hand_chat_clock_to_quote(self)
 		RequirementEvents(self).send_quote_steps()
-		self._reveal_customer()
 		if self.has_value_changed("status"):
 			self._update_project_hire()
 		if self.status == "Hired" and self.has_value_changed("status"):
@@ -170,25 +176,71 @@ class ProjectQuote(Document):
 	def _is_project_choosing(self) -> bool:
 		return frappe.db.get_value("Customer Project", self.customer_project, "status") == "Shared"
 
-	def decline_brief(self):
-		"""The caller's "Not interested" on this brief, from the chat or the lead. It is final:
-		the customer is told the partner isn't available, and can still write to them."""
+	def decline_brief(self, reasons: str | list | None = None, note: str | None = None):
+		"""The caller's "Not interested" on this brief, from the chat or the lead, with the reasons
+		the customer is told. It is final; the customer can still write to them."""
 		if not _has_partner_access(self.partner, frappe.session.user, LEAD_ACCESS):
 			frappe.throw(_("Only your firm's owners and sales can answer a brief."), frappe.PermissionError)
 		if self.status != "Awaiting":
 			frappe.throw(_("This brief already has an answer, so it can't be declined now."))
 
 		self.status = "Partner Declined"
+		self.partner_declined_reasons = picked_reasons(
+			reasons, PARTNER_DECLINE_REASONS, _("Tell the customer why you're not interested.")
+		)
+		self.partner_declined_note = _decline_note(note)
 		# Partners have no Desk write on briefs; the check above made sure this one is theirs.
 		self.save(ignore_permissions=True)
 
+	def get_partner_decline_text(self) -> str:
+		"""The partner's reasons and note as one line for the customer."""
+		text = reasons_text(self.partner_declined_reasons)
+		if self.partner_declined_note:
+			text += " · " + _("Note: {0}").format(self.partner_declined_note)
+		return text
+
 	def _tell_customer_of_decline(self):
+		"""One line in the thread, worded for each side. A brief declined before reasons were
+		asked for keeps the old wording."""
 		if not self.thread:
 			return
 		company_name = frappe.db.get_value("Partner", self.partner, "company_name") or self.partner
-		frappe.get_doc("Connect Thread", self.thread).post_system_message(
-			_("{0} is not available to take on new clients right now.").format(company_name)
+		reasons = self.get_partner_decline_text()
+		if not reasons:
+			customer_message = _("{0} is not available to take on new clients right now.").format(company_name)
+		else:
+			customer_message = _("{0} is not taking up this brief. Reason: {1}").format(company_name, reasons)
+		# The whole partner team reads this line, so it names who declined.
+		decliner = frappe.utils.get_fullname(frappe.session.user)
+		message = _("{0} said Not interested to this brief. Reason: {1}").format(decliner, reasons) if reasons else ""
+		frappe.get_doc("Connect Thread", self.thread).post_system_message(message or customer_message, customer_message)
+
+	def _post_customer_decline(self):
+		"""One line in the thread, worded for each side: the partner reads who declined and why."""
+		if not self.thread:
+			return
+		reasons = reasons_text(self.not_interested_reason)
+		message = _("{0} has chosen not to move forward with your quote. Reason: {1}").format(
+			self._customer_company(), reasons
 		)
+		if self.not_interested_note:
+			message += " · " + _("Note: {0}").format(self.not_interested_note)
+		# The whole customer team reads this line, so it names who declined.
+		customer_message = _("{0} isn't taking this forward · {1}").format(
+			frappe.utils.get_fullname(frappe.session.user), reasons
+		)
+		frappe.get_doc("Connect Thread", self.thread).post_system_message(message, customer_message)
+
+	def _post_customer_restore(self):
+		if not self.thread:
+			return
+		message = _("{0} is considering your quote again.").format(self._customer_company())
+		customer_message = _("{0} is taking this forward again").format(frappe.utils.get_fullname(frappe.session.user))
+		frappe.get_doc("Connect Thread", self.thread).post_system_message(message, customer_message)
+
+	def _customer_company(self) -> str:
+		customer = frappe.db.get_value("Connect Thread", self.thread, "customer")
+		return frappe.db.get_value("Customer", customer, "customer_name") or customer or _("The customer")
 
 	def _lose_lead(self, reason: str):
 		"""Closing the customer's only open brief loses the lead; another open one keeps it."""
@@ -207,11 +259,18 @@ class ProjectQuote(Document):
 		before = self.get_doc_before_save()
 		if self.status == "Not Interested":
 			self._lose_lead(CUSTOMER_DECLINED_LOST_REASON)
+			self._post_customer_decline()
 			email_quote_declined(self)
-		elif before and before.status == "Not Interested" and self.lead:
-			lead = frappe.get_doc("Partner Lead", self.lead)
-			if lead.stage == "Lost" and lead.lost_reason == CUSTOMER_DECLINED_LOST_REASON:
-				lead.reopen()
+		elif before and before.status == "Not Interested":
+			self._post_customer_restore()
+			self._reopen_lead_lost_to_decline()
+
+	def _reopen_lead_lost_to_decline(self):
+		if not self.lead:
+			return
+		lead = frappe.get_doc("Partner Lead", self.lead)
+		if lead.stage == "Lost" and lead.lost_reason == CUSTOMER_DECLINED_LOST_REASON:
+			lead.reopen()
 
 	def _follow_hire_request(self):
 		"""A hire request makes the partner's lead Ready to Close. Withdrawing it loses the lead;
@@ -243,10 +302,6 @@ class ProjectQuote(Document):
 		was_hire = bool(before) and before.status in HIRE_STATUSES
 		if self.status in HIRE_STATUSES or was_hire:
 			frappe.get_doc("Customer Project", self.customer_project).follow_hire(self)
-
-	def _reveal_customer(self):
-		if self.thread and self.status in REVEALING_STATUSES and self.has_value_changed("status"):
-			frappe.get_doc("Connect Thread", self.thread).reveal_customer()
 
 	def _win_lead(self):
 		"""The partner accepting the hire wins the lead: the customer joins their Customers."""
@@ -342,3 +397,10 @@ def quotable_briefs(thread: str) -> list[dict]:
 		.orderby(Quote.creation)
 		.run(as_dict=True)
 	)
+
+
+def _decline_note(note: str | None) -> str | None:
+	note = (note or "").strip()
+	if len(note) > NOTE_LIMIT:
+		frappe.throw(_("Keep the note under {0} characters.").format(NOTE_LIMIT))
+	return note or None

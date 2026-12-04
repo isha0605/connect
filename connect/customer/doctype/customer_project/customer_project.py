@@ -22,6 +22,7 @@ from connect.customer.doctype.customer_project.questions import (
 )
 from connect.partner.cloud_integration import queue_cloud_link
 from connect.partner.performance_events import send_project_events
+from connect.customer.doctype.customer_project.reasons import picked_reasons
 from connect.customer.doctype.customer_project.project_notifications import (
 	notify_project_created,
 	notify_project_step,
@@ -45,11 +46,17 @@ OPEN_QUOTE_STATUSES = ("Quoted", "Interested")
 # Partners the brief went to who have no quote to show: still to answer, or not available.
 INVITED_QUOTE_STATUSES = ("Awaiting", "Partner Declined")
 
-# Why the customer chose their partner. The page's Other chip is the free-text `hire_note`.
-HIRE_REASONS = ("Price", "Timeline", "Their profile", "How they replied")
+# Why the customer chose their partner.
+HIRE_REASONS = ("Quick to reply", "Product knowledge", "Industry knowledge", "Price")
 HIRE_NOTE_LIMIT = 500
 # Why the customer set a quote aside: one is required, and the partner is emailed it.
-NOT_INTERESTED_REASONS = ("Price", "Timeline", "Picked another partner", "Not a good fit", "Other")
+NOT_INTERESTED_REASONS = (
+	"Over our budget",
+	"Timeline doesn't work",
+	"Went with another partner",
+	"Not the right fit",
+	"Project on hold",
+)
 
 # The quote statuses a hire request moves through, which only hiring.py sets.
 HIRE_QUOTE_STATUSES = ("Hire Requested", "Hire Declined", "Hired")
@@ -176,10 +183,7 @@ def start_project_with_partner(partner: str, project: str | None = None, answers
 
 	doc = _existing_project_to_send(project, partner) if project else frappe.new_doc("Customer Project")
 	_save_answers(doc, answers)
-	# The customer picked this partner themselves, so the partner sees who they are, from the
-	# brief's own notifications on.
 	thread = get_or_open_thread(customer, partner, doc.user)
-	frappe.get_doc("Connect Thread", thread).reveal_customer()
 	send_brief(doc, customer, partner)
 	if doc.status == "Draft":
 		doc.status = "Shared"
@@ -392,7 +396,7 @@ def list_quotes(name: str) -> list[dict]:
 		.select(
 			Quote.name, Quote.partner, Quote.thread, Quote.status, Quote.amount, Quote.currency,
 			Quote.timeline_weeks, Quote.note, Quote.quoted_on, Quote.quoted_before_update, Quote.hire_withdrawn_on,
-			Quote.decline_reason,
+			Quote.decline_reason, Quote.partner_declined_reasons, Quote.partner_declined_note,
 			Partner.company_name, Partner.tier, Partner.city, Partner.country, Partner.logo,
 			Partner.verification_status,
 			Message.attachment.as_("brochure"), Message.file_name.as_("brochure_name"),
@@ -409,8 +413,10 @@ def list_quotes(name: str) -> list[dict]:
 	return rows
 
 
-def set_quote_status(quote: str, status: str, reason: str | None = None, note: str | None = None) -> dict:
-	"""The customer's answer to a quote. Not interested needs a reason, which the partner is told;
+def set_quote_status(
+	quote: str, status: str, reasons: str | list | None = None, note: str | None = None
+) -> dict:
+	"""The customer's answer to a quote. Not interested needs one or more reasons, which the partner is told;
 	Project Quote.on_update loses their lead and emails them."""
 	if status not in QUOTE_STATUSES:
 		frappe.throw(_("Pick Interested or Not interested."))
@@ -421,22 +427,22 @@ def set_quote_status(quote: str, status: str, reason: str | None = None, note: s
 	if row.status in HIRE_QUOTE_STATUSES:
 		frappe.throw(_("You have already asked this partner to take the project on."))
 	row.status = status
-	row.not_interested_reason, row.not_interested_note = _not_interested_answer(status, reason, note)
+	row.not_interested_reason, row.not_interested_note = _not_interested_answer(status, reasons, note)
 	# Project Quote is a system DocType; get_own_project above checked this is the customer's own.
 	row.save(ignore_permissions=True)
 	return quote_counts(row.customer_project)
 
 
-def _not_interested_answer(status: str, reason: str | None, note: str | None) -> tuple:
-	"""The reason and note kept with a Not interested quote; any other status clears them."""
+def _not_interested_answer(status: str, reasons: str | list | None, note: str | None) -> tuple:
+	"""The reasons (one per line, in the listed order) and note kept with a Not interested
+	quote; any other status clears them."""
 	if status != "Not Interested":
 		return None, None
-	if reason not in NOT_INTERESTED_REASONS:
-		frappe.throw(_("Tell the partner why you're not interested."))
+	picked = picked_reasons(reasons, NOT_INTERESTED_REASONS, _("Tell the partner why you're not interested."))
 	note = (note or "").strip()
 	if len(note) > HIRE_NOTE_LIMIT:
 		frappe.throw(_("Keep the note under {0} characters.").format(HIRE_NOTE_LIMIT))
-	return reason, note or None
+	return picked, note or None
 
 
 # The name shows in the project's header and on partners' leads; Data holds up to 140.

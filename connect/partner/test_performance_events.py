@@ -71,10 +71,10 @@ class IntegrationTestPartnerPerformanceEvents(IntegrationTestCase):
 		self.quote_it()
 		self.as_user(BUYER, hire_partner, self.quote.name)
 		self.as_user(BUYER, set_hire_reason, self.project.name, '["Price"]')
-		self.as_user(BUYER, set_hire_reason, self.project.name, '["Price", "Timeline"]')
+		self.as_user(BUYER, set_hire_reason, self.project.name, '["Price", "Quick to reply"]')
 
 		reasons = [row["hire_reason"] for row in self.sent()["partner_hire_reason_given"]]
-		self.assertEqual(reasons, ["Price", "Timeline"])
+		self.assertEqual(reasons, ["Price", "Quick to reply"])
 
 	def test_a_hire_reason_outside_the_list_is_rejected(self):
 		self.quote_it()
@@ -91,7 +91,7 @@ class IntegrationTestPartnerPerformanceEvents(IntegrationTestCase):
 		self.quote.status = "Interested"
 		self.quote.save(ignore_permissions=True)
 		self.as_user(BUYER, hire_partner, self.quote.name)
-		self.as_user(BUYER, set_hire_reason, self.project.name, '["Timeline", "Price"]', "They knew our industry")
+		self.as_user(BUYER, set_hire_reason, self.project.name, '["Price", "Quick to reply"]', "They knew our industry")
 		self.as_user(ADMIN, respond_to_hire, self.quote.name, 1)
 		frappe.db.set_value("Customer Project", self.project.name, "live_on", now_datetime())
 		self.as_user(BUYER, complete_project, self.project.name)
@@ -101,7 +101,7 @@ class IntegrationTestPartnerPerformanceEvents(IntegrationTestCase):
 		self.assertEqual(sent["partner_requirement_answered"][0]["answer"], "Accepted")
 		# One event per reason, so the dashboard counts each; the note counts as Other.
 		reasons = [row["hire_reason"] for row in sent["partner_hire_reason_given"]]
-		self.assertEqual(reasons, ["Price", "Timeline", "Other"])
+		self.assertEqual(reasons, ["Quick to reply", "Price", "Other"])
 		review = sent["partner_reviewed"][0]
 		self.assertEqual((review["rating"], review["verification"], review["is_hidden"]), (5, "Hired on Connect", 0))
 		for event in ("partner_requirement_received", "partner_hired", "partner_project_completed"):
@@ -131,7 +131,7 @@ class IntegrationTestPartnerPerformanceEvents(IntegrationTestCase):
 
 	def test_a_timely_decline_is_neutral(self):
 		self.quote.reload()
-		self.as_user(ADMIN, self.quote.decline_brief)
+		self.as_user(ADMIN, self.quote.decline_brief, ["Fully booked right now"])
 
 		sent = self.sent()
 		self.assertEqual(sent["partner_requirement_answered"][0]["answer"], "Declined")

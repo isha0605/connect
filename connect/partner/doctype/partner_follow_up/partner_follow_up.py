@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import escape_html, get_datetime, now_datetime
+from frappe.utils import get_datetime, now_datetime
 
 from connect.starter_packs.doctype.starter_pack_order.starter_pack_order import with_timezone
 
@@ -92,25 +92,26 @@ def email_invite(name: str) -> None:
 	frappe.sendmail(
 		recipients=recipients,
 		subject=_("{0} invited you to “{1}”").format(company_name, doc.title),
-		message=_invite_email_body(doc, company_name),
+		template="connect_notice",
+		args=_invite_email_args(doc, company_name),
 		attachments=[{"fname": "invite.ics", "fcontent": _calendar_file(doc)}],
 	)
 
 
-def _invite_email_body(doc, company_name: str) -> str:
+def _invite_email_args(doc, company_name: str) -> dict:
 	when = frappe.utils.format_datetime(doc.followed_up_on, "EEE, d MMM yyyy, h:mm a")
-	rows = [
-		(_("When"), f"{when} ({frappe.utils.get_system_timezone()})"),
-		(_("Duration"), _("{0} minutes").format(doc.duration_minutes) if doc.duration_minutes else None),
-		(_("Link"), doc.meeting_link),
-		(_("Agenda"), doc.notes),
-	]
-	details = "<br>".join(f"<b>{label}:</b> {escape_html(str(value))}" for label, value in rows if value)
-	return (
-		f"<p>{escape_html(_('{0} would like to meet you.').format(company_name))}</p>"
-		f"<p>{details}</p>"
-		f"<p>{escape_html(_('Join from the invite in your conversation with them on Connect, or from your calendar.'))}</p>"
-	)
+	return {
+		"tag": _("Meeting invite"),
+		"heading": _("{0} would like to meet you").format(company_name),
+		"rows": [
+			(_("Meeting"), doc.title),
+			(_("When"), f"{when} ({frappe.utils.get_system_timezone()})"),
+			(_("Duration"), _("{0} minutes").format(doc.duration_minutes) if doc.duration_minutes else None),
+			(_("Agenda"), doc.notes),
+		],
+		"action": doc.meeting_link and {"label": _("Join the meeting"), "link": doc.meeting_link},
+		"note": _("The invite is also in your conversation with them on Connect, and attached for your calendar."),
+	}
 
 
 def _calendar_file(doc) -> str:

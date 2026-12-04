@@ -94,6 +94,8 @@ export default function setup(context) {
 
 	// A Member opening /customers by URL sees why instead of an empty list.
 	const noAccess = ref("")
+	// Only the first load: Refresh keeps the rows and shows its own spinner.
+	const loading = ref(true)
 	async function load() {
 		try {
 			const data = await context.call("connect.api.partner_customers.list_customers")
@@ -101,6 +103,8 @@ export default function setup(context) {
 		} catch (err) {
 			if (err?.exc_type === "PermissionError") noAccess.value = err.messages?.[0] || "You can't see customers."
 			else toast.error("Couldn't load your customers.")
+		} finally {
+			loading.value = false
 		}
 	}
 	load()
@@ -186,7 +190,15 @@ export default function setup(context) {
 		isFiltered,
 		clearFilters,
 		footerCount,
-		emptyTitle: computed(() => noAccess.value || (isFiltered.value ? "No customers match" : "No customers yet")),
+		emptyTitle: computed(() => {
+			if (loading.value) return "Loading customers…"
+			return noAccess.value || (isFiltered.value ? "No customers match" : "No customers yet")
+		}),
+		emptyDescription: computed(() =>
+			loading.value || noAccess.value || isFiltered.value
+				? ""
+				: "Customers who link their Frappe Cloud account with you show up here.",
+		),
 		hasDemoData: computed(() => customers.value.some((c) => c.isDemo && c.sites.length)),
 	}
 }

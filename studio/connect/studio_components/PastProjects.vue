@@ -26,8 +26,13 @@ const STATUSES = {
 	Withdrawn: { label: "Withdrawn", theme: "gray", note: () => "You withdrew the request" },
 }
 const WAITING = ["Sent", "Opened"]
+// Requests still waiting count toward the server's limit; an answered one makes room.
+const UNANSWERED = ["Draft", ...WAITING]
 
 const requests = ref([])
+const partnerName = ref("")
+const defaultMessage = ref("")
+const maxOpenRequests = ref(0)
 const loading = ref(true)
 const loadError = ref("")
 
@@ -37,7 +42,11 @@ function day(value) {
 
 async function load() {
 	try {
-		requests.value = await call(`${API}.list_review_requests`)
+		const page = await call(`${API}.list_review_requests`)
+		requests.value = page.requests
+		partnerName.value = page.partner_company_name
+		defaultMessage.value = page.default_message
+		maxOpenRequests.value = page.max_open_requests
 		loadError.value = ""
 	} catch (error) {
 		loadError.value =
@@ -81,6 +90,9 @@ const rows = computed(() =>
 		return { ...request, statusLabel: status.label, statusTheme: status.theme, statusNote: status.note(request), actions: actionsFor(request) }
 	}),
 )
+const isAtLimit = computed(
+	() => requests.value.filter((request) => UNANSWERED.includes(request.status)).length >= maxOpenRequests.value,
+)
 const hasActions = (row) => row.actions.some((action) => action.condition())
 
 async function act(action, request, done) {
@@ -108,8 +120,19 @@ const adding = ref(false)
 const saving = ref("")
 const tried = ref(false)
 const saveError = ref("")
-const form = reactive({ project_title: "", project_summary: "", company_name: "", contact_name: "", contact_email: "" })
+const form = reactive({ project_title: "", project_summary: "", company_name: "", contact_name: "", contact_email: "", message: "" })
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const MESSAGE_MAX_LENGTH = 1000
+const isMessageEdited = computed(() => form.message !== defaultMessage.value)
+// The review request email as the contact will get it; the server's template has the same words.
+const preview = computed(() => {
+	const project = form.project_title.trim() || "your project"
+	return {
+		subject: `${partnerName.value} asked for your feedback on ${project}`,
+		contactName: form.contact_name.trim() || "there",
+		project,
+	}
+})
 
 const errors = computed(() => {
 	if (!tried.value) return {}
@@ -118,11 +141,13 @@ const errors = computed(() => {
 	if (!form.company_name.trim()) found.company_name = "Enter the customer's company"
 	if (!form.contact_name.trim()) found.contact_name = "Enter who to ask"
 	if (!EMAIL.test(form.contact_email.trim())) found.contact_email = "Enter a valid email, like name@company.com"
+	if (form.message.length > MESSAGE_MAX_LENGTH) found.message = `Keep your message under ${MESSAGE_MAX_LENGTH} characters`
 	return found
 })
 
 function openAdd() {
 	Object.keys(form).forEach((key) => (form[key] = ""))
+	form.message = defaultMessage.value
 	tried.value = false
 	saveError.value = ""
 	adding.value = true
@@ -148,9 +173,11 @@ async function save(send) {
 
 <template>
 	<div class="flex min-h-0 flex-1 flex-col">
-		<div class="flex shrink-0 flex-wrap items-center justify-between gap-2 px-5 py-3">
-			<p class="text-p-base text-ink-gray-5">Projects you did before Connect, and the customers you asked for a review.</p>
-			<Button v-if="!loadError" variant="solid" label="Add past project" @click="openAdd">
+		<div v-if="!loading && !loadError && rows.length" class="flex shrink-0 justify-end px-5 py-3">
+			<p v-if="isAtLimit" class="text-p-sm text-ink-gray-5">
+				You can have up to {{ maxOpenRequests }} open review requests. Withdraw one or wait for an answer to add another.
+			</p>
+			<Button v-else variant="solid" label="Add past project" @click="openAdd">
 				<template #prefix><span class="lucide-plus size-4" /></template>
 			</Button>
 		</div>
@@ -229,6 +256,44 @@ async function save(send) {
 							:error="errors.contact_email"
 						/>
 					</div>
+
+					<div class="space-y-1.5 border-t border-outline-gray-1 pt-4">
+						<FormControl
+							v-model="form.message"
+							type="textarea"
+							label="Your message to the customer"
+							:rows="5"
+							:error="errors.message"
+						/>
+						<div class="flex flex-wrap items-center justify-between gap-2 text-p-sm text-ink-gray-5">
+							<span>Plain text. We add the review link and a note on how to say they didn't work with you.</span>
+							<span :class="form.message.length > MESSAGE_MAX_LENGTH ? 'text-ink-red-6' : ''">
+								{{ form.message.length }} / {{ MESSAGE_MAX_LENGTH }}
+							</span>
+						</div>
+						<Button v-if="isMessageEdited" variant="ghost" size="sm" label="Use default text" @click="form.message = defaultMessage" />
+					</div>
+
+					<section aria-label="Email preview" class="space-y-2">
+						<p class="text-sm text-ink-gray-5">Email preview</p>
+						<div class="space-y-2.5 rounded-lg border border-outline-gray-2 bg-surface-gray-1 p-4">
+							<p class="text-p-sm text-ink-gray-5">Subject: {{ preview.subject }}</p>
+							<p class="text-base font-semibold text-ink-gray-8">How was working with {{ partnerName }}?</p>
+							<p class="text-p-base text-ink-gray-7">Hi {{ preview.contactName }},</p>
+							<p class="text-p-base text-ink-gray-7">{{ partnerName }} asked for your feedback on {{ preview.project }}.</p>
+							<div class="rounded-lg border border-outline-gray-2 bg-surface-white p-3">
+								<p class="text-xs text-ink-gray-5">Message from {{ partnerName }}</p>
+								<p class="mt-1 whitespace-pre-line break-words text-p-base text-ink-gray-8">{{ form.message }}</p>
+							</div>
+							<p>
+								<span class="inline-block rounded bg-surface-gray-10 px-3 py-1.5 text-sm font-medium text-ink-base">Share your feedback</span>
+							</p>
+							<p class="text-p-sm text-ink-gray-5">
+								This link works once and expires in 30 days. If you didn't work with {{ partnerName }}, open the link and say so.
+							</p>
+						</div>
+					</section>
+
 					<p v-if="saveError" class="text-p-sm text-ink-red-6">{{ saveError }}</p>
 				</form>
 			</template>

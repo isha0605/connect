@@ -334,13 +334,16 @@ function toLead(lead) {
 		projectRows: lead.project_rows,
 		askedFor: lead.asked_for,
 		stage: lead.stage,
-		lostReason: lead.lost_reason,
+		// The customer's own reasons when their decline lost the lead, else the lead's lost reason.
+		lostReason: lead.declined_reason || lead.lost_reason,
+		lostNote: lead.declined_note,
 		probability: lead.probability || "",
 		owner: lead.owner || "",
-		requirements: lead.requirements.map((r) => ({ id: r.name, label: r.project_name, value: r.status_label })),
-		// No company until they're revealed: the panel says when their details will show.
-		company: lead.is_customer_revealed
-			? { name: lead.company, contact: lead.contact.name, email: lead.contact.email, phone: lead.contact.phone }
-			: null,
+		requirements: lead.requirements.map((requirement) => ({
+			id: requirement.name,
+			label: requirement.project_name,
+			value: requirement.status_label,
+		})),
+		company: { name: lead.company, contact: lead.contact.name, email: lead.contact.email, phone: lead.contact.phone },
 	}
 }

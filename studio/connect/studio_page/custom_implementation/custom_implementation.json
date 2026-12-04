@@ -776,6 +776,36 @@
                               "shrink-0"
                              ],
                              "visibilityCondition": "dataItem.status === 'Hire Declined'"
+                            },
+                            {
+                             "componentId": "cs-quote-not-interested",
+                             "componentName": "Badge",
+                             "componentSlots": {},
+                             "componentProps": {
+                              "label": "Not interested",
+                              "theme": "gray",
+                              "variant": "subtle",
+                              "size": "sm"
+                             },
+                             "classes": [
+                              "shrink-0"
+                             ],
+                             "visibilityCondition": "dataItem.status === 'Not Interested'"
+                            },
+                            {
+                             "componentId": "cs-quote-partner-declined",
+                             "componentName": "Badge",
+                             "componentSlots": {},
+                             "componentProps": {
+                              "label": "Partner not interested",
+                              "theme": "red",
+                              "variant": "subtle",
+                              "size": "sm"
+                             },
+                             "classes": [
+                              "shrink-0"
+                             ],
+                             "visibilityCondition": "dataItem.status === 'Partner Declined'"
                             }
                            ],
                            "originalElement": "div"
@@ -840,6 +870,24 @@
                             "text-ink-gray-6"
                            ],
                            "visibilityCondition": "dataItem.status === 'Hire Declined' && dataItem.decline_reason"
+                          },
+                          {
+                           "componentId": "cs-quote-partner-decline-reason",
+                           "componentName": "TextBlock",
+                           "componentSlots": {},
+                           "componentProps": {
+                            "tag": "p",
+                            "text": "{{ partnerDeclineReason(dataItem) }}",
+                            "fontSize": "text-sm"
+                           },
+                           "classes": [
+                            "mt-1",
+                            "mb-2",
+                            "whitespace-normal",
+                            "[overflow-wrap:anywhere]",
+                            "text-ink-gray-6"
+                           ],
+                           "visibilityCondition": "partnerDeclineReason(dataItem)"
                           },
                           {
                            "componentId": "cs-quote-narrow-offer",
@@ -2343,149 +2391,24 @@
      "isCustomVueComponent": true
     },
     {
+     "blockName": "NotInterestedDialog",
      "componentId": "decline-dialog",
-     "componentName": "Dialog",
-     "componentSlots": {},
+     "componentName": "NotInterestedDialog",
      "componentProps": {
       "modelValue": {
        "$type": "variable",
        "name": "declineOpen"
       },
-      "size": "md",
-      "title": "{{ declineTitle }}"
+      "title": "{{ declineTitle }}",
+      "description": "{{ declineDescription }}",
+      "reasons": "{{ declineReasonOptions }}",
+      "notePlaceholder": "Add a note for the partner (optional)",
+      "noteLimit": "{{ project?.hire_note_limit || 500 }}",
+      "loading": "{{ declining }}",
+      "onConfirm": "{{ confirmNotInterested }}"
      },
-     "children": [
-      {
-       "componentId": "decline-body",
-       "componentName": "container",
-       "componentProps": {},
-       "componentSlots": {},
-       "originalElement": "div",
-       "classes": [
-        "flex",
-        "flex-col",
-        "gap-4"
-       ],
-       "children": [
-        {
-         "componentId": "decline-text",
-         "componentName": "TextBlock",
-         "componentSlots": {},
-         "classes": [
-          "text-ink-gray-6"
-         ],
-         "componentProps": {
-          "tag": "p",
-          "fontSize": "text-p-base",
-          "text": "{{ (declineRow ? declineRow.company_name : 'The partner') + ' is emailed your reason, and the quote moves to Not interested. You can restore it later.' }}"
-         }
-        },
-        {
-         "componentId": "decline-reasons",
-         "componentName": "Repeater",
-         "componentSlots": {
-          "default": {
-           "parentBlockId": "decline-reasons",
-           "slotId": "decline-reasons:default",
-           "slotName": "default",
-           "slotContent": [
-            {
-             "componentId": "decline-reason-chip",
-             "componentName": "Button",
-             "componentProps": {
-              "label": "{{ dataItem.value }}",
-              "iconLeft": "{{ declineReason === dataItem.value ? 'lucide-check' : 'lucide-plus' }}",
-              "variant": "{{ declineReason === dataItem.value ? 'solid' : 'subtle' }}"
-             },
-             "componentSlots": {},
-             "componentEvents": {
-              "click": {
-               "action": "Run Script",
-               "event": "click",
-               "script": "pickDeclineReason(dataItem.value);"
-              }
-             }
-            }
-           ]
-          }
-         },
-         "componentProps": {
-          "data": "{{ declineReasons }}",
-          "dataKey": "value",
-          "emptyStateMessage": ""
-         },
-         "classes": [],
-         "baseStyles": {
-          "display": "flex",
-          "flexWrap": "wrap",
-          "gap": "8px"
-         }
-        },
-        {
-         "componentId": "decline-note",
-         "componentName": "Textarea",
-         "componentSlots": {},
-         "componentProps": {
-          "modelValue": {
-           "$type": "variable",
-           "name": "declineNote"
-          },
-          "placeholder": "Add a note for the partner (optional)",
-          "rows": 3
-         }
-        },
-        {
-         "componentId": "decline-actions",
-         "componentName": "container",
-         "componentProps": {},
-         "componentSlots": {},
-         "originalElement": "div",
-         "classes": [
-          "flex",
-          "justify-end",
-          "gap-2",
-          "pt-2"
-         ],
-         "children": [
-          {
-           "componentId": "decline-cancel",
-           "componentName": "Button",
-           "componentProps": {
-            "label": "Cancel",
-            "variant": "subtle"
-           },
-           "componentSlots": {},
-           "componentEvents": {
-            "click": {
-             "action": "Run Script",
-             "event": "click",
-             "script": "declineOpen.value = false;"
-            }
-           }
-          },
-          {
-           "componentId": "decline-confirm",
-           "componentName": "Button",
-           "componentProps": {
-            "label": "Not interested",
-            "variant": "solid",
-            "disabled": "{{ !declineReason }}",
-            "loading": "{{ declining }}"
-           },
-           "componentSlots": {},
-           "componentEvents": {
-            "click": {
-             "action": "Run Script",
-             "event": "click",
-             "script": "confirmNotInterested();"
-            }
-           }
-          }
-         ]
-        }
-       ]
-      }
-     ]
+     "componentSlots": {},
+     "isCustomVueComponent": true
     },
     {
      "componentId": "cancel-request-dialog",
@@ -2608,7 +2531,7 @@
  "frappe_app": "connect",
  "idx": 1,
  "is_standard": 1,
- "modified": "2026-12-01 13:15:00.000000",
+ "modified": "2026-12-02 20:00:00.000000",
  "modified_by": "Administrator",
  "name": "custom_implementation",
  "owner": "Administrator",

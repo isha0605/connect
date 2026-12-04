@@ -4,6 +4,7 @@ from frappe.desk.doctype.notification_log.notification_log import enqueue_create
 from frappe.utils import flt
 
 from connect.customer.doctype.customer.customer import get_customer_for_user
+from connect.customer.doctype.customer_project.reasons import reasons_text
 from connect.partner.doctype.partner.partner import get_target_currency
 from connect.partner.press_integration import USD_TO_INR
 
@@ -38,6 +39,8 @@ def notify_project_step(doc) -> None:
 		return
 
 	notify_customer(doc, STATUS_SUBJECTS[doc.status](doc), doc.project_name)
+	if doc.status == "Hired":
+		_enqueue_email("send_hired_email", project=doc.name)
 
 
 def notify_quote_update(quote) -> None:
@@ -47,26 +50,37 @@ def notify_quote_update(quote) -> None:
 		return
 
 	project = frappe.get_doc("Customer Project", quote.customer_project)
+	# A demo's simulated answers stay in the app: no real inbox should get them.
+	email = not frappe.flags.simulated_answer
 	if quote.status == "Quoted" and before.status == "Awaiting":
 		notify_customer(project, _("New quote from {0}").format(company_name(quote.partner)), quote_summary(project, quote))
+		if email:
+			_enqueue_email("send_new_quote_email", quote=quote.name)
 	elif quote.status == "Partner Declined":
 		notify_customer(
 			project,
 			_("{0} is not available to take on new clients").format(company_name(quote.partner)),
-			project.project_name,
+			quote.get_partner_decline_text() or project.project_name,
 		)
+		if email:
+			_enqueue_email("send_partner_declined_email", quote=quote.name)
 	elif quote.status == "Hire Declined":
 		notify_customer(
 			project,
 			_("{0} declined your hire request").format(company_name(quote.partner)),
 			quote.decline_reason or project.project_name,
 		)
-		frappe.enqueue(
-			"connect.customer.doctype.customer_project.project_notifications.send_hire_declined_email",
-			queue="short",
-			enqueue_after_commit=True,
-			quote=quote.name,
-		)
+		_enqueue_email("send_hire_declined_email", quote=quote.name)
+
+
+def _enqueue_email(method: str, **kwargs) -> None:
+	"""Emails go out from a background job, after the change that triggers them commits."""
+	frappe.enqueue(
+		f"connect.customer.doctype.customer_project.project_notifications.{method}",
+		queue="short",
+		enqueue_after_commit=True,
+		**kwargs,
+	)
 
 
 def notify_customer(project, subject: str, body: str) -> None:
@@ -160,7 +174,7 @@ def send_quote_declined_email(user: str, quote: str) -> None:
 		rows=[
 			(_("Project"), project),
 			(_("Your quote"), offer_line(row)),
-			(_("Reason"), _(row.not_interested_reason or "")),
+			(_("Reason"), reasons_text(row.not_interested_reason)),
 			(_("Their note"), row.not_interested_note),
 		],
 		link=(_("Open the lead"), f"/connect/leads/{row.lead}" if row.lead else "/connect/leads"),
@@ -190,6 +204,75 @@ def send_hire_declined_email(quote: str) -> None:
 	)
 
 
+def send_partner_declined_email(quote: str) -> None:
+	"""Background job: tells the customer a partner said Not interested to their brief, and why."""
+	row = frappe.get_doc("Project Quote", quote)
+	if row.status != "Partner Declined":
+		return
+	project = frappe.get_doc("Customer Project", row.customer_project)
+	partner = company_name(row.partner)
+	send_decision_email(
+		project.user,
+		subject=_("{0} isn't taking up {1}").format(partner, project.project_name),
+		intro=_("{0} said they're not interested in this project. Other partners who got your brief can still quote.").format(
+			partner
+		),
+		rows=[
+			(_("Project"), project.project_name),
+			(_("Reason"), reasons_text(row.partner_declined_reasons)),
+			(_("Their note"), row.partner_declined_note),
+		],
+		link=(_("Open your project"), "/connect" + project_link(project)),
+		quote=quote,
+	)
+
+
+def send_new_quote_email(quote: str) -> None:
+	"""Background job: tells the customer a partner quoted for their project."""
+	row = frappe.get_doc("Project Quote", quote)
+	if row.status not in ("Quoted", "Interested"):
+		return
+	project = frappe.get_doc("Customer Project", row.customer_project)
+	partner = company_name(row.partner)
+	send_decision_email(
+		project.user,
+		subject=_("New quote from {0} for {1}").format(partner, project.project_name),
+		intro=_("{0} sent you a quote. Compare it with your other quotes and pick who to hire.").format(partner),
+		rows=[
+			(_("Project"), project.project_name),
+			(_("Their quote"), offer_line(row, customer_currency(project.user))),
+			(_("Their note"), row.note),
+		],
+		link=(_("Review the quote"), "/connect" + project_link(project)),
+		quote=quote,
+	)
+
+
+def send_hired_email(project: str) -> None:
+	"""Background job: tells the customer the partner accepted their hire request."""
+	doc = frappe.get_doc("Customer Project", project)
+	if doc.status != "Hired":
+		return
+	partner = company_name(doc.partner)
+	row = frappe.db.get_value(
+		"Project Quote",
+		{"customer_project": doc.name, "partner": doc.partner},
+		["amount", "currency", "timeline_weeks"],
+		as_dict=True,
+	)
+	send_decision_email(
+		doc.user,
+		subject=_("{0} accepted your project {1}").format(partner, doc.project_name),
+		intro=_("{0} is taking on this project. Plan the next steps with them in your conversation on Connect.").format(partner),
+		rows=[
+			(_("Project"), doc.project_name),
+			(_("Agreed quote"), row and offer_line(row, customer_currency(doc.user))),
+		],
+		link=(_("Open your project"), "/connect" + project_link(doc)),
+		quote=project,
+	)
+
+
 def offer_line(row, viewer_currency: str | None = None) -> str:
 	"""A quote as one line: ₹8,75,000 · 8 weeks. A customer's currency adds the other currency."""
 	offer = quote_amount_for(row.amount, row.currency, viewer_currency)
@@ -197,22 +280,25 @@ def offer_line(row, viewer_currency: str | None = None) -> str:
 
 
 def send_decision_email(user: str, subject: str, intro: str, rows: list, link: tuple, quote: str) -> None:
-	"""The email both sides get when the other turns a quote or hire down: what happened, the
-	quote and the reason as labelled lines (empty ones left out), and where to go next."""
-	from frappe.utils import escape_html, get_url
+	"""The email one side gets when the other acts on a brief, quote or hire request: what
+	happened, the details as labelled lines (empty ones left out), and where to go next."""
+	from frappe.utils import get_url
 
-	lines = "<br>".join(f"<b>{escape_html(label)}:</b> {escape_html(value)}" for label, value in rows if value)
 	label, path = link
 	try:
 		frappe.sendmail(
 			recipients=[frappe.db.get_value("User", user, "email") or user],
 			subject=subject,
-			message=(
-				f"<p>{escape_html(intro)}</p>"
-				f"<p>{lines}</p>"
-				f"<p><a href='{get_url(path)}'>{escape_html(label)}</a></p>"
-			),
+			template="connect_notice",
+			args={
+				"heading": subject,
+				"paragraphs": [intro],
+				"rows": rows,
+				"action": {"label": label, "link": get_url(path)},
+			},
 			now=True,
 		)
 	except Exception:
 		frappe.log_error(title=f"Decision email failed for {quote}")
+
+

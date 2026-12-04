@@ -25,6 +25,26 @@ function setInputText(el, text, caret = null) {
 	}
 }
 
+// The Templates dialog's empty state for the picked scope, or for a search that found nothing.
+// Global templates are added in Desk, so that scope has no button.
+export function templatesEmptyCopy(scope: string, searching: boolean) {
+	if (searching)
+		return {
+			icon: "lucide-search",
+			message: "No templates match your search",
+			description: "Try another word, or clear the search.",
+			actionLabel: "Clear search",
+		}
+	const copy = {
+		All: ["lucide-message-square-text", "No templates yet", "Save replies you send often and use them in any chat."],
+		Personal: ["lucide-user", "No personal templates yet", "Save replies you send often. Only you can see them."],
+		Team: ["lucide-users", "No team templates yet", "Share replies with everyone on your team."],
+		Global: ["lucide-globe", "No global templates yet", "Templates Connect adds for everyone show up here."],
+	}[scope] || ["lucide-message-square-text", "No templates yet", ""]
+	const [icon, message, description] = copy
+	return { icon, message, description, actionLabel: scope === "Global" ? "" : "New template" }
+}
+
 // `me` is the signed-in user (a ref), who alone edits the templates they wrote. `onInsert`
 // gets the template the user picked, to put in the message box.
 export function useMessageTemplates({ call, toast, me, onInsert }) {
@@ -112,10 +132,25 @@ export function useMessageTemplates({ call, toast, me, onInsert }) {
 		)
 	}
 
-	function templatesEmptyMessage() {
-		if (templateSearchQuery.value.trim()) return "No templates match your search."
-		if (templateScopeFilter.value === "All") return "No templates yet."
-		return "No " + templateScopeLabel(templateScopeFilter.value).toLowerCase() + " templates yet."
+	function templatesEmptyState() {
+		return templatesEmptyCopy(templateScopeFilter.value, !!templateSearchQuery.value.trim())
+	}
+
+	// The header's New hides while the empty state offers the same button.
+	function showsNewTemplateButton() {
+		return filteredMessageTemplates().length > 0 || templatesEmptyState().actionLabel !== "New template"
+	}
+
+	// Clears the search, or opens a new template in the scope being looked at.
+	function onTemplatesEmptyAction() {
+		if (templateSearchQuery.value.trim()) {
+			setInputText(inputElement("templates-search", "input"), "")
+			templateSearchQuery.value = ""
+			return
+		}
+		const scope = templateScopeFilter.value
+		openNewTemplate()
+		if (scope === "Team") newTemplateScope.value = "Team"
 	}
 
 	// Global templates are side-wide, so they're created by an admin in Desk, not from here.
@@ -374,7 +409,9 @@ export function useMessageTemplates({ call, toast, me, onInsert }) {
 		templateScopeLabel,
 		templateScopeFilterOptions,
 		filteredMessageTemplates,
-		templatesEmptyMessage,
+		templatesEmptyState,
+		onTemplatesEmptyAction,
+		showsNewTemplateButton,
 		onTemplateSearchInput,
 		canEditTemplate,
 		openEditTemplate,

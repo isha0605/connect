@@ -161,6 +161,19 @@
                "children": [
                 {
                  "baseStyles": {
+                  "width": "100%"
+                 },
+                 "blockName": "ProjectRowSkeleton",
+                 "componentId": "proj-row-skeleton",
+                 "componentName": "ProjectRowSkeleton",
+                 "componentProps": {
+                  "rows": 4
+                 },
+                 "isCustomVueComponent": true,
+                 "visibilityCondition": "isLoadingProjects"
+                },
+                {
+                 "baseStyles": {
                   "display": "flex",
                   "flexDirection": "column",
                   "gap": "0px",
@@ -593,7 +606,8 @@
                    "slotId": "default",
                    "slotName": "default"
                   }
-                 }
+                 },
+                 "visibilityCondition": "!isLoadingProjects"
                 }
                ],
                "componentId": "proj-list",
@@ -624,7 +638,52 @@
          "slotName": "default"
         }
        },
-       "isCustomVueComponent": true
+       "isCustomVueComponent": true,
+       "visibilityCondition": "!showsEmptyLayout"
+      },
+      {
+       "baseStyles": {},
+       "children": [
+        {
+         "componentId": "proj-empty-state",
+         "componentName": "emptystate",
+         "componentProps": {
+          "action": "{{ openNewProject }}",
+          "actionLabel": "New project",
+          "description": "When you connect with a partner, a project is created for you. You can also create one yourself here.",
+          "icon": "lucide-briefcase-business",
+          "message": "No projects created yet"
+         },
+         "componentSlots": {},
+         "isStudioComponent": true,
+         "visibilityCondition": "!isLoadingProjects"
+        },
+        {
+         "blockName": "EmptyStateSkeleton",
+         "componentId": "proj-empty-skeleton",
+         "componentName": "EmptyStateSkeleton",
+         "componentProps": {
+          "descriptionLines": 3
+         },
+         "isCustomVueComponent": true,
+         "visibilityCondition": "isLoadingProjects"
+        }
+       ],
+       "componentId": "proj-empty",
+       "componentName": "container",
+       "componentProps": {},
+       "componentSlots": {},
+       "originalElement": "div",
+       "visibilityCondition": "showsEmptyLayout",
+       "classes": [
+        "flex",
+        "min-h-0",
+        "min-w-0",
+        "flex-1",
+        "items-center",
+        "justify-center",
+        "px-4"
+       ]
       }
      ],
      "componentId": "proj-main",
@@ -662,7 +721,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-24 13:00:00.000000",
+ "modified": "2026-12-04 14:00:00.000000",
  "modified_by": "Administrator",
  "name": "projects",
  "owner": "Administrator",

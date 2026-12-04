@@ -5,7 +5,7 @@ import math
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, escape_html, get_url, now_datetime
+from frappe.utils import add_days, cint, get_url, now_datetime
 
 from connect.customer.doctype.customer.customer import get_customer_for_user
 from connect.customer.doctype.customer_project.customer_project import (
@@ -13,7 +13,7 @@ from connect.customer.doctype.customer_project.customer_project import (
 	get_own_project,
 	project_dict,
 )
-from connect.customer.doctype.customer_project.project_notifications import quote_amount
+from connect.customer.doctype.customer_project.project_notifications import offer_line
 from connect.permissions import _check_can_read, _get_partner_admins, _is_partner_admin
 
 # A request the partner hasn't answered by then is withdrawn, so the customer can hire someone else.
@@ -272,18 +272,19 @@ def send_hire_request_email(admin: str, project: str, quote: str):
 	doc = frappe.get_doc("Customer Project", project)
 	row = frappe.get_doc("Project Quote", quote)
 	company = _customer_company(doc)
-	amount = quote_amount(row.amount, row.currency)
 	try:
 		frappe.sendmail(
 			recipients=[frappe.db.get_value("User", admin, "email") or admin],
 			subject=_("{0} wants to hire you for {1}").format(company, doc.project_name),
-			message=(
-				f"<p>{escape_html(company)} {_('accepted your quote and wants you to take the project on.')}</p>"
-				f"<p><b>{_('Project')}:</b> {escape_html(doc.project_name)}<br>"
-				f"<b>{_('Your quote')}:</b> {amount}, {row.timeline_weeks or '?'} {_('weeks')}</p>"
-				f"<p>{_('Accept or decline it within {0} days.').format(HIRE_REQUEST_EXPIRY_DAYS)}</p>"
-				f"<p><a href='{get_url(f'/connect/messaging?thread={row.thread}')}'>{_('Open the conversation')}</a></p>"
-			),
+			template="connect_notice",
+			args={
+				"tag": _("Hire request"),
+				"heading": _("{0} wants to hire you").format(company),
+				"paragraphs": [_("{0} accepted your quote and wants you to take the project on.").format(company)],
+				"rows": [(_("Project"), doc.project_name), (_("Your quote"), offer_line(row))],
+				"action": {"label": _("Open the conversation"), "link": get_url(f"/connect/messaging?thread={row.thread}")},
+				"note": _("Accept or decline it within {0} days.").format(HIRE_REQUEST_EXPIRY_DAYS),
+			},
 			now=True,
 		)
 	except Exception:

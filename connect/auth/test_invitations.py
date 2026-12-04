@@ -10,6 +10,7 @@ from frappe.utils import add_days, now_datetime
 
 from connect.api.auth import accept_invite
 from connect.api.threads import get_thread_members
+from connect.customer.doctype.customer.customer import get_customer_for_user
 from connect.customer.doctype.customer_project.test_hiring import make_partner
 
 
@@ -222,6 +223,43 @@ class IntegrationTestThreadInvitation(IntegrationTestCase):
 		frappe.db.set_value("User", email, "last_login", now_datetime())
 
 		self.assertFalse(self.invited_flag(email))
+
+	def test_someone_a_customer_adds_joins_its_team_with_one_email(self):
+		email = new_email("teammate")
+		self.add_to_thread(email)
+
+		self.assertEqual(get_customer_for_user(email), self.thread.customer)
+		self.assertEqual(
+			frappe.db.get_value("Customer Team Member", {"user": email}, "access"), "Member"
+		)
+		self.assertEqual(self.sendmail.call_count, 1)
+		self.assertEqual(self.sendmail.call_args.kwargs["template"], "connect_thread_invitation")
+
+	def test_someone_on_another_company_keeps_it(self):
+		email = new_email("elsewhere")
+		make_user(email)
+		other = frappe.get_doc({"doctype": "Customer", "customer_name": f"_Test Other Co {frappe.generate_hash(length=6)}"})
+		other.insert(ignore_permissions=True)
+		frappe.get_doc({"doctype": "Customer Team Member", "customer": other.name, "user": email}).insert(
+			ignore_permissions=True
+		)
+
+		self.add_to_thread(email)
+
+		self.assertEqual(
+			frappe.get_all("Customer Team Member", filters={"user": email}, pluck="customer"), [other.name]
+		)
+
+	def test_someone_removed_from_the_team_is_not_brought_back_by_a_chat(self):
+		email = new_email("removed")
+		make_user(email)
+		frappe.get_doc(
+			{"doctype": "Customer Team Member", "customer": self.thread.customer, "user": email, "is_removed": 1}
+		).insert(ignore_permissions=True)
+
+		self.add_to_thread(email)
+
+		self.assertEqual(frappe.db.get_value("Customer Team Member", {"user": email}, "is_removed"), 1)
 
 	def invited_flag(self, email):
 		frappe.set_user(email)

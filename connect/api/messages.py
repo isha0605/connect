@@ -3,11 +3,6 @@ import json
 import frappe
 
 from connect.api.attachments import _attach_file_to_message, _claim_staged_attachment, _copy_message_attachment
-from connect.messaging.customer_identity import (
-	customer_users,
-	hides_customer,
-	mask_message,
-)
 from connect.permissions import (
 	_check_can_read,
 	_check_can_write,
@@ -118,16 +113,12 @@ def get_pinned_messages(thread):
 	user = frappe.session.user
 	_check_can_read(thread, user)
 	# Read without permission checks: scoped to the thread and the caller's membership.
-	pins = frappe.get_all(
+	return frappe.get_all(
 		"Connect Message",
 		filters={**_visible_message_filters(thread, user), "is_pinned": 1},
 		fields=PINNED_MESSAGE_FIELDS,
 		order_by="pinned_at desc",
 	)
-	if not hides_customer(thread, user):
-		return pins
-	customers = customer_users(thread)
-	return [mask_message(pin, customers) for pin in pins]
 
 
 @frappe.whitelist()

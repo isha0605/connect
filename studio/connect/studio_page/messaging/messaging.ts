@@ -6,12 +6,10 @@ import { goToSignIn, signOut } from "@app/utils/signIn"
 import { startTracking } from "@app/utils/tracking"
 import { usePartnerRegistration } from "@app/utils/partnerRegistration"
 import { useMyContext } from "@app/utils/myContext"
+import { rememberEmpty, wasEmptyLastTime } from "@app/utils/loadingShape"
 import { useQuoteBrochure } from "@app/utils/quoteBrochure"
 import { getFileOpening, openInNewTab } from "@app/utils/messageFiles"
-
-// connect.messaging.customer_identity.ANONYMOUS_USER: who the partner side sees in place of an
-// anonymous customer's people.
-const ANONYMOUS_CUSTOMER = "anonymous-customer"
+import { templatesEmptyCopy } from "@app/utils/messageTemplates"
 
 // Raven's FileTypeIcon (apps/web/src/components/common/FileIcons/FileTypeIcon.tsx, size "lg"):
 // a 28px coloured tile with a white glyph. PDF / Word / Excel / PowerPoint are Raven's own marks;
@@ -151,18 +149,35 @@ export default function setup(context) {
 		)
 	}
 
+	// A customer with no conversations at all gets a pointer to the directory instead of an
+	// empty inbox. A ?thread= deep link (fresh Contact Partner thread) can arrive before the
+	// list reloads, so a selected thread keeps the inbox.
+	function showEmptyInbox() {
+		const loaded = Boolean(myContext.data && context.myThreads.data && context.myDMThreads.data)
+		const isCustomer = loaded && !myContext.data.partner
+		return isCustomer && !selectedThread.value && unifiedThreadList().length === 0
+	}
+
+	function isLoadingInbox() {
+		return !(myContext.data && context.myThreads.data && context.myDMThreads.data)
+	}
+
+	// While loading, a customer whose inbox was empty last time sees the empty state's skeleton.
+	const inboxWasEmpty = wasEmptyLastTime("messages")
+	watch(
+		() => [myContext.data, context.myThreads.data, context.myDMThreads.data],
+		() => {
+			if (isLoadingInbox()) return
+			rememberEmpty("messages", !myContext.data.partner && unifiedThreadList().length === 0)
+		},
+		{ immediate: true },
+	)
+
 	function currentThread() {
 		return (
 			unifiedThreadList().find((t) => t.name === selectedThread.value && t.convType === selectedThreadType.value) ||
 			{}
 		)
-	}
-
-	// The customer's own Requirement card says so while the partner still sees them anonymously.
-	function isAnonymousToPartners() {
-		const thread = currentThread()
-		const amCustomer = myContext.data && myContext.data.customer
-		return Boolean(amCustomer) && thread.convType !== "dm" && thread.is_customer_revealed === 0
 	}
 
 	function otherPartyName(thread) {
@@ -450,10 +465,25 @@ export default function setup(context) {
 		)
 	}
 
-	function templatesEmptyMessage() {
-		if (templateSearchQuery.value.trim()) return "No templates match your search."
-		if (templateScopeFilter.value === "All") return "No templates yet."
-		return "No " + templateScopeLabel(templateScopeFilter.value).toLowerCase() + " templates yet."
+	function templatesEmptyState() {
+		return templatesEmptyCopy(templateScopeFilter.value, !!templateSearchQuery.value.trim())
+	}
+
+	// The header's New hides while the empty state offers the same button.
+	function showsNewTemplateButton() {
+		return filteredMessageTemplates().length > 0 || templatesEmptyState().actionLabel !== "New template"
+	}
+
+	// Clears the search, or opens a new template in the scope being looked at.
+	function onTemplatesEmptyAction() {
+		if (templateSearchQuery.value.trim()) {
+			setInputText(inputElement("templates-search", "input"), "")
+			templateSearchQuery.value = ""
+			return
+		}
+		const scope = templateScopeFilter.value
+		openNewTemplate()
+		if (scope === "Team") newTemplateScope.value = "Team"
 	}
 
 	// Global templates are side-wide, so they're created by an admin in Desk, not from here.
@@ -1636,10 +1666,10 @@ export default function setup(context) {
 		showDeclineBriefDialog.value = Boolean(declineBriefQuote.value)
 	}
 
-	function declineBrief() {
+	function declineBrief({ reasons, note }) {
 		if (decliningBrief.value) return
 		decliningBrief.value = true
-		call("connect.api.projects.decline_brief", { quote: declineBriefQuote.value })
+		call("connect.api.projects.decline_brief", { quote: declineBriefQuote.value, reasons: JSON.stringify(reasons), note })
 			.then(() => {
 				showDeclineBriefDialog.value = false
 				toast.success("The customer has been told")
@@ -1765,10 +1795,14 @@ export default function setup(context) {
 		return editableBriefs.value.find((brief) => brief.brief_message === item?.name)
 	}
 
-	// The edit posts a new card here, which is now the one to edit from.
+	// The edit posts a new card here, which is now the one to edit from. Realtime skips the
+	// sender (notify_thread_members), so this tab shows the new card itself.
 	function onRequirementsEdited(project) {
 		requirementEditProject.value = project
 		loadEditableBriefs()
+		context.messages.reload()
+		context.myThreads.reload()
+		scrollMessagesToBottom()
 	}
 
 	// The project questions' answers, in their order. Looking for is only on cards sent before
@@ -3144,6 +3178,11 @@ export default function setup(context) {
 		return member ? member.side : null
 	}
 
+	// A system line worded for each side carries the customer's version separately.
+	function systemText(item) {
+		return myOwnSide() === "Customer" && item.customer_content ? item.customer_content : item.content
+	}
+
 	function showSenderSideBadge(item) {
 		const side = senderSide(item)
 		return !!side && side !== myOwnSide()
@@ -3310,8 +3349,6 @@ export default function setup(context) {
 	// (no separate inbox or popup — see unifiedThreadList).
 	async function connectWithUser(email) {
 		if (!email || email === (myContext.data && myContext.data.user)) return
-		// An anonymous customer has no one to message directly until they're revealed.
-		if (email === ANONYMOUS_CUSTOMER) return
 		try {
 			const thread = await call("connect.api.dm.start_dm", { user: email })
 			await context.myDMThreads.reload()
@@ -3926,7 +3963,9 @@ export default function setup(context) {
 		filteredMessageTemplates,
 		templateScopeFilterOptions,
 		templateScopeLabel,
-		templatesEmptyMessage,
+		templatesEmptyState,
+		onTemplatesEmptyAction,
+		showsNewTemplateButton,
 		openTemplatesDialog,
 		onTemplateSearchInput,
 		newTemplateTitle,
@@ -4070,6 +4109,7 @@ export default function setup(context) {
 		confirmQuote,
 		confirmingQuote,
 		showDeclineBriefDialog,
+		briefDeclineReasons: computed(() => myContext.data?.partner?.brief_decline_reasons || []),
 		decliningBrief,
 		declineBrief,
 		messageToDelete,
@@ -4124,6 +4164,7 @@ export default function setup(context) {
 		isFullWidthCard,
 		senderSide,
 		showSenderSideBadge,
+		systemText,
 		isGrouped,
 		groupedHoverTime,
 		groupedMessages,
@@ -4143,9 +4184,11 @@ export default function setup(context) {
 		memberImage,
 		selectedThreadType,
 		unifiedThreadList,
+		showEmptyInbox,
+		isLoadingInbox,
+		inboxWasEmpty,
 		currentMessages,
 		connectWithUser,
-		isAnonymousToPartners,
 		highlightedMessage,
 		flashedMessage,
 		threadLinks,

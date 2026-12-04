@@ -57,7 +57,7 @@ class IntegrationTestCertificateLinkRequest(IntegrationTestCase):
 			}).insert(ignore_permissions=True)
 		# queued, so the partner doesn't wait for the mail server
 		self.assertNotIn("now", sendmail.call_args.kwargs)
-		return request, sendmail.call_args.kwargs["message"]
+		return request, str(sendmail.call_args.kwargs["args"])
 
 	def counts(self, partner):
 		return frappe.db.get_value("Partner", partner, ["erpnext_certified", "framework_certified"])
@@ -155,7 +155,7 @@ class IntegrationTestCertificateLinkRequest(IntegrationTestCase):
 		new_key = frappe.db.get_value("Certificate Link Request", request.name, "key")
 		self.assertNotEqual(new_key, old_key)
 		self.assertEqual(sendmail.call_args.kwargs["recipients"], [HOLDER])
-		self.assertIn(f"key={new_key}", sendmail.call_args.kwargs["message"])
+		self.assertIn(f"key={new_key}", str(sendmail.call_args.kwargs["args"]))
 
 	def test_desk_resend_refuses_a_request_that_is_not_pending(self):
 		request, _message = self.request_link()

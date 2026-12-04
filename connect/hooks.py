@@ -114,6 +114,7 @@ website_redirects = [
 
 # before_install = "connect.install.before_install"
 after_install = "connect.install.after_install"
+after_migrate = ["connect.insights_viewers.make_insights_users_viewers"]
 
 # Uninstallation
 # ------------
@@ -282,8 +283,6 @@ doc_events = {
 		"on_update": [
 			# A new consultant on a thread is the new owner of its CRM Lead.
 			"connect.crm_lead_owner.queue_consultant_owner_sync",
-			# A revealed customer's name and contact go on their CRM Lead.
-			"connect.crm_integration.queue_lead_identity_sync",
 		],
 	},
 	"Partner CRM Settings": {

@@ -75,6 +75,14 @@ def make_partner_admin(partner, email, access="Owner"):
 
 
 # The email goes out in a background job; these tests check the request, not the mail.
+def sent_email(job, *args) -> tuple[dict, str]:
+	"""Runs an email job with sending stubbed out: what it would send, and the rendered body."""
+	with patch("connect.customer.doctype.customer_project.project_notifications.frappe.sendmail") as sendmail:
+		job(*args)
+	mail = sendmail.call_args.kwargs
+	return mail, frappe.render_template(f"templates/emails/{mail['template']}.html", mail["args"])
+
+
 @patch("connect.customer.doctype.customer_project.hiring.frappe.enqueue")
 class TestHiring(IntegrationTestCase):
 	def setUp(self):
@@ -199,7 +207,31 @@ class TestHiring(IntegrationTestCase):
 		self.assertEqual(mail["recipients"], [BUYER])
 		self.assertEqual(mail["subject"], f"{PARTNER} declined your hire request for ERP rollout")
 		for part in ("₹8,75,000", "8 weeks", "fully booked until March", "Choose another partner", f"custom-implementation?project={self.project.name}"):
-			self.assertIn(part, mail["message"])
+			self.assertIn(part, str(mail["args"]))
+
+	def test_the_customer_is_emailed_when_the_partner_accepts(self, enqueue):
+		from connect.customer.doctype.customer_project.project_notifications import send_hired_email
+
+		self.request()
+		self.answer(accept=1)
+		jobs = [call.args[0] for call in enqueue.call_args_list if call.args]
+		self.assertIn("connect.customer.doctype.customer_project.project_notifications.send_hired_email", jobs)
+
+		frappe.set_user("Administrator")
+		mail, html = sent_email(send_hired_email, self.project.name)
+		self.assertEqual(mail["recipients"], [BUYER])
+		self.assertEqual(mail["subject"], f"{PARTNER} accepted your project ERP rollout")
+		for part in ("₹8,75,000", "8 weeks", "Open your project"):
+			self.assertIn(part, html)
+
+	def test_the_customer_is_emailed_a_new_quote(self, enqueue):
+		from connect.customer.doctype.customer_project.project_notifications import send_new_quote_email
+
+		mail, html = sent_email(send_new_quote_email, self.quote.name)
+		self.assertEqual(mail["recipients"], [BUYER])
+		self.assertEqual(mail["subject"], f"New quote from {PARTNER} for ERP rollout")
+		for part in ("₹8,75,000", "8 weeks", "Review the quote", f"project={self.project.name}"):
+			self.assertIn(part, html)
 
 	def hire_cards(self):
 		return frappe.get_all(

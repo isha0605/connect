@@ -27,7 +27,7 @@
     },
     {
      "baseStyles": {
-      "display": "{{ (myContext.data && myThreads.data && myDMThreads.data) ? 'flex' : 'none' }}",
+      "display": "{{ (myContext.data && myThreads.data && myDMThreads.data && !showEmptyInbox()) ? 'flex' : 'none' }}",
       "flex": "1",
       "flexDirection": "row",
       "height": "100%",
@@ -478,7 +478,6 @@
            "componentProps": {},
            "componentSlots": {},
            "mobileStyles": {
-            "paddingBottom": "60px",
             "width": "100%"
            },
            "originalElement": "div"
@@ -4958,7 +4957,7 @@
                    "componentProps": {
                     "fontSize": "text-xs",
                     "tag": "span",
-                    "text": "{{ dataItem.content }}"
+                    "text": "{{ systemText(dataItem) }}"
                    },
                    "componentSlots": {}
                   }
@@ -6158,300 +6157,125 @@
     },
     {
      "baseStyles": {
-      "alignItems": "center",
-      "display": "{{ !(myContext.data && myThreads.data && myDMThreads.data) ? 'flex' : 'none' }}",
+      "backgroundColor": "var(--surface-base)",
+      "boxSizing": "border-box",
+      "display": "flex",
       "flex": "1",
       "flexDirection": "column",
       "height": "100%",
-      "justifyContent": "center"
+      "minWidth": "0px"
      },
      "children": [
       {
-       "componentId": "Spinner-messaging-loading",
-       "componentName": "Spinner",
-       "componentProps": {
-        "size": "lg",
-        "theme": "gray"
+       "baseStyles": {
+        "alignItems": "center",
+        "borderBottom": "1px solid var(--outline-gray-1)",
+        "boxSizing": "border-box",
+        "display": "flex",
+        "flexShrink": "0",
+        "height": "48px",
+        "padding": "0px 20px",
+        "width": "100%"
        },
-       "componentSlots": {}
+       "children": [
+        {
+         "componentId": "messaging-empty-breadcrumbs",
+         "componentName": "Breadcrumbs",
+         "componentProps": {
+          "items": [
+           {
+            "label": "Messages"
+           }
+          ]
+         },
+         "componentSlots": {}
+        }
+       ],
+       "componentId": "messaging-empty-header",
+       "componentName": "container",
+       "componentProps": {},
+       "componentSlots": {},
+       "originalElement": "div"
       },
       {
+       "baseStyles": {},
+       "children": [
+        {
+         "componentId": "messaging-empty-state",
+         "componentName": "emptystate",
+         "componentProps": {
+          "actionLabel": "Browse partners",
+          "actionRoute": "/partner-directory",
+          "description": "Partners' replies land here.",
+          "icon": "lucide-inbox",
+          "message": "No messages yet"
+         },
+         "componentSlots": {},
+         "isStudioComponent": true,
+         "visibilityCondition": "!isLoadingInbox()"
+        },
+        {
+         "blockName": "EmptyStateSkeleton",
+         "componentId": "messaging-empty-skeleton",
+         "componentName": "EmptyStateSkeleton",
+         "componentProps": {
+          "descriptionLines": 1
+         },
+         "isCustomVueComponent": true,
+         "visibilityCondition": "isLoadingInbox()"
+        }
+       ],
+       "componentId": "messaging-empty-body",
+       "componentName": "container",
+       "componentProps": {},
+       "componentSlots": {},
+       "originalElement": "div",
+       "classes": [
+        "flex",
+        "min-h-0",
+        "min-w-0",
+        "flex-1",
+        "items-center",
+        "justify-center",
+        "px-4"
+       ]
+      }
+     ],
+     "componentId": "container-messaging-empty",
+     "componentName": "container",
+     "componentProps": {},
+     "componentSlots": {},
+     "originalElement": "div",
+     "visibilityCondition": "showEmptyInbox() || (isLoadingInbox() && inboxWasEmpty)"
+    },
+    {
+     "baseStyles": {
+      "display": "{{ isLoadingInbox() && !inboxWasEmpty ? 'flex' : 'none' }}",
+      "flex": "1",
+      "height": "100%",
+      "minWidth": "0px"
+     },
+     "children": [
+      {
        "baseStyles": {
-        "color": "var(--ink-gray-5)",
-        "marginTop": "12px"
+        "display": "flex",
+        "flex": "1",
+        "height": "100%",
+        "minWidth": "0px"
        },
-       "componentId": "TextBlock-messaging-loading",
-       "componentName": "TextBlock",
+       "blockName": "MessagingSkeleton",
+       "componentId": "messaging-skeleton",
+       "componentName": "MessagingSkeleton",
        "componentProps": {
-        "fontSize": "text-base",
-        "tag": "span",
-        "text": "Loading messages..."
+        "rows": 8
        },
-       "componentSlots": {}
+       "isCustomVueComponent": true
       }
      ],
      "componentId": "container-messaging-loading",
      "componentName": "container",
      "componentProps": {},
      "componentSlots": {},
-     "originalElement": "div"
-    },
-    {
-     "baseStyles": {
-      "display": "none"
-     },
-     "children": [
-      {
-       "baseStyles": {
-        "alignItems": "center",
-        "color": "var(--ink-gray-9)",
-        "cursor": "pointer",
-        "display": "none",
-        "flex": "1",
-        "flexDirection": "column",
-        "gap": "3px",
-        "justifyContent": "center",
-        "padding": "6px 0px"
-       },
-       "children": [
-        {
-         "baseStyles": {
-          "flexShrink": "0",
-          "height": "20px",
-          "width": "20px"
-         },
-         "componentId": "mobile-tab-messages-icon",
-         "componentName": "Icon",
-         "componentProps": {
-          "icon": "lucide-inbox"
-         },
-         "componentSlots": {}
-        },
-        {
-         "baseStyles": {
-          "fontSize": "10px",
-          "lineHeight": "1",
-          "textAlign": "center"
-         },
-         "componentId": "mobile-tab-messages-label",
-         "componentName": "TextBlock",
-         "componentProps": {
-          "tag": "span",
-          "text": "Messages"
-         },
-         "componentSlots": {}
-        }
-       ],
-       "componentEvents": {
-        "click": {
-         "action": "Run Script",
-         "event": "click",
-         "script": "router.push('/messaging')"
-        }
-       },
-       "componentId": "mobile-tab-messages",
-       "componentName": "container",
-       "componentProps": {},
-       "componentSlots": {},
-       "mobileStyles": {
-        "color": "var(--ink-gray-9)",
-        "display": "flex"
-       },
-       "originalElement": "div"
-      },
-      {
-       "baseStyles": {
-        "alignItems": "center",
-        "color": "var(--ink-gray-5)",
-        "cursor": "pointer",
-        "display": "none",
-        "flex": "1",
-        "flexDirection": "column",
-        "gap": "3px",
-        "justifyContent": "center",
-        "padding": "6px 0px"
-       },
-       "children": [
-        {
-         "baseStyles": {
-          "flexShrink": "0",
-          "height": "20px",
-          "width": "20px"
-         },
-         "componentId": "mobile-tab-home-icon",
-         "componentName": "Icon",
-         "componentProps": {
-          "icon": "lucide-house"
-         },
-         "componentSlots": {}
-        },
-        {
-         "baseStyles": {
-          "fontSize": "10px",
-          "lineHeight": "1",
-          "textAlign": "center"
-         },
-         "componentId": "mobile-tab-home-label",
-         "componentName": "TextBlock",
-         "componentProps": {
-          "tag": "span",
-          "text": "Home"
-         },
-         "componentSlots": {}
-        }
-       ],
-       "componentEvents": {
-        "click": {
-         "action": "Run Script",
-         "event": "click",
-         "script": "router.push('/starter-pack-implementation');"
-        }
-       },
-       "componentId": "mobile-tab-home",
-       "componentName": "container",
-       "componentProps": {},
-       "componentSlots": {},
-       "mobileStyles": {
-        "display": "flex"
-       },
-       "originalElement": "div"
-      },
-      {
-       "baseStyles": {
-        "alignItems": "center",
-        "color": "var(--ink-gray-5)",
-        "cursor": "pointer",
-        "display": "none",
-        "flex": "1",
-        "flexDirection": "column",
-        "gap": "3px",
-        "justifyContent": "center",
-        "padding": "6px 0px"
-       },
-       "children": [
-        {
-         "baseStyles": {
-          "flexShrink": "0",
-          "height": "20px",
-          "width": "20px"
-         },
-         "componentId": "mobile-tab-partnership-icon",
-         "componentName": "Icon",
-         "componentProps": {
-          "icon": "lucide-badge-check"
-         },
-         "componentSlots": {}
-        },
-        {
-         "baseStyles": {
-          "fontSize": "10px",
-          "lineHeight": "1",
-          "textAlign": "center"
-         },
-         "componentId": "mobile-tab-partnership-label",
-         "componentName": "TextBlock",
-         "componentProps": {
-          "tag": "span",
-          "text": "Partner"
-         },
-         "componentSlots": {}
-        }
-       ],
-       "componentEvents": {
-        "click": {
-         "action": "Run Script",
-         "event": "click",
-         "script": "openPartnership();"
-        }
-       },
-       "componentId": "mobile-tab-partnership",
-       "componentName": "container",
-       "componentProps": {},
-       "componentSlots": {},
-       "mobileStyles": {
-        "display": "{{ myContext.data && myContext.data.partner ? 'flex' : 'none' }}"
-       },
-       "originalElement": "div"
-      },
-      {
-       "baseStyles": {
-        "alignItems": "center",
-        "color": "var(--ink-gray-5)",
-        "cursor": "pointer",
-        "display": "none",
-        "flex": "1",
-        "flexDirection": "column",
-        "gap": "3px",
-        "justifyContent": "center",
-        "padding": "6px 0px"
-       },
-       "children": [
-        {
-         "baseStyles": {
-          "flexShrink": "0",
-          "height": "20px",
-          "width": "20px"
-         },
-         "componentId": "mobile-tab-profile-icon",
-         "componentName": "Icon",
-         "componentProps": {
-          "icon": "lucide-settings"
-         },
-         "componentSlots": {}
-        },
-        {
-         "baseStyles": {
-          "fontSize": "10px",
-          "lineHeight": "1",
-          "textAlign": "center"
-         },
-         "componentId": "mobile-tab-profile-label",
-         "componentName": "TextBlock",
-         "componentProps": {
-          "tag": "span",
-          "text": "Profile"
-         },
-         "componentSlots": {}
-        }
-       ],
-       "componentEvents": {
-        "click": {
-         "action": "Run Script",
-         "event": "click",
-         "script": "openProfileSettings();"
-        }
-       },
-       "componentId": "mobile-tab-profile",
-       "componentName": "container",
-       "componentProps": {},
-       "componentSlots": {},
-       "mobileStyles": {
-        "display": "flex"
-       },
-       "originalElement": "div"
-      }
-     ],
-     "componentId": "mobile-bottom-bar",
-     "componentName": "container",
-     "componentProps": {},
-     "componentSlots": {},
-     "mobileStyles": {
-      "alignItems": "center",
-      "backgroundColor": "var(--surface-base)",
-      "borderTop": "1px solid var(--outline-gray-2)",
-      "bottom": "0px",
-      "boxShadow": "0 -1px 4px rgba(0,0,0,0.06)",
-      "boxSizing": "border-box",
-      "display": "{{ !selectedThread ? 'flex' : 'none' }}",
-      "flexDirection": "row",
-      "height": "56px",
-      "left": "0px",
-      "padding": "4px 0px",
-      "position": "fixed",
-      "right": "0px",
-      "width": "100%",
-      "zIndex": "50"
-     },
      "originalElement": "div"
     },
     {
@@ -14380,7 +14204,8 @@
               "theme": "gray",
               "variant": "subtle"
              },
-             "componentSlots": {}
+             "componentSlots": {},
+             "visibilityCondition": "showsNewTemplateButton()"
             }
            ],
            "componentId": "templates-list-header",
@@ -14656,7 +14481,11 @@
            "componentId": "templates-grid-empty",
            "componentName": "emptystate",
            "componentProps": {
-            "message": "{{ templatesEmptyMessage() }}"
+            "action": "{{ onTemplatesEmptyAction }}",
+            "actionLabel": "{{ templatesEmptyState().actionLabel }}",
+            "description": "{{ templatesEmptyState().description }}",
+            "icon": "{{ templatesEmptyState().icon }}",
+            "message": "{{ templatesEmptyState().message }}"
            },
            "componentSlots": {},
            "isStudioComponent": true,
@@ -15408,97 +15237,24 @@
      "componentSlots": {}
     },
     {
-     "blockName": "Decline Brief Dialog",
-     "children": [
-      {
-       "baseStyles": {
-        "display": "flex",
-        "flexDirection": "column",
-        "gap": "14px"
-       },
-       "children": [
-        {
-         "baseStyles": {
-          "color": "var(--ink-gray-6)"
-         },
-         "componentId": "decline-brief-description",
-         "componentName": "TextBlock",
-         "componentProps": {
-          "fontSize": "text-sm",
-          "tag": "span",
-          "text": "The customer is told you are not available to take on new clients. You cannot change this answer later."
-         },
-         "componentSlots": {}
-        },
-        {
-         "baseStyles": {
-          "display": "flex",
-          "flexDirection": "row",
-          "gap": "8px",
-          "justifyContent": "flex-end"
-         },
-         "children": [
-          {
-           "componentEvents": {
-            "click": {
-             "action": "Run Script",
-             "event": "click",
-             "script": "showDeclineBriefDialog.value = false;"
-            }
-           },
-           "componentId": "decline-brief-cancel-btn",
-           "componentName": "Button",
-           "componentProps": {
-            "label": "Cancel",
-            "theme": "gray",
-            "variant": "outline"
-           },
-           "componentSlots": {}
-          },
-          {
-           "componentEvents": {
-            "click": {
-             "action": "Run Script",
-             "event": "click",
-             "script": "declineBrief();"
-            }
-           },
-           "componentId": "decline-brief-confirm-btn",
-           "componentName": "Button",
-           "componentProps": {
-            "label": "Not interested",
-            "loading": "{{ decliningBrief }}",
-            "theme": "red",
-            "variant": "solid"
-           },
-           "componentSlots": {}
-          }
-         ],
-         "componentId": "decline-brief-actions",
-         "componentName": "container",
-         "componentProps": {},
-         "componentSlots": {},
-         "originalElement": "div"
-        }
-       ],
-       "componentId": "decline-brief-body",
-       "componentName": "container",
-       "componentProps": {},
-       "componentSlots": {},
-       "originalElement": "div"
-      }
-     ],
+     "blockName": "NotInterestedDialog",
      "componentId": "decline-brief-dialog",
-     "componentName": "Dialog",
+     "componentName": "NotInterestedDialog",
      "componentProps": {
+      "title": "Not interested in this brief?",
+      "description": "We will let the customer know your reason.",
+      "reasons": "{{ briefDeclineReasons }}",
+      "notePlaceholder": "Add a note for the customer (optional)",
+      "noteLimit": 300,
       "modelValue": {
        "$type": "variable",
        "name": "showDeclineBriefDialog"
       },
-      "size": "sm",
-      "title": "Not interested in this brief?"
+      "loading": "{{ decliningBrief }}",
+      "onConfirm": "{{ declineBrief }}"
      },
-     "componentSlots": {}
+     "componentSlots": {},
+     "isCustomVueComponent": true
     },
     {
      "blockName": "Share Meeting Dialog",
@@ -15634,7 +15390,7 @@
  "frappe_app": "connect",
  "idx": 1,
  "is_standard": 1,
- "modified": "2026-12-01 15:30:00.000000",
+ "modified": "2026-12-04 14:00:00.000000",
  "modified_by": "tridots@example.com",
  "name": "messaging",
  "owner": "Administrator",

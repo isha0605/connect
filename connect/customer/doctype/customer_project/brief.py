@@ -123,6 +123,9 @@ def requirement_card(doc, customer: str) -> dict:
 		"company_size": company.company_size,
 		"apps": criteria["apps"],
 		"current_situation": _current_situation(doc),
+		# The same answers as lists, so an email can show each one on its own.
+		"setup": list(filter(None, [answer_label("operations", doc.operations), *_systems(doc)])),
+		"to_solve": _problems(doc),
 		"budget": doc.budget,
 		"description": doc.description,
 		"partner_brief": partner_brief(criteria),
@@ -135,9 +138,6 @@ def requirement_rows(doc, company) -> list[dict]:
 	"""The requirements as one label and value per answer, blank ones left out: what the
 	Requirements dialog shows, on the project page and from each card in a chat."""
 	criteria = get_partner_criteria(doc)
-	place = criteria["cities"] or criteria["countries"]
-	tier = _("{0} tier").format(_listed(criteria["tiers"], _("or"))) if criteria["tiers"] else _("Any tier")
-	looking_for = [tier, _("in {0}").format(_listed(place, _("or"))) if place else _("anywhere")]
 	today = [answer_label("operations", doc.operations), _uses(doc)]
 	size = answer_label("employees", company.company_size) if company else ""
 	industries = company.get_industries() if company else []
@@ -146,7 +146,6 @@ def requirement_rows(doc, company) -> list[dict]:
 		(_("Apps"), _listed(criteria["apps"])),
 		(_("Today"), ". ".join(filter(None, today))),
 		(_("To fix"), ", ".join(filter(None, (answer_label("problems", p) for p in frappe.parse_json(doc.problems) or [])))),
-		(_("Looking for"), ", ".join(looking_for)),
 		(
 			_("Company"),
 			" · ".join(filter(None, [_listed(industries), size and _("{0} employees").format(size), company and company.country])),
@@ -181,12 +180,22 @@ def partner_brief(criteria: dict) -> str:
 	return (_("A partner") + who + ". " if who else "") + f"{tier}."
 
 
-def _uses(doc) -> str:
+def _systems(doc) -> list[str]:
 	"""The systems they use today, with what else they named for "Something else"."""
 	systems = [system for system in frappe.parse_json(doc.systems) or [] if system != "Something else"]
 	if doc.other_system:
 		systems.append(doc.other_system)
+	return systems
+
+
+def _uses(doc) -> str:
+	systems = _systems(doc)
 	return _("You use {0}").format(_listed(systems)) if systems else ""
+
+
+def _problems(doc) -> list[str]:
+	"""What they want to fix, in their words from the questionnaire."""
+	return list(filter(None, (answer_label("problems", problem) for problem in frappe.parse_json(doc.problems) or [])))
 
 
 def _current_situation(doc) -> str:

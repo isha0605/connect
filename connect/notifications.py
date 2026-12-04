@@ -3,13 +3,6 @@ from frappe import _
 from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
 
 from connect.customer.doctype.customer_project.project_notifications import quote_amount
-from connect.messaging.customer_identity import (
-	anonymous_company,
-	customer_users,
-	hides_customer,
-	mask_message,
-	mask_requirement,
-)
 from connect.partner.doctype.connect_partner_member.connect_partner_member import LEAD_ACCESS
 from connect.permissions import _get_partner_admins, _has_partner_access
 
@@ -143,33 +136,11 @@ def notify_thread_members(doc, method=None):
 	if not members:
 		return
 
-	if doc.message_type == "Requirement":
-		subject = "Shared requirement details"
-	elif doc.message_type in ("Quote", "Hire Request"):
-		# Their content is a JSON snapshot, so the bell shows the sidebar's preview of it.
-		subject = _message_preview_text(doc.as_dict())
-	else:
-		subject = frappe.utils.strip_html(_message_preview_text(doc))
 	# A silent message (sent outside the sender's working hours) is still delivered and pushed live, but
 	# doesn't ping anyone with a notification. A quote is announced once, as a project notification
 	# (see project_notifications.notify_quote_update), not again as a message.
-	hidden = _members_not_told_who_sent(doc, members)
 	if not doc.flags.get("silent") and doc.message_type != "Quote":
-		for recipients, from_user in ((set(members) - hidden, doc.sender), (hidden, None)):
-			if not recipients:
-				continue
-			enqueue_create_notification(
-				list(recipients),
-				{
-					"type": "Alert",
-					"document_type": "Connect Thread",
-					"document_name": doc.thread,
-					"subject": subject[:140],
-					"from_user": from_user,
-					# Opens the thread at this message (Messaging scrolls to and highlights it).
-					"link": f"/messaging?thread={doc.thread}&message={doc.name}",
-				},
-			)
+		_notify_by_bell(doc, members)
 
 	# Live push for anyone with the thread open right now — same shape as the `messages`
 	# Document List resource in messaging.json, so the client can drop it straight into
@@ -181,6 +152,7 @@ def notify_thread_members(doc, method=None):
 		"sender": doc.sender,
 		"message_type": doc.message_type,
 		"content": doc.content,
+		"customer_content": doc.customer_content,
 		"attachment": doc.attachment,
 		"file_name": doc.file_name,
 		"file_type": doc.file_type,
@@ -189,19 +161,49 @@ def notify_thread_members(doc, method=None):
 		"is_forwarded": doc.is_forwarded,
 		"creation": str(doc.creation),
 	}
-	masked = mask_message(dict(payload), {doc.sender}) if hidden else payload
 	for member in members:
-		frappe.publish_realtime(
-			"connect_new_message", masked if member in hidden else payload, user=member, after_commit=True
+		frappe.publish_realtime("connect_new_message", payload, user=member, after_commit=True)
+
+
+def _notify_by_bell(doc, members: list[str]) -> None:
+	"""A bell notification for each member. A system line worded for each side gives the
+	customer side its own wording, as the chat does."""
+	customer_side = _customer_side_members(doc.thread, members) if doc.customer_content else set()
+	for recipients, subject in (
+		(set(members) - customer_side, _bell_subject(doc)),
+		(customer_side, doc.customer_content),
+	):
+		if not recipients:
+			continue
+		enqueue_create_notification(
+			list(recipients),
+			{
+				"type": "Alert",
+				"document_type": "Connect Thread",
+				"document_name": doc.thread,
+				"subject": frappe.utils.strip_html(subject)[:140],
+				"from_user": doc.sender,
+				# Opens the thread at this message (Messaging scrolls to and highlights it).
+				"link": f"/messaging?thread={doc.thread}&message={doc.name}",
+			},
 		)
 
 
-def _members_not_told_who_sent(doc, members) -> set[str]:
-	"""The partner side, when the sender is an anonymous customer: they get the message without
-	the sender."""
-	if not members or doc.sender not in customer_users(doc.thread):
-		return set()
-	return {member for member in members if hides_customer(doc.thread, member)}
+def _bell_subject(doc) -> str:
+	if doc.message_type == "Requirement":
+		return "Shared requirement details"
+	# A Hire Request's content is a JSON snapshot, so the bell shows the sidebar's preview of it.
+	return _message_preview_text(doc.as_dict())
+
+
+def _customer_side_members(thread: str, members: list[str]) -> set[str]:
+	return set(
+		frappe.get_all(
+			"Connect Thread Member",
+			filters={"thread": thread, "user": ["in", members], "side": "Customer"},
+			pluck="user",
+		)
+	)
 
 
 def notify_message_deleted(doc):
@@ -238,14 +240,13 @@ def notify_partner_of_new_requirement(doc, method=None):
 		return
 
 	for user in _requirement_email_recipients(doc.thread, thread.partner):
-		anonymous = hides_customer(doc.thread, user)
 		frappe.enqueue(
 			"connect.notifications._send_new_requirement_email",
 			queue="short",
 			thread_name=doc.thread,
-			customer=None if anonymous else thread.customer,
+			customer=thread.customer,
 			admin=user,
-			content=mask_requirement(doc.content) if anonymous and doc.content else doc.content,
+			content=doc.content,
 			enqueue_after_commit=True,
 		)
 
@@ -283,34 +284,72 @@ def requirement_fields(requirement):
 
 
 def _send_new_requirement_email(thread_name, customer, admin, content):
-	"""Background worker: sends the new-requirement notification email. No customer: they are
-	still anonymous to the partner."""
+	"""Background worker: sends the new-requirement notification email."""
 	recipient = frappe.db.get_value("User", admin, "email") or admin
-	customer_name = (customer and frappe.db.get_value("Customer", customer, "customer_name")) or customer or anonymous_company()
+	customer_name = frappe.db.get_value("Customer", customer, "customer_name") or customer
 	requirement = frappe.parse_json(content) if content else {}
-	subject, intro = (
-		(_("{0} updated their requirements"), _("just updated their requirements on Connect."))
-		if requirement.get("update")
-		else (_("New requirement from {0}"), _("just sent a new requirement on Connect."))
-	)
-	details_html = "".join(
-		f"<p><b>{label}:</b> {frappe.utils.escape_html(value)}</p>" for label, value in requirement_fields(requirement)
-	)
-	thread_url = frappe.utils.get_url(f"/connect/messaging?thread={thread_name}")
+	args = requirement_email_args(requirement, customer_name, thread_name)
 
 	try:
 		frappe.sendmail(
 			recipients=[recipient],
-			subject=subject.format(customer_name),
-			message=(
-				f"<p>{frappe.utils.escape_html(customer_name)} {intro}</p>"
-				f"{details_html}"
-				f"<p><a href='{thread_url}'>{_('View conversation')}</a></p>"
-			),
+			subject=args["subject"],
+			template="connect_new_requirement",
+			args=args,
 			now=True,
 		)
 	except Exception:
 		frappe.log_error(title=f"New-requirement email failed for Connect Thread {thread_name}")
+
+
+def requirement_email_args(requirement: dict, customer_name: str, thread_name: str) -> dict:
+	"""What the new-requirement email shows: the card's answers as chips and tiles, and a link
+	to the partner's lead."""
+	lead = frappe.db.get_value("Partner Lead", {"thread": thread_name}, "name")
+	path = f"/connect/leads/{lead}" if lead else f"/connect/messaging?thread={thread_name}"
+	return {
+		**_requirement_heading(requirement, customer_name),
+		"customer_name": customer_name,
+		"initials": "".join(word[0] for word in customer_name.split()[:2]).upper(),
+		"country": requirement.get("country"),
+		"team_size": (requirement.get("company_size") or "").replace("-", "–"),
+		"budget": requirement.get("budget"),
+		"industries": _as_list(requirement.get("industry")),
+		"apps": _as_list(requirement.get("apps")),
+		"setup": requirement.get("setup") or [],
+		"to_solve": requirement.get("to_solve") or [],
+		# Cards sent before setup and to_solve were lists only carry the sentence.
+		"current_situation": requirement.get("current_situation"),
+		"description": requirement.get("description") or requirement.get("looking_for"),
+		"action": {"label": _("View requirement"), "link": frappe.utils.get_url(path)},
+	}
+
+
+def _requirement_heading(requirement: dict, customer_name: str) -> dict:
+	if not requirement.get("update"):
+		return {
+			"subject": _("New requirement from {0}").format(customer_name),
+			"tag": _("New requirement"),
+			"heading": _("{0} is looking for a partner").format(customer_name),
+			"intro": _("They shared a new requirement on Connect. Review the details below and reply if it's a good fit for your team."),
+		}
+	changes = requirement.get("changes")
+	changes = ", ".join(_(change) for change in changes) if isinstance(changes, list) else changes
+	return {
+		"subject": _("{0} updated their requirements").format(customer_name),
+		"tag": _("Requirements updated"),
+		"heading": _("{0} updated their requirements").format(customer_name),
+		"intro": _("They changed {0} on Connect. Review the details below and update your quote if it no longer fits.").format(changes)
+		if changes
+		else _("They changed their requirements on Connect. Review the details below and update your quote if it no longer fits."),
+	}
+
+
+def _as_list(value) -> list[str]:
+	"""A card answer kept either as a list or as one ", "-joined string."""
+	if isinstance(value, list):
+		return value
+	return [part for part in (value or "").split(", ") if part]
 
 
 def notify_dm_recipient(doc, method=None):
