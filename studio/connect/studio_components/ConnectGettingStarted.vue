@@ -25,6 +25,7 @@ const isCollapsed = inject(sidebarCollapsedKey, computed(() => false))
 
 const open = ref(false)
 const busyStep = ref("")
+const isShowingTour = ref(false)
 
 // The steps belong to whoever sets the partner up: its Owner and Admins, once approved.
 const isApprovedPartner = computed(() => !!(props.context?.partner?.is_approved && props.context.partner.is_admin))
@@ -54,7 +55,20 @@ const ACTIONS = {
 	team: () => openSettings("users"),
 	crm: () => openSettings("crm"),
 	review_request: () => router?.push("/customers?view=past"),
+	tour: () => (isShowingTour.value = true),
 }
+
+// The tour names the partner pages in the sidebar's order. Only an Owner or Admin sees the steps,
+// and they see every one of these pages.
+const TOUR = [
+	{ label: "Leads", route: "/leads", icon: "lucide-users", text: "New enquiries from customers. Reply and send quotes here." },
+	{ label: "Customers", route: "/customers", icon: "lucide-building-2", text: "The customers you work with, and past projects to ask for reviews." },
+	{ label: "Partnership", route: "/partner-overview", icon: "lucide-handshake", text: "Your tier, certificates and certified consultants." },
+	{ label: "Audits", route: "/partner-audits", icon: "lucide-clipboard-check", text: "Frappe's partner audits and anything left to fix." },
+	{ label: "Public profile", route: "/partner-listing", icon: "lucide-store", text: "What customers see about you in the partner directory." },
+	{ label: "Invoices", route: "/partner-invoicing", icon: "lucide-receipt", text: "Your Frappe Cloud invoices and revenue." },
+	{ label: "Resources", route: "/resources", icon: "lucide-book-open", text: "Guides, decks and logos from Frappe for partners." },
+]
 
 function load() {
 	if (!isApprovedPartner.value) {
@@ -70,9 +84,35 @@ function load() {
 function start(step) {
 	const action = ACTIONS[step.name]
 	if (!action) return
-	// Connecting Frappe Cloud may finish right here, so the list stays open to show it ticked.
-	if (step.name !== "frappe_cloud") open.value = false
+	// Connecting Frappe Cloud may finish right here and the tour shows in this dialog, so both keep it open.
+	if (!["frappe_cloud", "tour"].includes(step.name)) open.value = false
 	action()
+}
+
+function skip(step) {
+	busyStep.value = step
+	call(`${API}.skip_getting_started_step`, { step })
+		.then((result) => {
+			steps.value = result || []
+			if (!steps.value.length) {
+				open.value = false
+				toast.success("You're all set.")
+			}
+		})
+		.catch((error) => toast.error(error?.messages?.[0] || "Couldn't skip this step. Try again."))
+		.finally(() => (busyStep.value = ""))
+}
+
+// Seeing the tour once is all it asks, so closing it finishes the step.
+function finishTour() {
+	isShowingTour.value = false
+	skip("tour")
+}
+
+function visit(route) {
+	open.value = false
+	isShowingTour.value = false
+	router?.push(route)
 }
 
 // Frappe Cloud answers at once when it already knows the partner's team (most partners who moved
@@ -94,7 +134,18 @@ function connectFrappeCloud() {
 
 function stateIcon(step) {
 	if (step.is_done) return "lucide-circle-check text-ink-green-6"
+	if (step.is_skipped) return "lucide-circle-dashed text-ink-gray-4"
 	return "lucide-circle text-ink-gray-4"
+}
+
+function stateLabel(step) {
+	if (step.is_done) return "Done"
+	return step.is_skipped ? "Skipped" : "Not done"
+}
+
+function actionLabel(step) {
+	if (step.name === "frappe_cloud") return "Connect"
+	return step.name === "tour" ? "Show me" : "Open"
 }
 
 // Someone who finishes a step in another tab, or on Frappe Cloud, sees it ticked when they come back.
@@ -103,6 +154,7 @@ function onVisible() {
 }
 
 watch(isApprovedPartner, load)
+watch(open, (isOpen) => !isOpen && (isShowingTour.value = false))
 onMounted(() => {
 	load()
 	document.addEventListener("visibilitychange", onVisible)
@@ -145,9 +197,25 @@ onBeforeUnmount(() => document.removeEventListener("visibilitychange", onVisible
 		</button>
 	</div>
 
-	<Dialog v-model:open="open" title="Getting started" size="lg">
+	<Dialog v-model:open="open" :title="isShowingTour ? 'Find your way around' : 'Getting started'" size="lg">
 		<template #default>
-			<div class="flex flex-col gap-5">
+			<div v-if="isShowingTour" class="flex flex-col gap-1">
+				<button
+					v-for="place in TOUR"
+					:key="place.route"
+					type="button"
+					class="flex items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-surface-gray-2 focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+					@click="visit(place.route)"
+				>
+					<span :class="[place.icon, 'size-4 shrink-0 text-ink-gray-6']" aria-hidden="true" />
+					<span class="flex min-w-0 flex-1 flex-col">
+						<span class="text-base font-medium text-ink-gray-8">{{ place.label }}</span>
+						<span class="text-sm text-ink-gray-5">{{ place.text }}</span>
+					</span>
+					<span class="lucide-chevron-right size-4 shrink-0 text-ink-gray-4" aria-hidden="true" />
+				</button>
+			</div>
+			<div v-else class="flex flex-col gap-5">
 				<p class="text-p-base text-ink-gray-6">
 					Finish setting up your partner account. {{ summary }}.
 				</p>
@@ -161,22 +229,35 @@ onBeforeUnmount(() => document.removeEventListener("visibilitychange", onVisible
 						:key="step.name"
 						class="flex items-center gap-3 rounded-lg px-2 py-2"
 					>
-						<span :class="[stateIcon(step), 'size-4 shrink-0']" :aria-label="step.is_done ? 'Done' : 'Not done'" role="img" />
+						<span :class="[stateIcon(step), 'size-4 shrink-0']" :aria-label="stateLabel(step)" role="img" />
 						<span :class="[ICONS[step.name], 'size-4 shrink-0 text-ink-gray-6']" aria-hidden="true" />
 						<div class="flex min-w-0 flex-1 flex-col">
 							<span class="text-base font-medium" :class="step.is_done ? 'text-ink-gray-5 line-through' : 'text-ink-gray-8'">
 								{{ step.title }}
 							</span>
-							<span class="text-sm text-ink-gray-5">{{ step.description }}</span>
+							<span class="text-sm text-ink-gray-5">{{ step.is_skipped ? "Skipped" : step.description }}</span>
 						</div>
 						<Button
+							v-if="!step.is_required && !step.is_done && !step.is_skipped"
+							variant="ghost"
+							label="Skip"
+							:disabled="!!busyStep"
+							@click="skip(step.name)"
+						/>
+						<Button
 							v-if="!step.is_done && ACTIONS[step.name]"
-							:label="step.name === 'frappe_cloud' ? 'Connect' : 'Open'"
+							:label="actionLabel(step)"
 							:loading="busyStep === step.name"
 							@click="start(step)"
 						/>
 					</div>
 				</section>
+			</div>
+		</template>
+		<template v-if="isShowingTour" #actions>
+			<div class="flex justify-end gap-2">
+				<Button variant="subtle" label="Back" @click="isShowingTour = false" />
+				<Button variant="solid" label="Got it" :loading="busyStep === 'tour'" @click="finishTour" />
 			</div>
 		</template>
 	</Dialog>
