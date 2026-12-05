@@ -13,7 +13,18 @@
   "cover_image",
   "apps",
   "logo_position",
-  "hide_logo"
+  "hide_logo",
+  "cleaned_logo_section",
+  "logo_light",
+  "logo_dark",
+  "logo_gray",
+  "logo_gray_light",
+  "column_break_cleaned_logo",
+  "logo_scale",
+  "logo_row_scale",
+  "logo_ink_width",
+  "logo_ink_height",
+  "logo_cleaned_from"
  ],
  "fields": [
   {
@@ -72,11 +83,88 @@
    "fieldtype": "Check",
    "label": "Hide Logo",
    "default": "0"
+  },
+  {
+   "fieldname": "cleaned_logo_section",
+   "fieldtype": "Section Break",
+   "label": "Cleaned Logo",
+   "collapsible": 1,
+   "description": "Set by the client logo cleanup (see connect.partner.tile_logo.client_logo). Used only while the Client Logo is still the file the copies were made from."
+  },
+  {
+   "fieldname": "logo_light",
+   "fieldtype": "Attach",
+   "label": "Light Copy",
+   "description": "The client logo cleaned for light backgrounds.",
+   "read_only": 1
+  },
+  {
+   "fieldname": "logo_dark",
+   "fieldtype": "Attach",
+   "label": "Dark Copy",
+   "description": "The client logo cleaned for dark backgrounds.",
+   "read_only": 1
+  },
+  {
+   "fieldname": "logo_gray",
+   "fieldtype": "Attach",
+   "label": "Gray Copy (Dark)",
+   "description": "A hand-made gray version for dark backgrounds, for the few logos the gray look can't be drawn from the dark copy.",
+   "read_only": 1
+  },
+  {
+   "fieldname": "logo_gray_light",
+   "fieldtype": "Attach",
+   "label": "Gray Copy (Light)",
+   "description": "A hand-made gray version for light backgrounds.",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_cleaned_logo",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "logo_scale",
+   "fieldtype": "Float",
+   "label": "Logo Scale",
+   "description": "The size the cleanup gave the logo in the profile's logo row. The artwork size already includes it.",
+   "default": "1",
+   "read_only": 1
+  },
+  {
+   "fieldname": "logo_row_scale",
+   "fieldtype": "Float",
+   "label": "Logo Row Scale",
+   "description": "Sizes the logo in the success stories, on top of fitting its artwork to the cell. 1 leaves it as fitted.",
+   "default": "1",
+   "read_only": 1
+  },
+  {
+   "fieldname": "logo_ink_width",
+   "fieldtype": "Int",
+   "label": "Artwork Width",
+   "description": "The artwork's width in the profile's logo row, in CSS pixels. The copies have no margin.",
+   "read_only": 1
+  },
+  {
+   "fieldname": "logo_ink_height",
+   "fieldtype": "Int",
+   "label": "Artwork Height",
+   "description": "The artwork's height in the profile's logo row, in CSS pixels. The copies have no margin.",
+   "read_only": 1
+  },
+  {
+   "fieldname": "logo_cleaned_from",
+   "fieldtype": "Data",
+   "label": "Cleaned From",
+   "description": "The Client Logo these copies were made from. A different Client Logo hides the copies; the same one shows them again.",
+   "read_only": 1
   }
  ],
  "istable": 1,
  "links": [],
- "modified": "2026-11-23 15:00:00.000000",
+ "modified": "2026-12-05 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Partner",
  "name": "Partner Success Story",
