@@ -6,6 +6,7 @@ frappe.ui.form.on("Partner", {
 		if (frm.is_new()) return;
 		add_update_revenue_button(frm);
 		add_send_to_frappe_crm_button(frm);
+		add_show_cleaned_client_logos_button(frm);
 	},
 });
 
@@ -28,5 +29,21 @@ function add_send_to_frappe_crm_button(frm) {
 		frm
 			.call({ method: "send_to_frappe_crm", doc: frm.doc, freeze: true })
 			.then(() => frm.reload_doc())
+	);
+}
+
+function add_show_cleaned_client_logos_button(frm) {
+	// Only for stories whose Client Logo changed since their copies were cleaned.
+	const hidden = (frm.doc.success_stories || []).some(
+		(row) => row.logo_light && row.logo_dark && row.client_logo && row.logo_cleaned_from !== row.client_logo
+	);
+	if (!hidden || !frm.perm[0]?.write) return;
+
+	frm.add_custom_button(__("Show Cleaned Client Logos"), () =>
+		frappe.confirm(__("Show the cleaned copies for the current client logos? Check that they are the same logos first."), () =>
+			frm
+				.call({ method: "show_cleaned_client_logos", doc: frm.doc, freeze: true })
+				.then(() => frm.reload_doc())
+		)
 	);
 }
