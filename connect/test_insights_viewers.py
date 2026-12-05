@@ -3,8 +3,8 @@ import unittest
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from connect.insights_viewers import INSIGHTS_USER_ROLE, make_insights_users_viewers
 
+INSIGHTS_USER_ROLE = "Insights User"
 VIEWER = "insights.viewer@example.test"
 AUTHOR = "insights.author@example.test"
 BUILT_DOCTYPES = ("Insights Workbook", "Insights Query v3", "Insights Chart v3", "Insights Dashboard v3")
@@ -12,14 +12,13 @@ BUILT_DOCTYPES = ("Insights Workbook", "Insights Query v3", "Insights Chart v3",
 
 @unittest.skipUnless("insights" in frappe.get_installed_apps(), "Insights is not installed")
 class TestInsightsViewers(IntegrationTestCase):
-	"""An Insights User only views dashboards, and never reaches the Desk; an Insights Admin
-	still builds them."""
+	"""With Connect's fixtures synced, an Insights User only views dashboards and never reaches
+	the Desk; an Insights Admin still builds them."""
 
 	def setUp(self):
 		frappe.set_user("Administrator")
 		self.addCleanup(frappe.set_user, "Administrator")
 		self.addCleanup(frappe.db.rollback)
-		make_insights_users_viewers()
 		self.viewer = make_user(VIEWER, INSIGHTS_USER_ROLE)
 		make_user(AUTHOR, "Insights Admin")
 
@@ -38,11 +37,6 @@ class TestInsightsViewers(IntegrationTestCase):
 	def test_a_viewer_has_no_desk(self):
 		self.assertEqual(self.viewer.user_type, "Website User")
 
-	def test_running_again_changes_nothing(self):
-		before = custom_rows()
-		make_insights_users_viewers()
-		self.assertEqual(custom_rows(), before)
-
 
 def make_user(email, role):
 	if not frappe.db.exists("User", email):
@@ -53,11 +47,3 @@ def make_user(email, role):
 	user.add_roles(role)
 	return frappe.get_doc("User", email)
 
-
-def custom_rows():
-	return frappe.get_all(
-		"Custom DocPerm",
-		filters={"parent": ["in", BUILT_DOCTYPES]},
-		fields=["parent", "role", "permlevel", "read", "write", "create", "delete", "share"],
-		order_by="parent, role, permlevel",
-	)
