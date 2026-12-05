@@ -2,7 +2,7 @@
 // copy ("draft") of connect.api.partner.get_my_profile, the limits update_my_partner_profile
 // enforces, and the payload that saves it.
 
-import { useFileUpload } from "frappe-ui"
+import { useColorScheme, useFileUpload } from "frappe-ui"
 
 export const PROFILE_API = "connect.api.partner"
 export const MAX_INDUSTRIES = 6
@@ -177,10 +177,42 @@ export function clientLogoRow(stories) {
 	return orderedLogoStories(stories)
 		.filter((story) => !story.hide_logo)
 		.slice(0, CLIENT_LOGOS_SHOWN)
-		.map((story) => ({ ...story, logo: story.client_logo_display || story.client_logo, ...clientLogoSize(story) }))
+		.map((story) => ({ ...story, ...clientLogoLook(story), ...clientLogoSize(story) }))
+}
+
+// Cleaned copies (connect.partner.tile_logo.client_logo) show only while the Client Logo is still the
+// file they were made from, as has_cleaned_logo checks on the server.
+function hasCleanedLogo(story) {
+	return Boolean(story.logo_light && story.logo_dark && story.client_logo && story.logo_cleaned_from === story.client_logo)
+}
+
+function isDarkTheme() {
+	return useColorScheme().resolvedColorScheme.value === "dark"
+}
+
+function cleanedCopy(story) {
+	if (!hasCleanedLogo(story)) return null
+	return isDarkTheme() ? story.logo_dark : story.logo_light
+}
+
+// A logo in the row's gray: a hand-made gray copy where there is one, else the copy for the theme
+// through a filter. A logo with no copies keeps its normalized gray version.
+export function clientLogoLook(story) {
+	const copy = cleanedCopy(story)
+	if (!copy) return { logo: story.client_logo_display || story.client_logo, filter: "grayscale(1) contrast(0.85)", opacity: "0.75" }
+
+	const isDark = isDarkTheme()
+	const grayCopy = isDark ? story.logo_gray : story.logo_gray_light
+	if (grayCopy) return { logo: grayCopy, filter: "none", opacity: "0.85" }
+	return { logo: copy, filter: isDark ? "grayscale(1) brightness(1.6) contrast(0.7)" : "grayscale(1)", opacity: "0.85" }
 }
 
 function clientLogoSize(story) {
+	// A cleaned copy has no margin, and its artwork size already has its scale and caps.
+	if (hasCleanedLogo(story) && story.logo_ink_width && story.logo_ink_height) {
+		return { width: `${story.logo_ink_width}px`, height: `${story.logo_ink_height}px` }
+	}
+
 	const ratio = Number(story.client_logo_ratio)
 	if (!ratio) return UNMEASURED_LOGO
 
@@ -290,7 +322,20 @@ export function storyView(stories, industry, showAll) {
 	}
 }
 
-// A story's client logo, in colour as the client made it.
+// A story's client logo, in colour as the client made it: its cleaned copy for the theme where there is one.
 export function storyLogo(story) {
-	return story?.client_logo ? `url("${story.client_logo}")` : "none"
+	const logo = story && (cleanedCopy(story) || story.client_logo)
+	return logo ? `url("${logo}")` : "none"
+}
+
+// A story row's logo cell is 56 by 40. A cleaned copy's artwork fills 90% of it, times its row scale.
+const STORY_ROW_LOGO_BOX = { width: 56 * 0.9, height: 40 * 0.9 }
+
+export function storyRowLogoSize(story) {
+	const width = Number(story?.logo_ink_width)
+	const height = Number(story?.logo_ink_height)
+	if (!hasCleanedLogo(story) || !width || !height) return "contain"
+
+	const scale = Math.min(STORY_ROW_LOGO_BOX.width / width, STORY_ROW_LOGO_BOX.height / height) * (Number(story.logo_row_scale) || 1)
+	return `${(width * scale).toFixed(1)}px ${(height * scale).toFixed(1)}px`
 }

@@ -250,10 +250,14 @@ def attach_normalized_logos(success_stories) -> None:
 	original URL and is queued for background normalization, so page loads stay
 	fast and never depend on an outbound request.
 	"""
+	# a local import: client_logo imports from this module
+	from connect.partner.tile_logo.client_logo import has_cleaned_logo
+
 	pending = []
 	for row in success_stories or []:
 		source = row.get("client_logo") if isinstance(row, dict) else getattr(row, "client_logo", None)
-		if not source:
+		# the page draws a cleaned logo from its own copies, so it needs no normalized build
+		if not source or has_cleaned_logo(row):
 			continue
 		display = cached_logo_url(source)
 		shape = get_logo_shape(source) if display else {}
