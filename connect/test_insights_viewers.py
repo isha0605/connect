@@ -3,8 +3,8 @@ import unittest
 import frappe
 from frappe.tests import IntegrationTestCase
 
+from connect.insights_viewers import INSIGHTS_USER_ROLE, keep_insights_users_off_desk
 
-INSIGHTS_USER_ROLE = "Insights User"
 VIEWER = "insights.viewer@example.test"
 AUTHOR = "insights.author@example.test"
 BUILT_DOCTYPES = ("Insights Workbook", "Insights Query v3", "Insights Chart v3", "Insights Dashboard v3")
@@ -36,6 +36,25 @@ class TestInsightsViewers(IntegrationTestCase):
 
 	def test_a_viewer_has_no_desk(self):
 		self.assertEqual(self.viewer.user_type, "Website User")
+
+	def test_a_viewer_loses_the_desk_insights_gave_them(self):
+		# What Insights' own role fixture does on every migrate.
+		role = frappe.get_doc("Role", INSIGHTS_USER_ROLE)
+		role.desk_access = 1
+		role.save()
+		self.assertEqual(frappe.db.get_value("User", VIEWER, "user_type"), "System User")
+
+		keep_insights_users_off_desk()
+
+		self.assertEqual(frappe.db.get_value("Role", INSIGHTS_USER_ROLE, "desk_access"), 0)
+		self.assertEqual(frappe.db.get_value("User", VIEWER, "user_type"), "Website User")
+
+	def test_a_viewer_with_another_desk_role_keeps_the_desk(self):
+		frappe.get_doc("User", AUTHOR).add_roles(INSIGHTS_USER_ROLE)
+
+		keep_insights_users_off_desk()
+
+		self.assertEqual(frappe.db.get_value("User", AUTHOR, "user_type"), "System User")
 
 
 def make_user(email, role):
