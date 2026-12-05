@@ -22,6 +22,7 @@ from connect.partner.industries import (
 	validate_industries,
 )
 from connect.partner.logo import attach_normalized_logos
+from connect.partner.tile_logo.client_logo import CLEANED_LOGO_FIELDS, keep_cleaned_logos, show_cleaned_logos
 from connect.partner.story_apps import apps_from_stories, queue_missing_story_apps
 from connect.partner.story_image import queue_missing_story_images
 from connect.partner.tile_logo.partner import get_tile_logo_shape
@@ -192,6 +193,14 @@ class Partner(Document):
 
 		self.check_permission("write")
 		update_revenue_now(self.name)
+
+	@frappe.whitelist()
+	def show_cleaned_client_logos(self):
+		"""Desk's Show Cleaned Client Logos button: shows each story's cleaned copies again for its current
+		Client Logo, for staff who checked that the copies fit it."""
+		self.check_permission("write")
+		if show_cleaned_logos(self):
+			self.save()
 
 	@frappe.whitelist()
 	def send_to_frappe_crm(self):
@@ -1242,7 +1251,8 @@ def get_my_profile(with_draft=False) -> dict:
 		_apply_profile_values(doc, draft)
 
 	founder = next((row for row in doc.team if row.is_founder), None)
-	stories = [{field: row.get(field) for field in _STORY_FIELDS} for row in doc.success_stories]
+	# The cleaned logo fields let the builder preview the logo as the profile shows it; a save ignores them.
+	stories = [{field: row.get(field) for field in _STORY_FIELDS + CLEANED_LOGO_FIELDS} for row in doc.success_stories]
 	attach_normalized_logos(stories)
 	return {
 		"partner": doc.name,
@@ -1434,7 +1444,10 @@ def _apply_profile_values(doc, values: dict) -> None:
 	for fieldname, fields in _PROFILE_ROW_FIELDS.items():
 		if fieldname in values:
 			rows = _parse_json_arg(values[fieldname], [])
+			old_rows = list(doc.get(fieldname))
 			doc.set(fieldname, [{field: row.get(field) for field in fields} for row in rows])
+			if fieldname == "success_stories":
+				keep_cleaned_logos(old_rows, doc.success_stories)
 
 	_apply_founder(doc, _parse_json_arg(values.get("founder"), None))
 
