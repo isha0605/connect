@@ -40,7 +40,8 @@ def get_partner_page_context(path: str) -> dict | None:
 
 	partner = get_public_partner(partner_id)
 	if not partner:
-		return None
+		# A wrong ID or a hidden partner still gets the app's page with status 200; keep it out of search results.
+		return {"metatags": {"robots": "noindex"}}
 
 	context = _with_metatags(
 		path,
@@ -50,6 +51,7 @@ def get_partner_page_context(path: str) -> dict | None:
 		image=partner.logo,
 	)
 	context["partner_summary"] = partner
+	context["organization"] = get_organization(partner, context["canonical_url"])
 	return context
 
 
@@ -90,6 +92,25 @@ def get_public_partners() -> list[frappe._dict]:
 	)
 
 
+def get_organization(partner: frappe._dict, url: str) -> dict:
+	"""The partner as schema.org Organization data, so a search engine knows the page is about a company."""
+	organization = {
+		"@context": "https://schema.org",
+		"@type": "Organization",
+		"name": partner.company_name,
+		"url": url,
+	}
+	if partner.logo:
+		organization["logo"] = get_url(partner.logo)
+
+	address = {"addressLocality": partner.city, "addressCountry": partner.country}
+	address = {key: value for key, value in address.items() if value}
+	if address:
+		organization["address"] = {"@type": "PostalAddress", **address}
+
+	return organization
+
+
 def get_partner_description(partner: frappe._dict) -> str:
 	place = ", ".join(value for value in (partner.city, partner.country) if value)
 	if partner.tier and place:
@@ -111,4 +132,6 @@ def _with_metatags(path: str, url: str, title: str, description: str, image: str
 	values = frappe._dict(title=title, description=description, image=image)
 	metatags = MetaTags(path, values).tags
 	metatags["og:url"] = url
+	# Frappe sets "article", which is for a blog post or a news story.
+	metatags["og:type"] = "website"
 	return {**values, "metatags": metatags, "canonical_url": url}

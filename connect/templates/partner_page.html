@@ -1,12 +1,17 @@
 {#- Frappe's Studio page with the partner page's title, tags and a short summary added. The summary
-	shows until the Studio app mounts into #app and replaces it. -#}
+	shows until the Studio app mounts into #app and replaces it. A profile address with no public
+	partner gets only its robots tag, and no canonical_url. -#}
 {%- extends "templates/generators/app_renderer.html" -%}
 
-{%- block title -%}{{ title | e }}{%- endblock -%}
+{%- block title -%}{% if canonical_url %}{{ title | e }}{% else %}{{ super() }}{% endif %}{%- endblock -%}
 
 {%- block head %}
 {% include "templates/includes/meta_block.html" %}
+{%- if canonical_url %}
 <link rel="canonical" href="{{ canonical_url | e }}">
+{%- if organization %}
+<script type="application/ld+json">{{ organization | tojson }}</script>
+{%- endif %}
 <style>
 	.partner-page-summary { max-width: 48rem; margin: 0 auto; padding: 3rem 1.5rem; font-family: system-ui, sans-serif; color: #171717; }
 	.partner-page-summary img { width: 4rem; height: 4rem; object-fit: contain; border-radius: 0.5rem; }
@@ -16,9 +21,11 @@
 	.partner-page-summary h2 { margin: 2rem 0 0.5rem; font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
 	.partner-page-summary ul { margin: 0; padding-left: 1.25rem; list-style: disc; font-size: 0.875rem; line-height: 1.5rem; }
 </style>
+{%- endif %}
 {%- endblock -%}
 
 {%- block app -%}
+{%- if canonical_url %}
 <main class="partner-page-summary">
 	{%- if partner_summary and partner_summary.logo %}
 	<img src="{{ partner_summary.logo | e }}" alt="">
@@ -39,4 +46,5 @@
 	</nav>
 	{%- endif %}
 </main>
+{%- endif %}
 {%- endblock -%}
