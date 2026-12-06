@@ -13,6 +13,7 @@ from connect.website import get_partner_page_context, update_studio_page_context
 PUBLIC = "_Test Website Public Partner"
 HIDDEN = "_Test Website Hidden Partner"
 SPECIAL = "_Test Website Tom & Jerry@Work"
+NOINDEX = {"metatags": {"robots": "noindex"}}
 
 
 def remove_partner(company_name: str) -> None:
@@ -28,7 +29,13 @@ def make_partner(company_name: str, **values) -> str:
 	frappe.db.set_value(
 		"Partner",
 		partner.name,
-		{"verification_status": VERIFIED, "show_in_website": 1, "city": "Pune", "logo": "/files/acme.png", **values},
+		{
+			"verification_status": VERIFIED,
+			"show_in_website": 1,
+			"city": "Pune",
+			"logo": "/files/acme.png",
+			**values,
+		},
 	)
 	return partner.name
 
@@ -56,17 +63,17 @@ class IntegrationTestPartnerPageContext(IntegrationTestCase):
 		self.assertEqual(context["metatags"]["og:image"], frappe.utils.get_url("/files/acme.png"))
 		self.assertEqual(context["partner_summary"].city, "Pune")
 
-	def test_a_hidden_partner_gets_nothing(self):
+	def test_a_hidden_partner_gets_only_noindex(self):
 		for values in ({"show_in_website": 0}, {"enabled": 0}, {"verification_status": "Pending Review"}):
 			with self.subTest(values=values):
 				hidden = make_partner(HIDDEN, **values)
 
-				self.assertIsNone(get_partner_page_context(profile_path(hidden)))
+				self.assertEqual(get_partner_page_context(profile_path(hidden)), NOINDEX)
 
 		remove_partner(HIDDEN)
 
-	def test_an_unknown_partner_gets_nothing(self):
-		self.assertIsNone(get_partner_page_context(profile_path("_Test No Such Partner")))
+	def test_an_unknown_partner_gets_only_noindex(self):
+		self.assertEqual(get_partner_page_context(profile_path("_Test No Such Partner")), NOINDEX)
 
 	def test_the_directory_gets_its_own_title(self):
 		context = get_partner_page_context("connect/partner-directory")
@@ -109,7 +116,9 @@ class IntegrationTestPartnerPageHtml(IntegrationTestCase):
 		self.addCleanup(remove_partner, PUBLIC)
 
 		# Pretend the Studio app is built, so the page does not depend on build files on this machine.
-		built = patch.object(StudioApp, "get_assets_from_manifest", return_value={"stylesheets": [], "script": "/app.js"})
+		built = patch.object(
+			StudioApp, "get_assets_from_manifest", return_value={"stylesheets": [], "script": "/app.js"}
+		)
 		built.start()
 		self.addCleanup(built.stop)
 
@@ -118,13 +127,16 @@ class IntegrationTestPartnerPageHtml(IntegrationTestCase):
 
 		self.assertIn(f"<title>{PUBLIC} · Frappe Partner</title>", html)
 		self.assertIn(f'<meta property="og:title"  content="{PUBLIC} · Frappe Partner">', html)
-		self.assertIn(f'<meta property="og:image"  content="{frappe.utils.get_url("/files/acme.png")}">', html)
+		self.assertIn(
+			f'<meta property="og:image"  content="{frappe.utils.get_url("/files/acme.png")}">', html
+		)
 		canonical = frappe.utils.get_url("/connect/partner-profile/_Test%20Website%20Public%20Partner")
 		self.assertIn(f'<link rel="canonical" href="{canonical}">', html)
 		self.assertIn(f'<meta property="og:url"  content="{canonical}">', html)
 		self.assertIn(f"<h1>{PUBLIC}</h1>", html)
 		self.assertIn('<a href="/connect/partner-directory">All partners</a>', html)
 		self.assertIn('<script type="module" src="/app.js"', html)
+		self.assertNotIn("noindex", html)
 
 	def test_the_directory_has_its_title_and_heading(self):
 		html = render_as_guest("/connect/partner-directory")
@@ -138,7 +150,9 @@ class IntegrationTestPartnerPageHtml(IntegrationTestCase):
 
 		html = render_as_guest("/connect/partner-directory")
 
-		self.assertIn(f'<a href="/connect/partner-profile/_Test%20Website%20Public%20Partner">{PUBLIC}</a>', html)
+		self.assertIn(
+			f'<a href="/connect/partner-profile/_Test%20Website%20Public%20Partner">{PUBLIC}</a>', html
+		)
 		self.assertNotIn(hidden, html)
 
 	def test_a_name_with_special_characters_gets_a_working_link_and_address(self):
@@ -154,23 +168,30 @@ class IntegrationTestPartnerPageHtml(IntegrationTestCase):
 		self.assertIn(
 			f'<a href="{path.replace("&", "&amp;")}">_Test Website Tom &amp; Jerry@Work</a>', directory
 		)
-		self.assertIn(f'<link rel="canonical" href="{frappe.utils.get_url(path).replace("&", "&amp;")}">', profile)
+		self.assertIn(
+			f'<link rel="canonical" href="{frappe.utils.get_url(path).replace("&", "&amp;")}">', profile
+		)
 
-	def test_a_hidden_partner_keeps_the_plain_page(self):
+	def test_a_hidden_or_unknown_partner_gets_the_plain_page_with_noindex(self):
 		hidden = make_partner(HIDDEN, show_in_website=0)
 		self.addCleanup(remove_partner, HIDDEN)
 
-		html = render_as_guest(f"/{profile_path(hidden)}")
+		for partner_id in (hidden, "_Test No Such Partner"):
+			with self.subTest(partner_id=partner_id):
+				html = render_as_guest(f"/{profile_path(partner_id)}")
 
-		self.assertIn("<title>Connect</title>", html)
-		self.assertIn('<div id="app" class="h-full"></div>', html)
-		self.assertNotIn("og:title", html)
+				self.assertIn("<title>Connect</title>", html)
+				self.assertIn('<meta name="robots" content="noindex">', html)
+				self.assertIn('<div id="app" class="h-full"></div>', html)
+				self.assertNotIn("og:title", html)
+				self.assertNotIn('rel="canonical"', html)
 
 	def test_other_pages_keep_the_plain_page(self):
 		html = render_as_guest("/connect/find-partners")
 
 		self.assertIn("<title>Connect</title>", html)
 		self.assertIn('<div id="app" class="h-full"></div>', html)
+		self.assertNotIn("noindex", html)
 
 	def test_html_in_partner_details_shows_as_text(self):
 		frappe.db.set_value("Partner", self.public, "tagline", "<script>alert(1)</script>")
@@ -204,7 +225,9 @@ class IntegrationTestPartnerSitemap(IntegrationTestCase):
 		urls = self.get_sitemap_urls()
 
 		self.assertIn(frappe.utils.get_url("/connect/partner-directory"), urls)
-		self.assertIn(frappe.utils.get_url("/connect/partner-profile/_Test%20Website%20Public%20Partner"), urls)
+		self.assertIn(
+			frappe.utils.get_url("/connect/partner-profile/_Test%20Website%20Public%20Partner"), urls
+		)
 
 	def test_the_sitemap_leaves_out_hidden_partners(self):
 		make_partner(HIDDEN, enabled=0)
@@ -220,4 +243,6 @@ class IntegrationTestPartnerSitemap(IntegrationTestCase):
 
 		urls = self.get_sitemap_urls()
 
-		self.assertIn(frappe.utils.get_url("/connect/partner-profile/_Test%20Website%20Tom%20&%20Jerry@Work"), urls)
+		self.assertIn(
+			frappe.utils.get_url("/connect/partner-profile/_Test%20Website%20Tom%20&%20Jerry@Work"), urls
+		)

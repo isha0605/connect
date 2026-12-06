@@ -40,7 +40,8 @@ def get_partner_page_context(path: str) -> dict | None:
 
 	partner = get_public_partner(partner_id)
 	if not partner:
-		return None
+		# A wrong ID or a hidden partner still gets the app's page with status 200; keep it out of search results.
+		return {"metatags": {"robots": "noindex"}}
 
 	context = _with_metatags(
 		path,
