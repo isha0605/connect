@@ -454,8 +454,8 @@ class TestStartProjectWithPartner(IntegrationTestCase):
 
 	def test_a_project_with_a_question_unanswered_is_not_sent(self):
 		before = frappe.db.count("Customer Project", {"user": BUYER})
-		with self.assertRaisesRegex(frappe.ValidationError, "budget range"):
-			self.start(budget="")
+		with self.assertRaisesRegex(frappe.ValidationError, "apps"):
+			self.start(apps=[])
 		self.assertEqual(frappe.db.count("Customer Project", {"user": BUYER}), before)
 
 
@@ -497,7 +497,7 @@ class TestContactWithExistingProject(IntegrationTestCase):
 
 	def test_a_project_missing_an_answer_is_not_sent(self):
 		frappe.db.set_value("Customer Project", self.project, "description", "")
-		with self.assertRaisesRegex(frappe.ValidationError, "what you need"):
+		with self.assertRaisesRegex(frappe.ValidationError, "problem you want to solve"):
 			self.send()
 		self.assertFalse(frappe.db.exists("Project Quote", {"customer_project": self.project}))
 

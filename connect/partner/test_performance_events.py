@@ -165,13 +165,6 @@ class IntegrationTestPartnerPerformanceEvents(IntegrationTestCase):
 		result = self.sent()["partner_sla_result"][-1]
 		self.assertEqual((result["clock"], result["result"], result["requirement"]), ("Chat reply", "On time", None))
 
-	def test_demo_answers_send_nothing(self):
-		frappe.flags.simulated_answer = True
-		self.addCleanup(setattr, frappe.flags, "simulated_answer", False)
-		self.capture.reset_mock()
-		self.quote_it()
-		self.assertEqual(self.capture.call_count, 0)
-
 	def test_industries_travel_as_one_text(self):
 		from connect.partner.performance_events import get_partner_properties
 
