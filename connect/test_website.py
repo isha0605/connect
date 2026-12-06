@@ -61,6 +61,7 @@ class IntegrationTestPartnerPageContext(IntegrationTestCase):
 		)
 		self.assertEqual(context["metatags"]["og:title"], context["title"])
 		self.assertEqual(context["metatags"]["og:image"], frappe.utils.get_url("/files/acme.png"))
+		self.assertEqual(context["metatags"]["og:type"], "website")
 		self.assertEqual(context["partner_summary"].city, "Pune")
 
 	def test_a_hidden_partner_gets_only_noindex(self):

@@ -112,4 +112,6 @@ def _with_metatags(path: str, url: str, title: str, description: str, image: str
 	values = frappe._dict(title=title, description=description, image=image)
 	metatags = MetaTags(path, values).tags
 	metatags["og:url"] = url
+	# Frappe sets "article", which is for a blog post or a news story.
+	metatags["og:type"] = "website"
 	return {**values, "metatags": metatags, "canonical_url": url}
