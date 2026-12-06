@@ -113,6 +113,9 @@ def load_row_result(row: dict, partners: dict, archive: zipfile.ZipFile, apply: 
 	label = f"{row['partner']} / {row['client_name']}"
 	names = partners.get(row["partner"].strip().lower(), set())
 	stories = [story for name in names for story in get_stories(name, row)]
+	if not stories:
+		# The cleanup can spell a partner without its punctuation ("Software@Work" as "SoftwareWork").
+		stories = get_stories_by_fingerprint(row)
 	if len(stories) != 1:
 		result["ambiguous" if stories else "unmatched"].append(label)
 		return
@@ -150,6 +153,24 @@ def get_stories(partner_name: str, row: dict) -> list:
 			story for story in stories if os.path.basename(story.client_logo or "").lower() == original
 		]
 	return stories
+
+
+def get_stories_by_fingerprint(row: dict) -> list:
+	"""The stories, of any partner, for the row's client whose Client Logo is the file the cleanup started from."""
+	if not row.get("original_sha256"):
+		return []
+
+	stories = frappe.get_all(
+		"Partner Success Story",
+		filters={"parenttype": "Partner", "parentfield": "success_stories", "client_logo": ["is", "set"]},
+		fields=["name", "parent", "client_name", "client_logo"],
+	)
+	return [
+		story
+		for story in stories
+		if _same(story.client_name, row["client_name"])
+		and has_fingerprint(story.client_logo, row["original_sha256"])
+	]
 
 
 def has_fingerprint(file_url: str | None, sha256: str | None) -> bool:

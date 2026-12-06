@@ -113,6 +113,14 @@ class IntegrationTestClientLogo(IntegrationTestCase):
 
 		self.assertEqual(self.acme().logo_cleaned_from, "/files/acme-again.png")
 
+	def test_a_partner_spelled_another_way_is_found_by_its_fingerprint(self, read_source):
+		read_source.side_effect = lambda url: bar_logo() if url == UPLOAD else b"another file"
+
+		result = self.load([self.acme_row().replace(PARTNER, PARTNER.lstrip("_"), 1)])
+
+		self.assertEqual(result["loaded"], [f"{PARTNER.lstrip('_')} / Acme"])
+		self.assertTrue(has_cleaned_logo(self.acme()))
+
 	def test_a_csv_over_the_cap_is_refused(self, _read_source):
 		with (
 			patch("connect.partner.tile_logo.client_logo.MAX_CSV_BYTES", 10),
