@@ -60,6 +60,23 @@ class IntegrationTestLogo(IntegrationTestCase):
 		self.assertEqual(enqueue.call_count, 1)
 		log_error.assert_called_once()
 
+	@patch("connect.partner.logo.cached_logo_url", return_value=None)
+	@patch("frappe.enqueue")
+	def test_a_cleaned_logo_is_not_queued_while_another_is(self, enqueue, _cached):
+		cleaned = {
+			"client_logo": "https://a.example/logo.png",
+			"logo_cleaned_from": "https://a.example/logo.png",
+			"logo_light": "/files/a-light.png",
+			"logo_dark": "/files/a-dark.png",
+		}
+		stories = [cleaned, {"client_logo": "https://b.example/logo.png"}]
+		attach_normalized_logos(stories)
+
+		self.assertNotIn("client_logo_display", cleaned)
+		self.assertEqual(
+			[call.kwargs["source_url"] for call in enqueue.call_args_list], ["https://b.example/logo.png"]
+		)
+
 
 class IntegrationTestLogoBoxes(IntegrationTestCase):
 	"""Boxed logos keep only their artwork, made dark, so they sit on the page like the rest."""
