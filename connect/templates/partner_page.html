@@ -9,6 +9,9 @@
 {% include "templates/includes/meta_block.html" %}
 {%- if canonical_url %}
 <link rel="canonical" href="{{ canonical_url | e }}">
+{%- if organization %}
+<script type="application/ld+json">{{ organization | tojson }}</script>
+{%- endif %}
 <style>
 	.partner-page-summary { max-width: 48rem; margin: 0 auto; padding: 3rem 1.5rem; font-family: system-ui, sans-serif; color: #171717; }
 	.partner-page-summary img { width: 4rem; height: 4rem; object-fit: contain; border-radius: 0.5rem; }

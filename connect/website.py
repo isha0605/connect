@@ -51,6 +51,7 @@ def get_partner_page_context(path: str) -> dict | None:
 		image=partner.logo,
 	)
 	context["partner_summary"] = partner
+	context["organization"] = get_organization(partner, context["canonical_url"])
 	return context
 
 
@@ -89,6 +90,25 @@ def get_public_partners() -> list[frappe._dict]:
 	return frappe.get_all(
 		"Partner", filters=BASE_PARTNER_FILTERS, fields=["name", "company_name"], order_by="company_name asc"
 	)
+
+
+def get_organization(partner: frappe._dict, url: str) -> dict:
+	"""The partner as schema.org Organization data, so a search engine knows the page is about a company."""
+	organization = {
+		"@context": "https://schema.org",
+		"@type": "Organization",
+		"name": partner.company_name,
+		"url": url,
+	}
+	if partner.logo:
+		organization["logo"] = get_url(partner.logo)
+
+	address = {"addressLocality": partner.city, "addressCountry": partner.country}
+	address = {key: value for key, value in address.items() if value}
+	if address:
+		organization["address"] = {"@type": "PostalAddress", **address}
+
+	return organization
 
 
 def get_partner_description(partner: frappe._dict) -> str:

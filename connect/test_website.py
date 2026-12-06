@@ -1,3 +1,5 @@
+import json
+import re
 from unittest.mock import patch
 from xml.etree import ElementTree
 
@@ -63,6 +65,29 @@ class IntegrationTestPartnerPageContext(IntegrationTestCase):
 		self.assertEqual(context["metatags"]["og:image"], frappe.utils.get_url("/files/acme.png"))
 		self.assertEqual(context["metatags"]["og:type"], "website")
 		self.assertEqual(context["partner_summary"].city, "Pune")
+
+	def test_a_public_profile_describes_the_partner_as_an_organization(self):
+		organization = get_partner_page_context(profile_path(self.public))["organization"]
+
+		self.assertEqual(organization["@type"], "Organization")
+		self.assertEqual(organization["name"], PUBLIC)
+		self.assertEqual(
+			organization["url"],
+			frappe.utils.get_url("/connect/partner-profile/_Test%20Website%20Public%20Partner"),
+		)
+		self.assertEqual(organization["logo"], frappe.utils.get_url("/files/acme.png"))
+		self.assertEqual(
+			organization["address"],
+			{"@type": "PostalAddress", "addressLocality": "Pune", "addressCountry": "India"},
+		)
+
+	def test_a_partner_without_logo_or_city_leaves_them_out(self):
+		frappe.db.set_value("Partner", self.public, {"logo": None, "city": None})
+
+		organization = get_partner_page_context(profile_path(self.public))["organization"]
+
+		self.assertNotIn("logo", organization)
+		self.assertEqual(organization["address"], {"@type": "PostalAddress", "addressCountry": "India"})
 
 	def test_a_hidden_partner_gets_only_noindex(self):
 		for values in ({"show_in_website": 0}, {"enabled": 0}, {"verification_status": "Pending Review"}):
@@ -139,6 +164,12 @@ class IntegrationTestPartnerPageHtml(IntegrationTestCase):
 		self.assertIn('<script type="module" src="/app.js"', html)
 		self.assertNotIn("noindex", html)
 
+	def test_a_public_profile_has_its_organization_data(self):
+		html = render_as_guest(f"/{profile_path(self.public)}")
+
+		data = re.search(r'<script type="application/ld\+json">(.*?)</script>', html).group(1)
+		self.assertEqual(json.loads(data)["name"], PUBLIC)
+
 	def test_the_directory_has_its_title_and_heading(self):
 		html = render_as_guest("/connect/partner-directory")
 
@@ -195,12 +226,18 @@ class IntegrationTestPartnerPageHtml(IntegrationTestCase):
 		self.assertNotIn("noindex", html)
 
 	def test_html_in_partner_details_shows_as_text(self):
-		frappe.db.set_value("Partner", self.public, "tagline", "<script>alert(1)</script>")
+		frappe.db.set_value(
+			"Partner",
+			self.public,
+			{"tagline": "<script>alert(1)</script>", "city": "</script><script>alert(2)"},
+		)
 
 		html = render_as_guest(f"/{profile_path(self.public)}")
 
 		self.assertNotIn("<script>alert(1)</script>", html)
 		self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
+		# The organization data sits inside a script tag, so its text must not be able to close it.
+		self.assertNotIn("</script><script>alert(2)", html)
 
 
 class IntegrationTestPartnerSitemap(IntegrationTestCase):
