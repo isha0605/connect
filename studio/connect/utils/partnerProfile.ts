@@ -195,16 +195,16 @@ function cleanedCopy(story) {
 	return isDarkTheme() ? story.logo_dark : story.logo_light
 }
 
-// A logo in the row's gray: a hand-made gray copy where there is one, else the copy for the theme
-// through a filter. A logo with no copies keeps its normalized gray version.
+// A logo in the row's gray: the copy for the theme through a gray filter. A few logos gray badly from
+// that copy, so the cleanup gives them a hand-made gray copy to filter instead. A logo with no copies
+// keeps its normalized gray version.
 export function clientLogoLook(story) {
 	const copy = cleanedCopy(story)
 	if (!copy) return { logo: story.client_logo_display || story.client_logo, filter: "grayscale(1) contrast(0.85)", opacity: "0.75" }
 
 	const isDark = isDarkTheme()
 	const grayCopy = isDark ? story.logo_gray : story.logo_gray_light
-	if (grayCopy) return { logo: grayCopy, filter: "none", opacity: "0.85" }
-	return { logo: copy, filter: isDark ? "grayscale(1) brightness(1.6) contrast(0.7)" : "grayscale(1)", opacity: "0.85" }
+	return { logo: grayCopy || copy, filter: isDark ? "grayscale(1) brightness(1.6) contrast(0.7)" : "grayscale(1)", opacity: "0.85" }
 }
 
 function clientLogoSize(story) {
