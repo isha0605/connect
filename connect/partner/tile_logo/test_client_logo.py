@@ -105,13 +105,17 @@ class IntegrationTestClientLogo(IntegrationTestCase):
 		partner.success_stories[0].client_logo = UPLOAD
 		self.assertTrue(has_cleaned_logo(partner.success_stories[0]))
 
-	def test_staff_can_show_the_copies_for_a_new_upload(self, _read_source):
-		self.load([self.acme_row()])
-		frappe.db.set_value("Partner Success Story", self.acme().name, "client_logo", "/files/acme-again.png")
+	def test_staff_show_the_copies_only_for_the_stories_they_tick(self, _read_source):
+		globex_row = f"{PARTNER},Globex,globex.png,{hashlib.sha256(bar_logo()).hexdigest()},acme.light.png,acme.dark.png,1,1,40,20"
+		self.load([self.acme_row(), globex_row])
+		for story in frappe.get_doc("Partner", PARTNER).success_stories:
+			frappe.db.set_value("Partner Success Story", story.name, "client_logo", f"/files/{story.client_name}-again.png")
 
-		frappe.get_doc("Partner", PARTNER).show_cleaned_client_logos()
+		frappe.get_doc("Partner", PARTNER).show_cleaned_client_logos([self.acme().name])
 
-		self.assertEqual(self.acme().logo_cleaned_from, "/files/acme-again.png")
+		stories = {row.client_name: row for row in frappe.get_doc("Partner", PARTNER).success_stories}
+		self.assertTrue(has_cleaned_logo(stories["Acme"]))
+		self.assertFalse(has_cleaned_logo(stories["Globex"]))
 
 	def test_a_partner_spelled_another_way_is_found_by_its_fingerprint(self, read_source):
 		read_source.side_effect = lambda url: bar_logo() if url == UPLOAD else b"another file"

@@ -75,12 +75,17 @@ def _find_old_row(old_rows: list, row, index: int):
 	return None
 
 
-def show_cleaned_logos(partner) -> int:
-	"""Points each story's cleaned copies at its current Client Logo, for staff who checked that they fit it
-	(a logo uploaded again as the same file has a new URL). Returns how many stories it changed."""
+def is_cleaned_logo_hidden(row) -> bool:
+	"""Whether the story has cleaned copies that its current Client Logo hides."""
+	return bool(row.logo_light and row.logo_dark and row.client_logo and row.logo_cleaned_from != row.client_logo)
+
+
+def show_cleaned_logos(partner, story_names: list[str]) -> int:
+	"""Points the chosen stories' cleaned copies at their current Client Logo, for staff who checked that
+	the copies fit it (a logo uploaded again as the same file has a new URL). Returns how many it changed."""
 	changed = 0
 	for row in partner.success_stories:
-		if row.logo_light and row.logo_dark and row.client_logo and row.logo_cleaned_from != row.client_logo:
+		if row.name in story_names and is_cleaned_logo_hidden(row):
 			row.logo_cleaned_from = row.client_logo
 			changed += 1
 	return changed
