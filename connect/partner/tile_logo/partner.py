@@ -102,6 +102,8 @@ def get_partners_to_clean(names: list[str] | None) -> list:
 def clean_partner_logo(partner) -> dict:
 	"""Cleans one partner's upload. Returns the logo with its settings, which now name that upload.
 	Raises ValueError when the upload can't be read or cleaned."""
+	from PIL import Image
+
 	from connect.partner.tile_logo.cleaning import clean_logo
 	from connect.partner.tile_logo.pixels import INK_ALPHA, load
 
@@ -109,12 +111,19 @@ def clean_partner_logo(partner) -> dict:
 	raw = read_source(source)
 	if not raw:
 		raise ValueError(f"could not read {source}")
+	# read_source stops one byte past the limit, and Frappe loads a cut-short image without an error.
+	if len(raw) > MAX_SOURCE_BYTES:
+		raise ValueError("the upload is larger than 8 MiB")
 	settings = frappe.parse_json(partner.logo_tile_settings) or {}
 	# Crop boxes are pixels of one file; on another upload they cut the wrong part.
 	if "file" in settings and settings["file"] != source:
 		made_for = settings["file"] or "an upload the partner no longer has"
 		raise ValueError(f"the settings were made for {made_for}; redo them for {source}")
-	logo = clean_logo(load(raw, source), settings)
+	try:
+		pixels = load(raw, source)
+	except Image.DecompressionBombError as error:
+		raise ValueError("the upload has too many pixels") from error
+	logo = clean_logo(pixels, settings)
 	if not (logo["light"][..., 3] > INK_ALPHA).any():
 		raise ValueError("cleaning removed all of the artwork; check the Tile Logo Settings")
 	return {**logo, "name": partner.name, "settings": {**settings, "file": source}}

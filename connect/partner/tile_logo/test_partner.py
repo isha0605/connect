@@ -179,3 +179,25 @@ class IntegrationTestTileLogo(IntegrationTestCase):
 
 		self.addCleanup(shutil.rmtree, result["folder"])
 		self.assertIn("made for /files/old.png", result["failed"][0])
+
+	def assert_cleaning_fails(self, message: str) -> None:
+		frappe.db.set_value("Partner", TILE_PARTNER, "logo_icon", "/files/icon.png")
+		tile_fields = ["logo_tile", "logo_tile_dark", "logo_tile_enabled"]
+		before = frappe.db.get_value("Partner", TILE_PARTNER, tile_fields)
+
+		result = clean_tile_logos([TILE_PARTNER], apply=True)
+
+		self.addCleanup(shutil.rmtree, result["folder"])
+		self.assertEqual(result["cleaned"], [])
+		self.assertIn(message, result["failed"][0])
+		self.assertEqual(os.listdir(result["folder"]), ["report.json"])
+		self.assertEqual(frappe.db.get_value("Partner", TILE_PARTNER, tile_fields), before)
+
+	def test_an_upload_over_the_size_limit_is_not_cleaned(self, read_source):
+		read_source.return_value = b"0" * (MAX_SOURCE_BYTES + 1)
+		self.assert_cleaning_fails("larger than 8 MiB")
+
+	def test_an_upload_with_too_many_pixels_is_not_cleaned(self, read_source):
+		read_source.return_value = boxed()
+		with patch("PIL.Image.MAX_IMAGE_PIXELS", 100):
+			self.assert_cleaning_fails("too many pixels")
