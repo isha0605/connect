@@ -69,6 +69,16 @@ class IntegrationTestClientLogo(IntegrationTestCase):
 		)
 		self.assertTrue(story.logo_light.startswith("/files/") and has_cleaned_logo(story))
 
+	def test_a_story_with_a_long_logo_address_loads(self, _read_source):
+		long_upload = f"/files/{'a' * 200}.png"
+		frappe.db.set_value("Partner Success Story", self.acme().name, "client_logo", long_upload)
+
+		result = self.load([self.acme_row()])
+
+		self.assertEqual(result["loaded"], [f"{PARTNER} / Acme"])
+		self.assertEqual(self.acme().logo_cleaned_from, long_upload)
+		self.assertTrue(has_cleaned_logo(self.acme()))
+
 	def test_loading_again_makes_no_new_files(self, _read_source):
 		self.load([self.acme_row()])
 		count = frappe.db.count("File", {"attached_to_name": PARTNER})
