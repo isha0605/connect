@@ -148,7 +148,7 @@ export default function setup(context) {
 	const dialog = projectDialog()
 
 	function viewAllProjects() {
-		router.push("/projects")
+		router.push({ path: "/projects", query: { view: "list" } })
 	}
 
 	// ---- Saved partners ----

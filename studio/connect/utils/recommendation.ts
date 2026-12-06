@@ -227,8 +227,8 @@ export const CUSTOM_HOW_IT_WORKS = [
 
 // A project's budget ranges, in rupees or dollars: the dollar ranges are about the rupee ones at the
 // company rate of 83. The lists line up, so switching currency keeps the same range. A budget is
-// saved as its words, so partners read exactly what the customer picked. BUDGET_RANGES in
-// demo_quotes.py and Requirement's budget options list the same words.
+// saved as its words, so partners read exactly what the customer picked. Requirement's budget
+// options list the same words.
 const NOT_DECIDED = "Not decided yet"
 export const BUDGET_RANGES = {
 	INR: ["Under ₹5 lakh", "₹5 to 15 lakh", "₹15 to 40 lakh", "Over ₹40 lakh", NOT_DECIDED],

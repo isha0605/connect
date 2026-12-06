@@ -11,7 +11,6 @@ from frappe.utils import add_days, get_datetime, now_datetime
 from connect.api.projects import decline_brief, send_quote
 from connect.customer.doctype.customer_project.brief import send_brief
 from connect.customer.doctype.customer_project.customer_project import set_quote_status
-from connect.customer.doctype.customer_project.demo_quotes import simulate_quotes
 from connect.customer.doctype.customer_project.hiring import cancel_hire_request, hire_partner, respond_to_hire
 from connect.customer.doctype.customer_project.test_hiring import make_buyer, make_partner, make_partner_admin
 from connect.messaging.doctype.connect_user_settings.connect_user_settings import WEEKDAYS
@@ -165,16 +164,6 @@ class IntegrationTestBriefSLA(SLAFixture):
 
 		# The Monday-only Admin's clock starts Monday the 16th, so their deadline is the 23rd.
 		self.assertEqual(get_answer_deadline(PARTNER, TUESDAY_10), datetime(2026, 11, 23, 9, 0))
-
-	def test_demo_quotes_earn_no_sla_credit(self):
-		frappe.set_user(BUYER)
-		simulate_quotes(self.project.name)
-		frappe.set_user("Administrator")
-
-		row = self.sla_row()
-		self.assertEqual(frappe.db.get_value("Project Quote", self.quote, "status"), "Quoted")
-		self.assertFalse(row.sla_status)
-		self.assertIsNone(row.answered_on)
 
 	def test_a_partner_without_owners_gets_no_clock_but_answers_are_stamped(self):
 		make_partner(OWNERLESS_PARTNER)

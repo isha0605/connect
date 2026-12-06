@@ -17,9 +17,9 @@ def list_projects():
 
 # `answers` is the project questions' answers as one JSON object; see questions.py.
 @frappe.whitelist(methods=["POST"])
-def start_project_with_partner(partner, project=None, answers=None):
+def start_project_with_partner(partner, project=None, answers=None, note=None):
 	from connect.customer.doctype.customer_project.customer_project import start_project_with_partner
-	return start_project_with_partner(partner, project, answers)
+	return start_project_with_partner(partner, project, answers, note)
 
 
 @frappe.whitelist()
@@ -48,9 +48,21 @@ def editable_briefs(thread):
 
 
 @frappe.whitelist(methods=["POST"])
-def share_requirements(answers, contact_partners=False):
-	from connect.customer.doctype.customer_project.customer_project import share_requirements
-	return share_requirements(answers, frappe.utils.sbool(contact_partners))
+def create_project(answers, contact_partners=False):
+	from connect.customer.doctype.customer_project.customer_project import create_project
+	return create_project(answers, frappe.utils.sbool(contact_partners))
+
+
+@frappe.whitelist()
+def list_suggested_partners(name):
+	from connect.customer.doctype.customer_project.suggestions import list_suggested_partners
+	return list_suggested_partners(name)
+
+
+@frappe.whitelist(methods=["POST"])
+def set_partner_hidden(name, partner, hidden):
+	from connect.customer.doctype.customer_project.suggestions import set_partner_hidden
+	return set_partner_hidden(name, partner, frappe.utils.sbool(hidden))
 
 
 # Guests too: the Find Partners questions show the live count before anyone signs up. It
@@ -71,13 +83,6 @@ def list_quotes(name):
 def set_quote_status(quote, status, reasons=None, note=None):
 	from connect.customer.doctype.customer_project.customer_project import set_quote_status
 	return set_quote_status(quote, status, reasons, note)
-
-
-# Demo only: every partner still Awaiting replies with a made-up quote. See simulate_quotes.
-@frappe.whitelist(methods=["POST"])
-def simulate_quotes(name):
-	from connect.customer.doctype.customer_project.demo_quotes import simulate_quotes
-	return simulate_quotes(name)
 
 
 @frappe.whitelist(methods=["POST"])

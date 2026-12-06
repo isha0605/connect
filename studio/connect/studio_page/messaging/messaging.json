@@ -162,7 +162,7 @@
               {
                "baseStyles": {
                 "alignItems": "center",
-                "borderBottom": "{{ activeInboxTab === 'inactive' ? '1px solid var(--ink-gray-8)' : '2px solid transparent' }}",
+                "borderBottom": "{{ activeInboxTab === 'closed' ? '1px solid var(--ink-gray-8)' : '2px solid transparent' }}",
                 "cursor": "pointer",
                 "display": "flex",
                 "flex": "1",
@@ -175,8 +175,8 @@
                "children": [
                 {
                  "baseStyles": {
-                  "color": "{{ activeInboxTab === 'inactive' ? 'var(--ink-gray-9)' : 'var(--ink-gray-5)' }}",
-                  "fontWeight": "{{ activeInboxTab === 'inactive' ? '600' : '500' }}"
+                  "color": "{{ activeInboxTab === 'closed' ? 'var(--ink-gray-9)' : 'var(--ink-gray-5)' }}",
+                  "fontWeight": "{{ activeInboxTab === 'closed' ? '600' : '500' }}"
                  },
                  "classes": [
                   "text-sm"
@@ -185,7 +185,7 @@
                  "componentName": "TextBlock",
                  "componentProps": {
                   "tag": "span",
-                  "text": "Inactive"
+                  "text": "Closed"
                  },
                  "componentSlots": {}
                 },
@@ -193,7 +193,7 @@
                  "componentId": "inbox-tab-inactive-badge",
                  "componentName": "Badge",
                  "componentProps": {
-                  "label": "{{ inactiveThreadCount() }}",
+                  "label": "{{ closedThreadCount() }}",
                   "size": "sm",
                   "theme": "gray",
                   "variant": "subtle"
@@ -205,7 +205,7 @@
                 "click": {
                  "action": "Run Script",
                  "event": "click",
-                 "script": "activeInboxTab.value = 'inactive';"
+                 "script": "activeInboxTab.value = 'closed';"
                 }
                },
                "componentId": "inbox-tab-inactive",
@@ -469,7 +469,7 @@
              "componentName": "TextBlock",
              "componentProps": {
               "tag": "div",
-              "text": "{{ activeInboxTab === 'active' ? 'No active conversations' : 'No inactive conversations' }}"
+              "text": "{{ activeInboxTab === 'active' ? 'No active conversations' : 'No closed conversations' }}"
              }
             }
            ],
@@ -516,7 +516,9 @@
         "marginTop": "4px",
         "minWidth": "0px",
         "overflow": "hidden",
-        "position": "relative"
+        "position": "relative",
+        "borderRadius": "8px",
+        "borderTop": "1px solid var(--outline-gray-2)"
        },
        "children": [
         {
@@ -609,39 +611,39 @@
                },
                "children": [
                 {
-                 "baseStyles": {
-                  "alignItems": "center",
-                  "borderRadius": "8px",
-                  "cursor": "pointer",
-                  "display": "flex",
-                  "flexDirection": "row",
-                  "gap": "7px",
-                  "padding": "4px 8px"
-                 },
                  "children": [
                   {
                    "baseStyles": {
-                    "flexShrink": "0",
-                    "height": "24px",
-                    "marginRight": "0px",
-                    "width": "24px"
+                    "alignItems": "center",
+                    "borderRadius": "8px",
+                    "cursor": "pointer",
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "gap": "7px",
+                    "padding": "4px 8px"
                    },
-                   "classes": [
-                    "[&_img]:object-contain"
-                   ],
-                   "componentId": "chat-header-avatar",
-                   "componentName": "Avatar",
-                   "componentProps": {
-                    "image": "{{ threadAvatarImage(currentThread()) }}",
-                    "label": "{{ threadTitle() }}",
-                    "shape": "square",
-                    "size": "md",
-                    "theme": "{{ avatarTheme(threadTitle()) }}"
-                   },
-                   "componentSlots": {}
-                  },
-                  {
                    "children": [
+                    {
+                     "baseStyles": {
+                      "flexShrink": "0",
+                      "height": "24px",
+                      "marginRight": "0px",
+                      "width": "24px"
+                     },
+                     "classes": [
+                      "[&_img]:object-contain"
+                     ],
+                     "componentId": "chat-header-avatar",
+                     "componentName": "Avatar",
+                     "componentProps": {
+                      "image": "{{ threadAvatarImage(currentThread()) }}",
+                      "label": "{{ threadTitle() }}",
+                      "shape": "square",
+                      "size": "md",
+                      "theme": "{{ avatarTheme(threadTitle()) }}"
+                     },
+                     "componentSlots": {}
+                    },
                     {
                      "baseStyles": {
                       "fontWeight": "500"
@@ -673,22 +675,22 @@
                      "componentSlots": {}
                     }
                    ],
-                   "componentId": "Dropdown-bqyrxfzoi",
-                   "componentName": "Dropdown",
-                   "componentProps": {
-                    "options": "{{ threadTitleOptions() }}"
-                   },
-                   "componentSlots": {}
+                   "classes": [
+                    "hover:bg-surface-gray-2"
+                   ],
+                   "componentId": "chat-title-trigger",
+                   "componentName": "container",
+                   "componentProps": {},
+                   "componentSlots": {},
+                   "originalElement": "div"
                   }
                  ],
-                 "classes": [
-                  "hover:bg-surface-gray-2"
-                 ],
-                 "componentId": "chat-title-trigger",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "componentSlots": {},
-                 "originalElement": "div"
+                 "componentId": "Dropdown-bqyrxfzoi",
+                 "componentName": "Dropdown",
+                 "componentProps": {
+                  "options": "{{ threadTitleOptions() }}"
+                 },
+                 "componentSlots": {}
                 },
                 {
                  "baseStyles": {
@@ -6144,7 +6146,9 @@
         "display": "{{ selectedThread ? 'flex' : 'none' }}",
         "marginBottom": "0px",
         "marginRight": "0px",
-        "marginTop": "0px"
+        "marginTop": "0px",
+        "borderRadius": "0px",
+        "borderTop": "none"
        },
        "originalElement": "div"
       }
@@ -9100,7 +9104,8 @@
       "margin": "{{ isPanelOpen() ? '4px 4px 4px 0px' : '0px' }}",
       "overflow": "hidden",
       "transition": "width 0.2s ease",
-      "width": "{{ isPanelOpen() ? '320px' : '0px' }}"
+      "width": "{{ isPanelOpen() ? '320px' : '0px' }}",
+      "borderRadius": "8px"
      },
      "children": [
       {
@@ -9679,27 +9684,6 @@
              },
              "componentSlots": {},
              "visibilityCondition": "selectedThread && isAnyAdmin()"
-            },
-            {
-             "baseStyles": {
-              "flex": "1"
-             },
-             "componentEvents": {
-              "click": {
-               "action": "Run Script",
-               "event": "click",
-               "script": "closeThread();"
-              }
-             },
-             "componentId": "close-thread-btn",
-             "componentName": "Button",
-             "componentProps": {
-              "label": "Close Thread",
-              "theme": "red",
-              "variant": "outline"
-             },
-             "componentSlots": {},
-             "visibilityCondition": "selectedThread && isPartnerAdmin() && currentThread().status !== 'Closed'"
             }
            ],
            "componentId": "members-panel-actions",
@@ -15390,7 +15374,7 @@
  "frappe_app": "connect",
  "idx": 1,
  "is_standard": 1,
- "modified": "2026-12-04 14:00:00.000000",
+ "modified": "2026-12-04 14:20:00.000000",
  "modified_by": "tridots@example.com",
  "name": "messaging",
  "owner": "Administrator",
