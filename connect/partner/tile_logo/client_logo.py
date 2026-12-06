@@ -75,12 +75,17 @@ def _find_old_row(old_rows: list, row, index: int):
 	return None
 
 
-def show_cleaned_logos(partner) -> int:
-	"""Points each story's cleaned copies at its current Client Logo, for staff who checked that they fit it
-	(a logo uploaded again as the same file has a new URL). Returns how many stories it changed."""
+def is_cleaned_logo_hidden(row) -> bool:
+	"""Whether the story has cleaned copies that its current Client Logo hides."""
+	return bool(row.logo_light and row.logo_dark and row.client_logo and row.logo_cleaned_from != row.client_logo)
+
+
+def show_cleaned_logos(partner, story_names: list[str]) -> int:
+	"""Points the chosen stories' cleaned copies at their current Client Logo, for staff who checked that
+	the copies fit it (a logo uploaded again as the same file has a new URL). Returns how many it changed."""
 	changed = 0
 	for row in partner.success_stories:
-		if row.logo_light and row.logo_dark and row.client_logo and row.logo_cleaned_from != row.client_logo:
+		if row.name in story_names and is_cleaned_logo_hidden(row):
 			row.logo_cleaned_from = row.client_logo
 			changed += 1
 	return changed
@@ -113,6 +118,9 @@ def load_row_result(row: dict, partners: dict, archive: zipfile.ZipFile, apply: 
 	label = f"{row['partner']} / {row['client_name']}"
 	names = partners.get(row["partner"].strip().lower(), set())
 	stories = [story for name in names for story in get_stories(name, row)]
+	if not stories:
+		# The cleanup can spell a partner without its punctuation ("Software@Work" as "SoftwareWork").
+		stories = get_stories_by_fingerprint(row)
 	if len(stories) != 1:
 		result["ambiguous" if stories else "unmatched"].append(label)
 		return
@@ -150,6 +158,24 @@ def get_stories(partner_name: str, row: dict) -> list:
 			story for story in stories if os.path.basename(story.client_logo or "").lower() == original
 		]
 	return stories
+
+
+def get_stories_by_fingerprint(row: dict) -> list:
+	"""The stories, of any partner, for the row's client whose Client Logo is the file the cleanup started from."""
+	if not row.get("original_sha256"):
+		return []
+
+	stories = frappe.get_all(
+		"Partner Success Story",
+		filters={"parenttype": "Partner", "parentfield": "success_stories", "client_logo": ["is", "set"]},
+		fields=["name", "parent", "client_name", "client_logo"],
+	)
+	return [
+		story
+		for story in stories
+		if _same(story.client_name, row["client_name"])
+		and has_fingerprint(story.client_logo, row["original_sha256"])
+	]
 
 
 def has_fingerprint(file_url: str | None, sha256: str | None) -> bool:

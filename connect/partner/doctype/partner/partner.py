@@ -195,11 +195,11 @@ class Partner(Document):
 		update_revenue_now(self.name)
 
 	@frappe.whitelist()
-	def show_cleaned_client_logos(self):
-		"""Desk's Show Cleaned Client Logos button: shows each story's cleaned copies again for its current
-		Client Logo, for staff who checked that the copies fit it."""
+	def show_cleaned_client_logos(self, stories: list[str] | str):
+		"""Desk's Show Cleaned Client Logos button: shows the cleaned copies again for the stories staff
+		ticked, after checking that each copy is the same logo as the story's current Client Logo."""
 		self.check_permission("write")
-		if show_cleaned_logos(self):
+		if show_cleaned_logos(self, frappe.parse_json(stories)):
 			self.save()
 
 	@frappe.whitelist()
