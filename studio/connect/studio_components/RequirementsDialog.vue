@@ -7,12 +7,12 @@ import { Alert, Button, Dialog, ErrorMessage, FormControl, MultiSelect, ScrollAr
 import {
 	EMPLOYEE_OPTIONS,
 	OPERATION_OPTIONS,
-	PROBLEM_OPTIONS,
 	SYSTEM_OPTIONS,
 } from "@app/utils/recommendation"
 import {
 	MISSING_ANSWERS,
 	OTHER_SYSTEM,
+	TIMELINES,
 	missingAnswers,
 	usesOtherSystems,
 } from "@app/utils/projectDialog"
@@ -46,7 +46,9 @@ let readingHeight = 0
 // Rounding at display scaling, and the line gap under the inline dialog, take a few pixels.
 const SAFETY_GAP = 16
 
-const canEdit = computed(() => !props.card && props.project?.status === "Shared")
+// A draft has gone to nobody, so its edits only save; once shared they go to every partner who has it.
+const isDraft = computed(() => props.project?.status === "Draft")
+const canEdit = computed(() => !props.card && ["Draft", "Shared"].includes(props.project?.status))
 const lockNote = computed(() => {
 	if (props.card) return ""
 	const partner = props.project?.hired?.company_name || "your partner"
@@ -60,7 +62,9 @@ const editActions = computed(() =>
 // Compared the way the server compares versions: list order and outer spaces don't count.
 const dirty = computed(() => editing.value && comparable(form.value) !== initial)
 const recipients = computed(() => props.project?.update_recipients || 0)
-const sendLabel = computed(() => `Send to ${recipients.value} ${recipients.value === 1 ? "partner" : "partners"}`)
+const sendLabel = computed(() =>
+	isDraft.value ? "Save" : `Send to ${recipients.value} ${recipients.value === 1 ? "partner" : "partners"}`,
+)
 const errors = computed(() => (tried.value ? missingAnswers(form.value, EDITED) : {}))
 
 // The rows come from the server (brief.requirement_rows), the same for the project and each
@@ -86,12 +90,6 @@ const appLogos = ref({})
 const appNames = computed(() => (props.card ? props.card.apps : props.project?.apps) || [])
 const description = computed(() => (props.card ? props.card.description : props.project?.description) || "")
 
-// Sentence-long options, so two don't fit the field: one reads in full, more as a count.
-const fixedSummary = computed(() => {
-	const picked = form.value.problems || []
-	return picked.length > 1 ? `${picked.length} picked` : namesOf(picked, PROBLEM_OPTIONS, "Nothing picked")
-})
-
 
 // Back to reading each time it opens.
 watch(
@@ -114,11 +112,11 @@ function startEditing() {
 	const current = props.project || {}
 	form.value = {
 		budget: current.budget || "",
+		timeline: current.timeline || "",
 		apps: [...(current.apps || [])],
 		operations: current.operations || "",
 		systems: [...(current.systems || [])],
 		other_system: current.other_system || "",
-		problems: [...(current.problems || [])],
 		description: current.description || "",
 	}
 	initial = comparable(form.value)
@@ -151,7 +149,8 @@ function send() {
 			emit("updated", project)
 			editing.value = false
 			const sent = project.update_sent_to || 0
-			if (sent) toast.success(`Sent to ${sent} ${sent === 1 ? "partner" : "partners"}`)
+			if (project.status === "Draft") toast.success("Saved")
+			else if (sent) toast.success(`Sent to ${sent} ${sent === 1 ? "partner" : "partners"}`)
 			else toast.info("Nothing changed, so nothing was sent")
 		})
 		.catch((error) => {
@@ -203,7 +202,13 @@ function fitHeight() {
 	const overlay = content?.closest(".dialog-scroll-container")
 	if (!overlay) return
 	const style = getComputedStyle(content)
-	const margins = parseFloat(style.marginTop) + parseFloat(style.marginBottom)
+	// The dialog's own margins, and the padding of the frappe-ui wrapper that centres it.
+	const wrapper = getComputedStyle(content.parentElement)
+	const margins =
+		parseFloat(style.marginTop) +
+		parseFloat(style.marginBottom) +
+		parseFloat(wrapper.paddingTop) +
+		parseFloat(wrapper.paddingBottom)
 	const chrome = content.offsetHeight - viewport.offsetHeight
 	// The overlay's own height, not the window's: the same units as the dialog at any zoom.
 	const room = overlay.clientHeight - chrome - margins - SAFETY_GAP
@@ -233,10 +238,6 @@ function labelIn(options, value) {
 	return options.find((o) => o.value === value)?.label || ""
 }
 
-function namesOf(values, options, none) {
-	return values.length ? values.map((v) => labelIn(options, v) || v).join(", ") : none
-}
-
 function andList(values) {
 	if (values.length <= 1) return values.join("")
 	return `${values.slice(0, -1).join(", ")} and ${values[values.length - 1]}`
@@ -255,9 +256,16 @@ function andList(values) {
 			<!-- frappe-ui's ScrollArea: a thin scrollbar, shown while scrolling, in place of the browser's. -->
 			<ScrollArea v-if="project || card" ref="scroller" class="-mr-4 sm:-mr-6" viewport-class="pr-4 sm:pr-6">
 				<div v-if="editing" class="space-y-6">
-					<Alert theme="blue" title="Partners who quoted will confirm or re-quote" />
+					<Alert v-if="!isDraft" theme="blue" title="Partners who quoted will confirm or re-quote" />
 					<form novalidate class="space-y-4" @submit.prevent="send">
-						<BudgetSelect v-model="form.budget" required :error="errors.budget" />
+						<BudgetSelect v-model="form.budget" />
+						<FormControl
+							v-model="form.timeline"
+							type="select"
+							label="When do you need it live?"
+							placeholder="Select"
+							:options="TIMELINES"
+						/>
 						<AppsSelect v-model="form.apps" required :error="errors.apps" />
 						<FormControl
 							v-model="form.operations"
@@ -280,24 +288,11 @@ function andList(values) {
 							label="What else do you use?"
 							placeholder="e.g. a custom system built in-house"
 						/>
-						<MultiSelect
-							v-model="form.problems"
-							label="What you want fixed"
-							:options="PROBLEM_OPTIONS"
-							required
-							hide-search
-							:error="errors.problems"
-						>
-							<template #footer />
-							<template #summary>
-								<span class="text-ink-gray-8">{{ fixedSummary }}</span>
-							</template>
-						</MultiSelect>
 						<FormControl
 							ref="descriptionField"
 							v-model="form.description"
 							type="textarea"
-							label="Description"
+							label="What problem do you want to solve?"
 							:rows="4"
 							required
 							:error="errors.description"

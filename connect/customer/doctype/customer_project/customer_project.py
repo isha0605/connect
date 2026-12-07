@@ -157,12 +157,14 @@ def get_own_project(name: str) -> CustomerProject:
 	return doc
 
 
-def start_project_with_partner(partner: str, project: str | None = None, answers: str | dict | None = None) -> dict:
-	"""Connect on a partner's profile or card: sends one project to that one partner, as the
-	customer's Requirement card in their chat. The project is an existing one of theirs
-	(`project`, with any answers it lacks given here), or a new one saved from `answers`.
-	Returns the project and the chat. A project already sent to them isn't sent again: the
-	chat comes back with the Requirement card (`message`) to carry on from."""
+def start_project_with_partner(
+	partner: str, project: str | None = None, answers: str | dict | None = None, note: str | None = None
+) -> dict:
+	"""Contact on a partner: sends one project to that one partner, as the customer's
+	Requirement card in their chat, with the customer's `note` under it. The project is an
+	existing one of theirs (`project`, with any answers it lacks given here), or a new one saved
+	from `answers`. Returns the project and the chat. A project already sent to them isn't sent
+	again: the chat comes back with the Requirement card (`message`) to carry on from."""
 	from connect.customer.doctype.customer_project.brief import send_brief
 	from connect.messaging.doctype.connect_thread.connect_thread import get_or_open_thread
 	from connect.partner.doctype.partner.partner import VERIFIED
@@ -184,7 +186,7 @@ def start_project_with_partner(partner: str, project: str | None = None, answers
 	doc = _existing_project_to_send(project, partner) if project else frappe.new_doc("Customer Project")
 	_save_answers(doc, answers)
 	thread = get_or_open_thread(customer, partner, doc.user)
-	send_brief(doc, customer, partner)
+	send_brief(doc, customer, partner, note=note)
 	if doc.status == "Draft":
 		doc.status = "Shared"
 	doc.shared_count = (doc.shared_count or 0) + 1
@@ -228,17 +230,16 @@ def get_project(name: str) -> dict:
 	return project_dict(get_own_project(name))
 
 
-def share_requirements(answers: str | dict, contact_partners: bool = False) -> dict:
-	"""New project: saves the answers as a project and sends it to every partner they match, as
-	the customer's own Requirement card. With no partner to send to, nothing is saved, so the
-	customer can widen their answers and try again. `contact_partners` is Get started's wizard,
-	which doesn't ask what they want fixed or the apps."""
-	from connect.customer.doctype.customer_project.brief import send_to_partners
+def create_project(answers: str | dict, contact_partners: bool = False) -> dict:
+	"""New project: saves the answers as a draft. Nothing goes to partners: the project page
+	suggests the partners the answers match, and the customer contacts the ones they pick. With
+	no partner to suggest, nothing is saved, so the customer can widen their answers and try
+	again. `contact_partners` is Get started's wizard, which doesn't ask what they want fixed or
+	the apps."""
 	from connect.customer.doctype.customer_project.partner_matching import get_brief_recipients
 
-	customer = get_customer_for_user(frappe.session.user)
-	if not customer:
-		frappe.throw(_("Sign in with your company account to send this to partners."), frappe.PermissionError)
+	if not get_customer_for_user(frappe.session.user):
+		frappe.throw(_("Sign in with your company account to start a project."), frappe.PermissionError)
 
 	doc = frappe.new_doc("Customer Project")
 	doc.set_answers(frappe.parse_json(answers))
@@ -248,20 +249,16 @@ def share_requirements(answers: str | dict, contact_partners: bool = False) -> d
 
 	# Only System Managers write projects; this one is the caller's own.
 	doc.insert(ignore_permissions=True)
-	sent = send_to_partners(doc, customer)
-	doc.status = "Shared"
-	doc.shared_count = sent
-	doc.save(ignore_permissions=True)
 	return project_dict(doc)
 
 
 def update_requirements(name: str, answers: str | dict) -> dict:
-	"""Edit on sent requirements: saves the changed answers and sends them to every partner who
-	has them. With nothing changed, sends nothing."""
+	"""Edit on the requirements: saves the changed answers and, once the project has gone out,
+	sends them to every partner who has them. With nothing changed, sends nothing."""
 	from connect.customer.doctype.customer_project.brief import send_requirements_update
 
 	doc = get_own_project(name)
-	if doc.status != "Shared":
+	if doc.status not in ("Draft", "Shared"):
 		frappe.throw(_("Requirements can change only while you're choosing a partner."))
 	customer = get_customer_for_user(doc.user)
 	if not customer:
@@ -274,10 +271,12 @@ def update_requirements(name: str, answers: str | dict) -> dict:
 	if not changes:
 		return {**project_dict(doc), "update_sent_to": 0}
 
-	doc.requirements_updated_on = now_datetime()
+	is_sent = doc.status == "Shared"
+	if is_sent:
+		doc.requirements_updated_on = now_datetime()
 	# Only System Managers write projects; get_own_project checked the caller owns this one.
 	doc.save(ignore_permissions=True)
-	sent = send_requirements_update(doc, customer, changes)
+	sent = send_requirements_update(doc, customer, changes) if is_sent else 0
 	return {**project_dict(doc), "update_sent_to": sent}
 
 
@@ -337,6 +336,7 @@ def project_dict(doc: CustomerProject) -> dict:
 		"requirements_updated_on": with_timezone(doc.requirements_updated_on),
 		"requirement_rows": requirement_rows(doc, company),
 		"budget": doc.budget,
+		"timeline": doc.timeline,
 		"description": doc.description,
 		"created_on": with_timezone(doc.creation),
 		"order": booked_order(doc.name),
@@ -380,9 +380,10 @@ def quote_counts(project: str) -> dict:
 
 
 def list_quotes(name: str) -> list[dict]:
-	"""The project's quotes, cheapest first, including those set aside as Not Interested or whose
-	partner declined the hire, and the invited partners who have not quoted, listed below the quotes. Quotes in different
-	currencies can't be compared, so they're grouped by currency, rupees first."""
+	"""The project's quotes, cheapest first, including the one a hire request is out for, those set
+	aside as Not Interested or whose partner declined the hire, and the partners who have the brief
+	but have not quoted. Quotes in different currencies can't be compared, so they're grouped by
+	currency, rupees first."""
 	doc = get_own_project(name)
 	Quote = frappe.qb.DocType("Project Quote")
 	Partner = frappe.qb.DocType("Partner")
@@ -396,19 +397,21 @@ def list_quotes(name: str) -> list[dict]:
 		.select(
 			Quote.name, Quote.partner, Quote.thread, Quote.status, Quote.amount, Quote.currency,
 			Quote.timeline_weeks, Quote.note, Quote.quoted_on, Quote.quoted_before_update, Quote.hire_withdrawn_on,
+			Quote.brief_message, Quote.hire_response_by, Quote.responded_on,
 			Quote.decline_reason, Quote.partner_declined_reasons, Quote.partner_declined_note,
-			Partner.company_name, Partner.tier, Partner.city, Partner.country, Partner.logo,
+			Partner.company_name, Partner.tier, Partner.city, Partner.country, Partner.logo, Partner.logo_icon,
 			Partner.verification_status,
 			Message.attachment.as_("brochure"), Message.file_name.as_("brochure_name"),
 		)
 		.where(Quote.customer_project == doc.name)
-		.where(Quote.status.isin((*QUOTE_STATUSES, "Hire Declined", *INVITED_QUOTE_STATUSES)))
+		.where(Quote.status.isin((*QUOTE_STATUSES, "Hire Requested", "Hire Declined", *INVITED_QUOTE_STATUSES)))
 		.orderby(Quote.currency, order=Order.asc)
 		.orderby(Quote.amount, order=Order.asc)
 		.run(as_dict=True)
 	)
 	for row in rows:
 		row.company_name = row.company_name or row.partner
+		row.logo = row.pop("logo_icon") or row.logo
 		row.verified = row.pop("verification_status") == "Verified"
 	return rows
 
@@ -528,7 +531,7 @@ def hired_partner(doc: CustomerProject) -> dict | None:
 		.on(Quote.name == doc.hired_quote)
 		.select(
 			Partner.company_name, Partner.logo, Partner.logo_icon, Quote.amount, Quote.currency, Quote.timeline_weeks,
-			Quote.thread,
+			Quote.thread, Quote.brief_message,
 		)
 		.where(Partner.name == doc.partner)
 		.run(as_dict=True)
@@ -542,6 +545,8 @@ def hired_partner(doc: CustomerProject) -> dict | None:
 		"currency": row.currency,
 		"timeline_weeks": row.timeline_weeks,
 		"thread": row.thread,
+		# The Requirement card the hire grew from, where the project's conversation starts.
+		"brief_message": row.brief_message,
 		"confirmed": confirmed,
 		"requested_on": with_timezone(doc.hire_requested_on),
 		"referral_code": referral_code(doc.name, doc.partner),

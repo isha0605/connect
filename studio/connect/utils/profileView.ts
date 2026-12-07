@@ -17,6 +17,7 @@ import {
 	orderedLogoStories,
 	storyIndustryOptions,
 	storyLogo,
+	storyRowLogoSize,
 	storyView,
 } from "@app/utils/partnerProfile"
 
@@ -129,6 +130,7 @@ export function useProfileView({ profile, stories, isEditing, selectedStoryIndus
 		storyCount: computed(() => String(stories.value.length)),
 		storyIndustryOptions: computed(() => storyIndustryOptions(stories.value)),
 		storyLogo,
+		storyRowLogoSize,
 		showAllStories,
 		showStoriesFor,
 		openStory: (story) => openInNewTab(story?.url),

@@ -151,20 +151,34 @@ class ConnectThread(Document):
 		return member_doc
 
 	def close(self, user):
-		"""Closes the thread, restricted to a partner admin since the customer side has no close action by spec."""
-		from connect.permissions import _is_partner_admin
-
-		if not _is_partner_admin(self.partner, user):
-			frappe.throw(_("Only the partner admin can close this thread"), frappe.PermissionError)
+		"""Closes the thread so no one can send messages; either side's admin may close it."""
+		self._check_can_change_status(user)
 		if self.status == "Closed":
-			frappe.throw(_("Thread is already closed"))
+			frappe.throw(_("This chat is already closed"))
 
 		self.status = "Closed"
 		self.closed_by = user
-		self.closed_on = now_datetime()
-		self.save()
+		# _check_can_change_status already authorized this; the generic thread write permission is
+		# partner-admin only so a customer admin can't rewrite other thread fields through REST.
+		self.save(ignore_permissions=True)
 
-		self.post_system_message(_("Thread closed by {0}").format(user))
+		self.post_system_message(_("Chat closed by {0}").format(user))
+
+	def reopen(self, user):
+		"""Reopens a closed thread so members can send messages again."""
+		self._check_can_change_status(user)
+		if self.status != "Closed":
+			frappe.throw(_("This chat is already open"))
+
+		self.status = "Open"
+		# Authorized by _check_can_change_status, as in close().
+		self.save(ignore_permissions=True)
+
+		self.post_system_message(_("Chat reopened by {0}").format(user))
+
+	def _check_can_change_status(self, user):
+		if not (self._authorize_side_admin("Partner", user) or self._authorize_side_admin("Customer", user)):
+			frappe.throw(_("Only an admin can close or reopen this chat"), frappe.PermissionError)
 
 
 def open_contact_thread(customer: str, partner: str, user: str) -> str:

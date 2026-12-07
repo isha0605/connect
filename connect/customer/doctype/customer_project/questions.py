@@ -10,7 +10,7 @@ from connect.customer.doctype.customer_project.partner_matching import normalize
 
 # The project questions every entry point asks. Where the company is based, its size and its
 # industries describe the company, so they are kept on its Customer, not on the project.
-TEXT_ANSWERS = ("operations", "other_system", "budget", "description")
+TEXT_ANSWERS = ("operations", "other_system", "budget", "timeline", "description")
 LIST_ANSWERS = ("systems", "problems")
 COMPANY_FACTS = ("country", "company_size", "industries")
 # Answers picked from answerOptions.json, which the form shows too.
@@ -19,15 +19,14 @@ OPTION_ANSWERS = {"operations": "operations", "problems": "problems"}
 NO_SYSTEMS = "spreadsheets"
 OTHER_SYSTEM = "Something else"
 
-# The required questions. How they run today (operations, systems, what else) is optional.
+# The required questions. How they run today (operations, systems, what else), the budget and
+# when they need it live are optional. Where the company is based comes from its profile, and
+# with none, partners anywhere match.
 MISSING_ANSWER_MESSAGES = {
-	"country": "Pick where your business is based.",
 	"company_size": "Pick the number of employees.",
 	"industries": "Pick your industry.",
-	"problems": "Pick what you are trying to fix.",
-	"budget": "Pick a budget range.",
 	"apps": "Pick the apps you need.",
-	"description": "Tell partners what you need.",
+	"description": "Tell partners what problem you want to solve.",
 }
 
 
@@ -35,6 +34,7 @@ MISSING_ANSWER_MESSAGES = {
 CHANGE_NAMES = {
 	"description": "description",
 	"budget": "budget",
+	"timeline": "timeline",
 	"apps": "apps",
 	"operations": "today",
 	"systems": "today",
@@ -71,8 +71,8 @@ def set_answers(doc, answers: dict) -> None:
 	customer.set_company_facts(facts)
 
 
-# Get started's Contact partners wizard doesn't ask what they want fixed or the apps.
-NOT_ASKED_BY_CONTACT_PARTNERS = ("problems", "apps")
+# Get started's Contact partners wizard doesn't ask the apps.
+NOT_ASKED_BY_CONTACT_PARTNERS = ("apps",)
 
 
 def check_answers(doc, not_asked: tuple[str, ...] = ()) -> None:

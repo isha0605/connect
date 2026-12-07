@@ -114,7 +114,7 @@ website_redirects = [
 
 # before_install = "connect.install.before_install"
 after_install = "connect.install.after_install"
-after_migrate = ["connect.insights_viewers.make_insights_users_viewers"]
+after_migrate = ["connect.insights_viewers.keep_insights_users_off_desk"]
 
 # Uninstallation
 # ------------
@@ -217,6 +217,32 @@ fixtures = [
 	{
 		"doctype": "Custom DocPerm",
 		"filters": [["parent", "in", ["Studio Page", "Studio Component"]]],
+	},
+	# Insights gives its User role create, edit, delete and share. On Connect an Insights User only
+	# views dashboards shared with them; Insights Admins build them.
+	{
+		"doctype": "Custom DocPerm",
+		"prefix": "insights",
+		"filters": [
+			[
+				"parent",
+				"in",
+				[
+					"Insights Alert",
+					"Insights Chart v3",
+					"Insights Dashboard v3",
+					"Insights Data Source v3",
+					"Insights Folder",
+					"Insights Query Execution Log",
+					"Insights Query v3",
+					"Insights Settings",
+					"Insights Table Link v3",
+					"Insights Table v3",
+					"Insights Team",
+					"Insights Workbook",
+				],
+			]
+		],
 	},
 	# A fresh install skips patches, and Frappe makes any role a DocType names with Desk access,
 	# which would turn every customer and partner into a System User. Shipping the roles keeps

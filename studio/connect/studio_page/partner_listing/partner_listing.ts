@@ -12,6 +12,7 @@ import {
 	OFFICE_LIMITS,
 	PROFILE_API,
 	SAMPLE_PROFILE,
+	clientLogoLook,
 	imageTile,
 	isOverLimit,
 	limitCounter,
@@ -128,7 +129,7 @@ export default function setup(context) {
 		const ordered = orderedLogoStories(stories.value)
 		return ordered.map((story, index) => {
 			const isShown = !story.hide_logo && ++shown <= CLIENT_LOGOS_SHOWN
-			return { ...story, index, last: index === ordered.length - 1, logo: story.client_logo_display || story.client_logo, faded: !isShown }
+			return { ...story, index, last: index === ordered.length - 1, ...clientLogoLook(story), faded: !isShown }
 		})
 	})
 	const editLogosNote = computed(() => {

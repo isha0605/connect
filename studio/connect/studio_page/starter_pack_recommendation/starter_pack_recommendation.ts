@@ -67,7 +67,7 @@ export default function setup(context) {
 	const projectTitle = computed(() => project.value?.project_name || "Project")
 	const isDraft = computed(() => !!project.value && !isProjectSent(project.value.status))
 	const breadcrumbItems = computed(() => [
-		{ label: "Projects", route: { path: "/projects" } },
+		{ label: "Projects", route: { path: "/projects", query: { view: "list" } } },
 		{ label: projectTitle.value },
 	])
 
