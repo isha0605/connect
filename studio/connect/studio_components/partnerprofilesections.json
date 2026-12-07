@@ -574,6 +574,115 @@
            },
            {
             "baseStyles": {
+             "borderBottom": "1px solid var(--outline-gray-1)",
+             "display": "flex",
+             "flexDirection": "column",
+             "gap": "6px",
+             "padding": "14px 0"
+            },
+            "children": [
+             {
+              "baseStyles": {
+               "alignItems": "center",
+               "display": "flex",
+               "gap": "6px"
+              },
+              "children": [
+               {
+                "baseStyles": {
+                 "color": "var(--ink-gray-7)"
+                },
+                "componentId": "details-languages-label",
+                "componentName": "TextBlock",
+                "componentProps": {
+                 "tag": "p",
+                 "text": "Languages",
+                 "fontSize": "text-p-sm"
+                },
+                "componentSlots": {}
+               }
+              ],
+              "componentId": "details-languages-head",
+              "componentName": "container",
+              "componentProps": {},
+              "componentSlots": {},
+              "originalElement": "div"
+             },
+             {
+              "baseStyles": {
+               "display": "flex",
+               "flexWrap": "wrap",
+               "gap": "6px"
+              },
+              "componentId": "details-languages-chips",
+              "componentName": "Repeater",
+              "componentProps": {
+               "data": "{{ details.languages }}",
+               "dataKey": "",
+               "emptyStateMessage": ""
+              },
+              "componentSlots": {
+               "default": {
+                "parentBlockId": "details-languages-chips",
+                "slotContent": [
+                 {
+                  "baseStyles": {},
+                  "componentId": "details-languages-chips-chip",
+                  "componentName": "Badge",
+                  "componentProps": {
+                   "label": "{{ dataItem }}",
+                   "size": "md",
+                   "theme": "gray",
+                   "variant": "subtle"
+                  },
+                  "componentSlots": {}
+                 }
+                ],
+                "slotId": "details-languages-chips:default"
+               }
+              },
+              "visibilityCondition": "!isEditing && details.languages.length"
+             },
+             {
+              "baseStyles": {
+               "color": "var(--ink-gray-5)"
+              },
+              "componentId": "details-languages-empty",
+              "componentName": "TextBlock",
+              "componentProps": {
+               "tag": "p",
+               "text": "Not added yet",
+               "fontSize": "text-p-base"
+              },
+              "componentSlots": {},
+              "visibilityCondition": "!isEditing && !details.languages.length"
+             },
+             {
+              "blockName": "ChipSelect",
+              "componentId": "details-languages-input",
+              "componentName": "ChipSelect",
+              "componentProps": {
+               "label": "Languages",
+               "modelValue": {
+                "$type": "variable",
+                "name": "draft.languages"
+               },
+               "options": "{{ languageOptions }}",
+               "placeholder": "Select"
+              },
+              "componentSlots": {},
+              "isCustomVueComponent": true,
+              "visibilityCondition": "isEditing"
+             }
+            ],
+            "componentId": "details-languages",
+            "componentName": "container",
+            "componentProps": {},
+            "componentSlots": {},
+            "originalElement": "div"
+           },
+           {
+            "baseStyles": {
              "borderBottom": "none",
              "display": "flex",
              "flexDirection": "column",
@@ -2461,7 +2570,7 @@
  "idx": 0,
  "is_disabled": 0,
  "is_standard": 1,
- "modified": "2026-12-07 21:00:00.000000",
+ "modified": "2026-12-07 23:00:00.000000",
  "modified_by": "Administrator",
  "name": "connect/partnerprofilesections",
  "owner": "Administrator",

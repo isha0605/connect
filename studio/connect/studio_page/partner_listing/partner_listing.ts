@@ -393,5 +393,6 @@ export default function setup(context) {
 			if (picked.length < MAX_INDUSTRIES && !picked.includes(industry)) draft.value.industries = [...picked, industry]
 		},
 		migrationOptions: computed(() => toOptions(options.value.migrations)),
+		languageOptions: computed(() => toOptions(options.value.languages)),
 	}
 }

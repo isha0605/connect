@@ -31,13 +31,14 @@ export function onPreviewChange(partner, callback) {
 
 // The saved record (get_partner_document's shape) with the builder's draft laid over it.
 export function withPreview(doc, draft) {
-	const { founder, apps, migrations, industries, photos, success_stories, ...fields } = draft
+	const { founder, apps, migrations, languages, industries, photos, success_stories, ...fields } = draft
 	const others = (doc.team || []).filter((member) => !member.is_founder)
 	return {
 		...doc,
 		...fields,
 		apps: (apps || []).map((app) => ({ app })),
 		migrations: (migrations || []).map((path) => ({ migration_path: path })),
+		languages: (languages || []).map((language) => ({ language })),
 		industries: (industries || []).map((industry) => ({ industry })),
 		industry_badges: industryBadges(industries || [], success_stories || []),
 		display_industries: industries || [],
