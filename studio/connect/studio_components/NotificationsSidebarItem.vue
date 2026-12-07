@@ -9,8 +9,8 @@ const unread = ref(0)
 <script setup>
 // The sidebar's Notifications item, which owns the unread count: a dot on the bell while the
 // sidebar is collapsed, the number beside the label while it is open. A notification that
-// arrives while a page is open also pops up as a toast. Clicking opens ConnectNotifications.
-import { getCurrentInstance, onBeforeUnmount, onMounted } from "vue"
+// arrives while a page is open also pops up as a toast. Clicking opens or closes ConnectNotifications.
+import { getCurrentInstance, onBeforeUnmount, onMounted, ref } from "vue"
 import { Badge, SidebarItem, call, toast } from "frappe-ui"
 import { LOG_API, bodyOf, categoryOf, titleOf } from "@app/utils/notificationLogs"
 
@@ -62,8 +62,15 @@ function isWorthAToast(log) {
 	return !(onMessages && categoryOf(log) === "messages")
 }
 
-function openPanel() {
-	window.dispatchEvent(new CustomEvent("connect:open-notifications"))
+// Set by ConnectNotifications, which owns whether the panel is open; read by screen readers.
+const panelOpen = ref(false)
+
+function togglePanel() {
+	window.dispatchEvent(new CustomEvent("connect:toggle-notifications"))
+}
+
+function onPanelToggled(event) {
+	panelOpen.value = event.detail.open
 }
 
 onMounted(() => {
@@ -71,10 +78,12 @@ onMounted(() => {
 	rememberNewest().catch(() => {})
 	frappe_realtime()?.on("notification", onNotification)
 	window.addEventListener("connect:notifications-read", recount)
+	window.addEventListener("connect:notifications-toggled", onPanelToggled)
 })
 onBeforeUnmount(() => {
 	frappe_realtime()?.off("notification", onNotification)
 	window.removeEventListener("connect:notifications-read", recount)
+	window.removeEventListener("connect:notifications-toggled", onPanelToggled)
 })
 </script>
 
@@ -83,7 +92,10 @@ onBeforeUnmount(() => {
 		label="Notifications"
 		:active="false"
 		:aria-label="unread ? `Notifications, ${unread} unread` : 'Notifications'"
-		@click="openPanel"
+		:aria-expanded="panelOpen"
+		aria-controls="connect-notifications-panel"
+		data-connect-notifications-toggle
+		@click="togglePanel"
 	>
 		<template #prefix>
 			<span class="relative grid place-items-center">
