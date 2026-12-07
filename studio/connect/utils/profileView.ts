@@ -125,11 +125,11 @@ export function useProfileView({ profile, stories, isEditing, selectedStoryIndus
 	})
 
 	// The founders' letter: the title names the company by its short name, and a blank line starts a paragraph.
-	// Every founder signs it.
+	// Every founder signs it. Customers see Frappe's default story until the partner writes one; the partner sees an empty state.
 	loadSignatureFont()
 	const foundingStory = computed(() => {
 		const p = profile.value || {}
-		const text = (p.origin_story || "").trim()
+		const text = (p.origin_story || "").trim() || (forCustomers ? DEFAULT_ANSWERS.origin_story : "")
 		const companyName = p.short_name || p.company_name || ""
 		const founders = (p.founders || []).filter((founder) => founder.member_name)
 		return {
