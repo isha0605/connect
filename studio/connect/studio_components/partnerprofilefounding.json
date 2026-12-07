@@ -13,7 +13,7 @@
      "display": "flex",
      "flexDirection": "column",
      "padding": "64px 48px",
-     "transform": "rotate(-1deg)"
+     "transform": "{{ isEditing ? 'none' : 'rotate(-1deg)' }}"
     },
     "children": [
      {
@@ -69,7 +69,80 @@
          "dataKey": "index",
          "emptyStateMessage": ""
         },
-        "componentSlots": {}
+        "componentSlots": {},
+        "visibilityCondition": "!isEditing"
+       },
+       {
+        "baseStyles": {
+         "display": "flex",
+         "flexDirection": "column",
+         "gap": "16px"
+        },
+        "children": [
+         {
+          "baseStyles": {
+           "borderRadius": "6px",
+           "color": "var(--ink-gray-6)",
+           "fontSize": "14px",
+           "fontWeight": "420",
+           "letterSpacing": "0.28px",
+           "lineHeight": "21px",
+           "outline": "{{ storyFocused ? '1px solid var(--outline-gray-3)' : 'none' }}",
+           "outlineOffset": "8px",
+           "padding": "0",
+           "resize": "none",
+           "scrollbarWidth": "thin"
+          },
+          "componentEvents": {
+           "blur": {
+            "action": "Run Script",
+            "event": "blur",
+            "script": "storyFocused.value = false;"
+           },
+           "focus": {
+            "action": "Run Script",
+            "event": "focus",
+            "script": "storyFocused.value = true;"
+           }
+          },
+          "componentId": "founding-story-input",
+          "componentName": "Textarea",
+          "componentProps": {
+           "aria-label": "Founding story",
+           "modelValue": {
+            "$type": "variable",
+            "name": "draft.origin_story"
+           },
+           "placeholder": "{{ foundingStory.placeholder }}",
+           "rows": 12,
+           "size": "md",
+           "variant": "ghost"
+          },
+          "componentSlots": {}
+         },
+         {
+          "baseStyles": {
+           "color": "{{ isOver('origin_story') ? 'var(--ink-red-7)' : 'var(--ink-gray-5)' }}",
+           "fontSize": "12px",
+           "letterSpacing": "0.02em",
+           "lineHeight": "16px",
+           "textAlign": "right"
+          },
+          "componentId": "founding-story-count",
+          "componentName": "TextBlock",
+          "componentProps": {
+           "tag": "p",
+           "text": "{{ counter('origin_story') }}"
+          },
+          "componentSlots": {}
+         }
+        ],
+        "componentId": "founding-story-edit",
+        "componentName": "container",
+        "componentProps": {},
+        "componentSlots": {},
+        "originalElement": "div",
+        "visibilityCondition": "isEditing"
        },
        {
         "baseStyles": {
@@ -114,7 +187,8 @@
            "dataKey": "index",
            "emptyStateMessage": ""
           },
-          "componentSlots": {}
+          "componentSlots": {},
+          "visibilityCondition": "foundingStory.signoff.hasFounders"
          },
          {
           "baseStyles": {
@@ -158,7 +232,30 @@
           "componentName": "container",
           "componentProps": {},
           "componentSlots": {},
-          "originalElement": "div"
+          "originalElement": "div",
+          "visibilityCondition": "foundingStory.signoff.hasFounders"
+         },
+         {
+          "baseStyles": {
+           "flexShrink": "0",
+           "marginLeft": "auto"
+          },
+          "componentEvents": {
+           "click": {
+            "action": "Run Script",
+            "event": "click",
+            "script": "openFounders();"
+           }
+          },
+          "componentId": "founding-edit-founders",
+          "componentName": "Button",
+          "componentProps": {
+           "iconLeft": "lucide-users",
+           "label": "{{ foundingStory.signoff.hasFounders ? 'Edit founders' : 'Add founder' }}",
+           "variant": "subtle"
+          },
+          "componentSlots": {},
+          "visibilityCondition": "isEditing"
          }
         ],
         "componentId": "founding-signoff",
@@ -171,7 +268,7 @@
          "gap": "12px"
         },
         "originalElement": "div",
-        "visibilityCondition": "foundingStory.signoff.hasFounders"
+        "visibilityCondition": "foundingStory.signoff.hasFounders || isEditing"
        }
       ],
       "componentId": "founding-inner",
@@ -190,7 +287,7 @@
      "transform": "none"
     },
     "originalElement": "div",
-    "visibilityCondition": "foundingStory.hasStory"
+    "visibilityCondition": "foundingStory.hasStory || isEditing"
    },
    {
     "baseStyles": {
@@ -211,10 +308,30 @@
       "componentName": "emptystate",
       "componentProps": {
        "icon": "lucide-book-open",
-       "message": "No founding story yet"
+       "message": "{{ foundingStory.invite }}"
       },
       "componentSlots": {},
       "isStudioComponent": true
+     },
+     {
+      "baseStyles": {
+       "marginTop": "20px"
+      },
+      "componentEvents": {
+       "click": {
+        "action": "Run Script",
+        "event": "click",
+        "script": "writeStory();"
+       }
+      },
+      "componentId": "founding-write",
+      "componentName": "Button",
+      "componentProps": {
+       "label": "Write story",
+       "variant": "subtle"
+      },
+      "componentSlots": {},
+      "visibilityCondition": "canEdit"
      }
     ],
     "componentId": "founding-empty",
@@ -222,7 +339,7 @@
     "componentProps": {},
     "componentSlots": {},
     "originalElement": "div",
-    "visibilityCondition": "showEmptyNotes && !foundingStory.hasStory"
+    "visibilityCondition": "showEmptyNotes && !foundingStory.hasStory && !isEditing"
    }
   ],
   "componentId": "pfd-root",
@@ -239,7 +356,7 @@
  "idx": 0,
  "is_disabled": 0,
  "is_standard": 1,
- "modified": "2026-12-08 04:30:00.000000",
+ "modified": "2026-12-08 05:35:00.000000",
  "modified_by": "Administrator",
  "name": "connect/partnerprofilefounding",
  "owner": "Administrator",

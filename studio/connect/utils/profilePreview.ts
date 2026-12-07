@@ -31,10 +31,8 @@ export function onPreviewChange(partner, callback) {
 
 // The saved record (get_partner_document's shape) with the builder's draft laid over it.
 export function withPreview(doc, draft) {
-	const { founder, apps, migrations, languages, industries, photos, success_stories, ...fields } = draft
-	// The builder edits the first founder only, so co-founders stay as saved.
-	const editedFounder = (doc.team || []).find((member) => member.is_founder)
-	const others = (doc.team || []).filter((member) => member !== editedFounder)
+	const { founders, apps, migrations, languages, industries, photos, success_stories, ...fields } = draft
+	const others = (doc.team || []).filter((member) => !member.is_founder)
 	return {
 		...doc,
 		...fields,
@@ -44,7 +42,7 @@ export function withPreview(doc, draft) {
 		industries: (industries || []).map((industry) => ({ industry })),
 		industry_badges: industryBadges(industries || [], success_stories || []),
 		display_industries: industries || [],
-		team: founder?.member_name ? [{ ...founder, is_founder: 1 }, ...others] : others,
+		team: [...(founders || []).map((founder) => ({ ...founder, is_founder: 1 })), ...others],
 		photos: photos || [],
 		// Stories are only read here (they're written on frappe.io), so each keeps its cleaned logo.
 		success_stories: success_stories || [],

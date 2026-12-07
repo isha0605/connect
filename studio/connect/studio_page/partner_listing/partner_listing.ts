@@ -4,7 +4,7 @@
 // from customers, and success stories (with their client logos) are submitted on frappe.io, so the
 // admin only orders those.
 
-import { computed, ref, watch } from "vue"
+import { computed, nextTick, ref, watch } from "vue"
 import {
 	CLIENT_LOGOS_SHOWN,
 	MAX_INDUSTRIES,
@@ -21,6 +21,7 @@ import {
 	toOptions,
 	uploadImage,
 } from "@app/utils/partnerProfile"
+import { useFoundersEditor } from "@app/utils/foundersEditor"
 import { useProfileAutosave } from "@app/utils/profileAutosave"
 import { REVIEWS_SHOWN, openInNewTab, useProfileView } from "@app/utils/profileView"
 import { startTracking } from "@app/utils/tracking"
@@ -107,7 +108,7 @@ export default function setup(context) {
 	// While editing, the stories follow the order being set; otherwise, the saved order.
 	const stories = computed(() => (isEditing.value ? draft.value.success_stories : profile.value?.success_stories) || [])
 	// What the shared profile sections show, the same as on the public profile.
-	const view = useProfileView({ profile, stories, isEditing, selectedStoryIndustry })
+	const view = useProfileView({ profile, stories, isEditing, selectedStoryIndustry, draft })
 
 	// ---- Name and tagline ----
 	const listingName = computed(() => profile.value?.company_name || "")
@@ -257,6 +258,20 @@ export default function setup(context) {
 	}
 
 	const upload = (target, onUploaded) => uploadImage({ toast, uploading, target, onUploaded })
+	const foundersEditor = useFoundersEditor({ draft, upload })
+
+	// ---- Founding story: "Write story" opens editing with the story box ready to type in ----
+	// The story box has no border on the card, so it shows an outline only while focused
+	const storyFocused = ref(false)
+
+	function writeStory() {
+		listingMode.value = "edit"
+		nextTick(() => {
+			const box = document.querySelector('[data-component-id="founding-story-input"]')
+			box?.scrollIntoView({ block: "center" })
+			box?.focus({ preventScroll: true })
+		})
+	}
 
 	// ---- Publish: the saved edits go live together; Cancel drops them ----
 	const hasUnpublished = computed(() => !!draftProfile.value?.has_unpublished_changes)
@@ -318,6 +333,7 @@ export default function setup(context) {
 
 	return {
 		partnerTile,
+		storyFocused,
 		myContext: useMyContext(),
 		...view,
 		profile,
@@ -375,7 +391,8 @@ export default function setup(context) {
 			{ label: uploadLabel("logo_icon", "mark", draft.value.logo_icon), onClick: () => upload("logo_icon", (url) => (draft.value.logo_icon = url)) },
 			{ label: uploadLabel("logo", "logo", draft.value.logo), onClick: () => upload("logo", (url) => (draft.value.logo = url)) },
 		]),
-		uploadFounderPhoto: () => upload("founder", (url) => (draft.value.founder.photo = url)),
+		...foundersEditor,
+		writeStory,
 		// the gallery editor (GalleryEditor.vue) hands back the whole list after each change
 		setDraftPhotos: (photos) => (draft.value.photos = photos),
 		setGalleryUploading: (busy) => (uploading.value = busy ? "gallery" : ""),

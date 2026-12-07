@@ -53,7 +53,6 @@ export const SAMPLE_PROFILE = {
 	apps: ["ERPNext", "Frappe HR"],
 	migrations: ["Tally to ERPNext"],
 	languages: ["English", "Tamil"],
-	founder: { member_name: "Asha Rao", designation: "Founder and CEO", bio: "Twenty years in manufacturing IT." },
 	founders: [{ member_name: "Asha Rao", designation: "Founder and CEO", bio: "Twenty years in manufacturing IT." }],
 	photos: [],
 	success_stories: [{ client_name: "Refex", headline: "Refex runs its plants on ERPNext", category: "Manufacturing" }],
@@ -78,11 +77,11 @@ export const LIMITS = {
 	why_choose_them: { limit: 300, label: "Why work with us and who should work with us", tab: "vision" },
 	how_we_work: { limit: 300, label: "How we'll work together", tab: "vision" },
 	successful_implementation: { limit: 300, label: "Successful implementation", tab: "vision" },
-	"founder.member_name": { limit: 60, label: "Founder name", tab: "founder" },
-	"founder.designation": { limit: 40, label: "Founder role", tab: "founder" },
-	"founder.bio": { limit: 280, label: "Founder bio", tab: "founder" },
-	origin_story: { limit: 800, label: "How we got here", tab: "story" },
+	origin_story: { limit: 800, label: "Founding story", tab: "story" },
 }
+// A founder's limits and how many sign the letter, as Partner._apply_founders checks them.
+export const FOUNDER_LIMITS = { member_name: 60, designation: 40 }
+export const MAX_FOUNDERS = 3
 export const STORY_LIMITS = { client_name: 40, headline: 90 }
 // An office's limits and how many a profile lists, as Partner.validate_offices checks them.
 export const OFFICE_LIMITS = { city: 60, address: 200 }
@@ -101,7 +100,7 @@ export const DEFAULT_ANSWERS = {
 		"Each project teaches us something we bring to the next one. That's still what we enjoy most about this work.",
 }
 
-// "founder.bio" → draft.founder.bio
+// "a.b" → source.a.b
 export function valueAt(source, path) {
 	return path.split(".").reduce((value, key) => value?.[key], source)
 }
@@ -123,7 +122,7 @@ export function toDraft(data) {
 		languages: [...(data.languages || [])],
 		industries: [...(data.industries || [])],
 		delivery_options: [...(data.delivery_options || [])],
-		founder: { member_name: "", designation: "", bio: "", photo: "", ...(data.founder || {}) },
+		founders: (data.founders || []).map((founder) => ({ member_name: "", designation: "", bio: "", photo: "", ...founder })),
 		photos: (data.photos || []).map((photo) => ({ ...photo })),
 		offices: (data.offices || []).map((office) => ({ ...office })),
 		success_stories: (data.success_stories || []).map((story) => ({ ...story })),
@@ -249,7 +248,7 @@ export function draftProblem(draft, saved) {
 }
 
 export function toSavePayload(draft) {
-	const { migrations, languages, industries, delivery_options, founder, photos, offices, success_stories, ...fields } = draft
+	const { migrations, languages, industries, delivery_options, founders, photos, offices, success_stories, ...fields } = draft
 	return {
 		...fields,
 		// an empty date saves as "" (null would be dropped and keep the old date); an empty number box
@@ -260,7 +259,7 @@ export function toSavePayload(draft) {
 		languages: JSON.stringify(languages || []),
 		industries: JSON.stringify(industries || []),
 		delivery_options: JSON.stringify(delivery_options || []),
-		founder: JSON.stringify(founder),
+		founders: JSON.stringify(founders || []),
 		photos: JSON.stringify(photos),
 		offices: JSON.stringify(offices || []),
 		success_stories: JSON.stringify(success_stories),
