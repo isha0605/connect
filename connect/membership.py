@@ -41,8 +41,17 @@ class CompanyMembership:
 			return
 
 		if level == OWNER:
-			self._take_over_from_owner()
+			self.make_owner()
+			return
+
 		self.access = level
+		self.save(ignore_permissions=True)
+
+	def make_owner(self):
+		"""Hands this person the company without a permission check, for callers that already
+		decided it. The current Owner becomes an Admin."""
+		self._take_over_from_owner()
+		self.access = OWNER
 		self.save(ignore_permissions=True)
 
 	def check_can_invite(self, invited_by: str):
