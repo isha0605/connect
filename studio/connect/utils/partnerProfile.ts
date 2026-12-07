@@ -52,6 +52,7 @@ export const SAMPLE_PROFILE = {
 	successful_implementation: "Your team runs its month-end close on ERPNext without calling us.",
 	apps: ["ERPNext", "Frappe HR"],
 	migrations: ["Tally to ERPNext"],
+	languages: ["English", "Tamil"],
 	founder: { member_name: "Asha Rao", designation: "Founder and CEO", bio: "Twenty years in manufacturing IT." },
 	photos: [],
 	success_stories: [{ client_name: "Refex", headline: "Refex runs its plants on ERPNext", category: "Manufacturing" }],
@@ -66,7 +67,7 @@ export const SAMPLE_PROFILE = {
 	is_verified: true,
 	can_edit: true,
 	has_unpublished_changes: true,
-	options: { countries: ["India", "United States"], migrations: ["Tally to ERPNext"], industries: ["Agriculture", "Manufacturing", "Retail", "Textile Manufacturing"], categories: ["Manufacturing"] },
+	options: { countries: ["India", "United States"], migrations: ["Tally to ERPNext"], languages: ["English", "Hindi", "Tamil"], industries: ["Agriculture", "Manufacturing", "Retail", "Textile Manufacturing"], categories: ["Manufacturing"] },
 }
 
 // The same limits update_my_partner_profile enforces, with the label and builder tab to point at.
@@ -114,6 +115,7 @@ export function toDraft(data) {
 	return {
 		...fields,
 		migrations: [...(data.migrations || [])],
+		languages: [...(data.languages || [])],
 		industries: [...(data.industries || [])],
 		delivery_options: [...(data.delivery_options || [])],
 		founder: { member_name: "", designation: "", bio: "", photo: "", ...(data.founder || {}) },
@@ -242,7 +244,7 @@ export function draftProblem(draft, saved) {
 }
 
 export function toSavePayload(draft) {
-	const { migrations, industries, delivery_options, founder, photos, offices, success_stories, ...fields } = draft
+	const { migrations, languages, industries, delivery_options, founder, photos, offices, success_stories, ...fields } = draft
 	return {
 		...fields,
 		// an empty date saves as "" (null would be dropped and keep the old date); an empty number box
@@ -250,6 +252,7 @@ export function toSavePayload(draft) {
 		foundation_date: String(fields.foundation_date || "").trim(),
 		hourly_rate: fields.hourly_rate || 0,
 		migrations: JSON.stringify(migrations),
+		languages: JSON.stringify(languages || []),
 		industries: JSON.stringify(industries || []),
 		delivery_options: JSON.stringify(delivery_options || []),
 		founder: JSON.stringify(founder),

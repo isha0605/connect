@@ -489,6 +489,7 @@ def search_partners(
 	category = _normalize_multi(category)
 	product = _normalize_multi(product)
 	served_country = _normalize_multi(served_country)
+	language = _normalize_multi(language)
 
 	filters = list(BASE_PARTNER_FILTERS)
 	for value, field in [
@@ -1267,6 +1268,7 @@ def get_my_profile(with_draft=False) -> dict:
 		"migrations": [row.migration_path for row in doc.migrations],
 		"served_countries": [row.country for row in doc.served_countries],
 		"delivery_options": [row.delivery_mode for row in doc.delivery_options],
+		"languages": [row.language for row in doc.languages],
 		"founder": {field: founder.get(field) for field in _FOUNDER_FIELDS} if founder else {},
 		"photos": [{"image": row.image, "video": row.video} for row in doc.photos],
 		"offices": [{"city": row.city, "address": row.address} for row in doc.offices],
@@ -1291,6 +1293,7 @@ def _profile_options() -> dict:
 		"migrations": frappe.get_all("Migration Path", pluck="name", order_by="name asc"),
 		"industries": frappe.get_all("Industry", pluck="name", order_by="name asc"),
 		"delivery_modes": frappe.get_all("Delivery Mode", pluck="name", order_by="name asc"),
+		"languages": frappe.get_all("FC Language", pluck="name", order_by="name asc"),
 		"categories": sorted(set(frappe.get_all("Partner Success Story", filters={"category": ["is", "set"]}, pluck="category"))),
 	}
 

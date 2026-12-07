@@ -83,6 +83,7 @@ export function useProfileView({ profile, stories, isEditing, selectedStoryIndus
 			// The partner's own picks, then the apps their success stories name on frappe.io.
 			apps: [...new Set([...(p.apps || []), ...(p.story_apps || [])])].map((app) => ({ label: app, logo: logos[app] || "" })),
 			migrations: p.migrations || [],
+			languages: p.languages || [],
 		}
 	})
 

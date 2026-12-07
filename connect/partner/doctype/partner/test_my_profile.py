@@ -110,6 +110,17 @@ class IntegrationTestMyProfile(IntegrationTestCase):
 		self.assertEqual(profile["delivery_options"], ["Remote", "Onsite"])
 		self.assertIn("Onsite", profile["options"]["delivery_modes"])
 
+	def test_admin_picks_languages(self):
+		for language in ("_Test Tamil", "_Test Swahili"):
+			if not frappe.db.exists("FC Language", language):
+				frappe.get_doc({"doctype": "FC Language", "title": language}).insert(ignore_permissions=True)
+		frappe.set_user(ADMIN)
+		update_my_partner_profile(languages=frappe.as_json(["_Test Tamil", "_Test Swahili"]))
+
+		profile = get_my_profile()
+		self.assertEqual(profile["languages"], ["_Test Tamil", "_Test Swahili"])
+		self.assertIn("_Test Swahili", profile["options"]["languages"])
+
 	def test_admin_edits_only_own_partner(self):
 		frappe.set_user(OTHER_ADMIN)
 		update_my_partner_profile(website="https://other.example.test")
