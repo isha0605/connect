@@ -176,7 +176,7 @@ function send() {
 	if (Object.keys(errors.value).length) return
 	if (isGuest.value) {
 		keepAnswers()
-		goToSignIn({ screen: "signup", next: AFTER_SIGN_UP })
+		goToSignIn({ screen: "login", next: AFTER_SIGN_UP })
 		return
 	}
 

@@ -32,15 +32,20 @@ BUYER, PARTNER = "buyer", "partner"
 
 
 def send_sign_in_code(email, details=None):
-	"""Email a code to any address. A disabled account gets a notice instead, so nobody can
-	tell from the reply whether an account exists or is disabled. Returns the code only with
-	demo sign-in on (see connect.auth.email_code.demo_sign_in)."""
+	"""Email a code to any address. On log in, a disabled account gets a notice instead, so
+	nobody can tell from the reply whether an account exists or is disabled. A sign-up for an
+	email that has an account is refused, so the person logs in to it instead of thinking they
+	made a new company. Returns the code only with demo sign-in on (see
+	connect.auth.email_code.demo_sign_in)."""
 	user = find_user(email)
+	if user and (details or {}).get("flow") == PARTNER:
+		check_email_is_not_a_customer(email)
+	if user and is_sign_up(details):
+		frappe.throw(_("This email is already registered. Log in instead."), RegisteredEmailError)
+
 	if user and not user.enabled:
 		send_disabled_notice(email)
 	elif user:
-		if (details or {}).get("flow") == PARTNER:
-			check_email_is_not_a_customer(email)
 		return EmailCode(email).send(_("{0} is your Frappe Connect sign-in code"), _("Sign in to Frappe Connect"))
 	else:
 		if (details or {}).get("company_name"):
@@ -172,6 +177,16 @@ def check_company_is_free(company_name):
 			_("{0} is already registered. Ask your team admin to add you instead.").format(company_name),
 			frappe.ValidationError,
 		)
+
+
+class RegisteredEmailError(frappe.ValidationError):
+	"""A sign-up for an email that already has an account."""
+
+
+def is_sign_up(details) -> bool:
+	"""The sign-up form sends the person's name with the email; Log in and Resend send the email
+	alone."""
+	return bool((details or {}).get("full_name"))
 
 
 class CustomerEmailError(frappe.ValidationError):
