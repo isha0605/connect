@@ -28,19 +28,23 @@ function logOut() {
 </script>
 
 <template>
-	<div class="px-2 pb-2">
-		<Dropdown :options="menuItems" side="top" align="start">
-			<button
-				type="button"
-				class="flex h-9 w-full items-center gap-2 rounded px-1 text-left hover:bg-surface-gray-3"
-				:aria-label="`Account menu for ${name}`"
-			>
-				<Avatar :label="name" size="sm" />
-				<template v-if="!isCollapsed">
-					<span class="flex-1 truncate text-base text-ink-gray-8">{{ name }}</span>
-					<span class="lucide-chevrons-up-down size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
-				</template>
-			</button>
+	<!-- The same box, radius and states as frappe-ui's SidebarHeader trigger, so the two ends match. -->
+	<div class="flex h-12 shrink-0 items-center px-1">
+		<Dropdown :options="menuItems" side="top" align="start" match-trigger-width>
+			<template v-slot="{ open }">
+				<button
+					type="button"
+					class="flex h-10 w-full items-center gap-2 rounded-4 px-1.5 text-left"
+					:class="open ? 'bg-surface-elevation-2 shadow-sm' : 'hover:bg-surface-gray-3'"
+					:aria-label="`Account menu for ${name}`"
+				>
+					<Avatar :label="name" size="lg" />
+					<template v-if="!isCollapsed">
+						<span class="flex-1 truncate text-base text-ink-gray-8">{{ name }}</span>
+						<span class="lucide-chevrons-up-down size-4 shrink-0 text-ink-gray-7" aria-hidden="true" />
+					</template>
+				</button>
+			</template>
 		</Dropdown>
 	</div>
 </template>
