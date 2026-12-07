@@ -14,6 +14,8 @@ from connect.partner.doctype.partner.partner import VERIFIED
 from connect.partner.doctype.partner.test_partner import make_partner
 from connect.roles import CONSULTANT_ROLE
 
+PHONE = "+91-9876543210"
+
 
 def new_email(tag):
 	return f"_test_auth_{tag}_{frappe.generate_hash(length=6)}@example.com".lower()
@@ -118,11 +120,11 @@ class IntegrationTestEmailCodeSignIn(IntegrationTestCase):
 	def test_a_buyer_signs_up_with_their_company(self):
 		email = new_email("buyer")
 		company = f"_Test Auth Co {frappe.generate_hash(length=6)}"
-		send_code(email, full_name="Meera Iyer", company_name=company, country="India")
+		send_code(email, full_name="Meera Iyer", company_name=company, country="India", phone=PHONE)
 		result = verify_code(email, self.code_sent())
 
 		user = frappe.get_doc("User", email)
-		self.assertEqual((user.full_name, user.user_type), ("Meera Iyer", "Website User"))
+		self.assertEqual((user.full_name, user.user_type, user.phone), ("Meera Iyer", "Website User", PHONE))
 		self.assertEqual(frappe.db.get_value("Customer", company, "country"), "India")
 		self.assertTrue(
 			frappe.db.exists("Customer Team Member", {"customer": company, "user": email, "access": "Owner"})
@@ -133,7 +135,7 @@ class IntegrationTestEmailCodeSignIn(IntegrationTestCase):
 	def test_the_person_signing_up_is_recorded_as_making_their_records_not_guest(self):
 		email = new_email("owner")
 		company = f"_Test Auth Owner Co {frappe.generate_hash(length=6)}"
-		send_code(email, full_name="Meera Iyer", company_name=company, country="India")
+		send_code(email, full_name="Meera Iyer", company_name=company, country="India", phone=PHONE)
 		verify_code(email, self.code_sent())
 		member = frappe.db.get_value("Customer Team Member", {"user": email}, "name")
 		for doctype, name in (("User", email), ("Customer", company), ("Customer Team Member", member)):
@@ -146,17 +148,54 @@ class IntegrationTestEmailCodeSignIn(IntegrationTestCase):
 		send_code(email)
 		code = self.code_sent()
 		first = verify_code(email, code)
-		self.assertEqual(first, {"needs_profile": True, "missing": ["full_name", "company_name"]})
+		self.assertEqual(first, {"needs_profile": True, "missing": ["full_name", "company_name", "country", "phone"]})
 		self.assertFalse(frappe.db.exists("User", email))
 		self.login_manager.login_as.assert_not_called()
 
 		company = f"_Test Auth Late Co {frappe.generate_hash(length=6)}"
-		verify_code(email, code, full_name="Ravi Rao", company_name=company)  # the same code
+		verify_code(email, code, full_name="Ravi Rao", company_name=company, country="India", phone=PHONE)  # same code
 		self.assertTrue(frappe.db.exists("Customer Team Member", {"customer": company, "user": email}))
+		self.assertEqual(frappe.db.get_value("User", email, "location"), "India")
+		self.assertEqual(frappe.db.get_value("Customer", company, "country"), "India")
+		self.assertEqual(frappe.db.get_value("User", email, "phone"), PHONE)
+
+	def test_a_sign_up_without_a_country_makes_no_account(self):
+		email = new_email("no_country")
+		company = f"_Test Auth No Country {frappe.generate_hash(length=6)}"
+		send_code(email, full_name="Meera Iyer", company_name=company, phone=PHONE)
+		result = verify_code(email, self.code_sent())
+
+		self.assertEqual(result, {"needs_profile": True, "missing": ["country"]})
+		self.assertFalse(frappe.db.exists("User", email))
+		self.assertFalse(frappe.db.exists("Customer", company))
+		self.login_manager.login_as.assert_not_called()
+
+	def test_a_sign_up_without_a_contact_number_makes_no_account(self):
+		email = new_email("no_phone")
+		company = f"_Test Auth No Phone {frappe.generate_hash(length=6)}"
+		send_code(email, full_name="Meera Iyer", company_name=company, country="India")
+		result = verify_code(email, self.code_sent())
+
+		self.assertEqual(result, {"needs_profile": True, "missing": ["phone"]})
+		self.assertFalse(frappe.db.exists("User", email))
+		self.assertFalse(frappe.db.exists("Customer", company))
+
+	def test_a_contact_number_needs_seven_to_twenty_digits(self):
+		for phone in ("+91-1234", "+91-" + "9" * 20, "call me", " "):
+			with self.assertRaises(frappe.ValidationError, msg=phone):
+				send_code(new_email("bad_phone"), full_name="A B", country="India", phone=phone)
+
+	def test_a_partner_needs_a_country_and_a_contact_number_too(self):
+		email = new_email("partner_no_country")
+		send_code(email, full_name="Neha Shah", flow="partner")
+		result = verify_code(email, self.code_sent())
+
+		self.assertEqual(result, {"needs_profile": True, "missing": ["country", "phone"]})
+		self.assertFalse(frappe.db.exists("User", email))
 
 	def test_a_partner_signs_up_without_becoming_a_customer(self):
 		email = new_email("partner")
-		send_code(email, full_name="Neha Shah", flow="partner")
+		send_code(email, full_name="Neha Shah", country="India", phone=PHONE, flow="partner")
 		verify_code(email, self.code_sent())
 		self.assertTrue(frappe.db.exists("User", email))
 		self.assertFalse(frappe.db.exists("Customer Team Member", {"user": email}))
@@ -195,13 +234,16 @@ class IntegrationTestEmailCodeSignIn(IntegrationTestCase):
 		send_code(email)
 		with patch("connect.auth.accounts.create_user") as create_user:
 			with self.assertRaisesRegex(frappe.ValidationError, "already registered"):
-				verify_code(email, self.code_sent(), full_name="A B", company_name=company)
+				verify_code(
+					email, self.code_sent(), full_name="A B", company_name=company, country="India", phone=PHONE
+				)
 		create_user.assert_not_called()
 		self.assertFalse(frappe.db.exists("User", email))
 
 	def test_sign_ups_stop_past_the_hourly_cap(self):
 		email = new_email("cap")
-		send_code(email, full_name="A B", company_name=f"_Test Auth Cap {frappe.generate_hash(length=6)}")
+		company = f"_Test Auth Cap {frappe.generate_hash(length=6)}"
+		send_code(email, full_name="A B", company_name=company, country="India", phone=PHONE)
 		with patch("frappe.db.get_creation_count", return_value=10_000):
 			self.assertRaises(frappe.TooManyRequestsError, verify_code, email, self.code_sent())
 		self.assertFalse(frappe.db.exists("User", email))
@@ -257,7 +299,7 @@ class IntegrationTestEmailCodeSignIn(IntegrationTestCase):
 	def test_someone_on_a_customer_team_cannot_be_made_a_consultant(self):
 		email = new_email("guard")
 		company = f"_Test Auth Guard {frappe.generate_hash(length=6)}"
-		send_code(email, full_name="Asha Mehta", company_name=company)
+		send_code(email, full_name="Asha Mehta", company_name=company, country="India", phone=PHONE)
 		verify_code(email, self.code_sent())
 		user = frappe.get_doc("User", email)
 		user.append("roles", {"role": CONSULTANT_ROLE})
