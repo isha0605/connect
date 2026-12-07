@@ -32,7 +32,9 @@ export function onPreviewChange(partner, callback) {
 // The saved record (get_partner_document's shape) with the builder's draft laid over it.
 export function withPreview(doc, draft) {
 	const { founder, apps, migrations, languages, industries, photos, success_stories, ...fields } = draft
-	const others = (doc.team || []).filter((member) => !member.is_founder)
+	// The builder edits the first founder only, so co-founders stay as saved.
+	const editedFounder = (doc.team || []).find((member) => member.is_founder)
+	const others = (doc.team || []).filter((member) => member !== editedFounder)
 	return {
 		...doc,
 		...fields,

@@ -121,6 +121,25 @@ class IntegrationTestMyProfile(IntegrationTestCase):
 		self.assertEqual(profile["languages"], ["_Test Tamil", "_Test Swahili"])
 		self.assertIn("_Test Swahili", profile["options"]["languages"])
 
+	def test_every_founder_signs_and_the_builder_edits_the_first(self):
+		partner = frappe.get_doc("Partner", PARTNER)
+		partner.set(
+			"team",
+			[
+				{"member_name": "Asha Rao", "is_founder": 1},
+				{"member_name": "Ravi Iyer", "is_founder": 1},
+				{"member_name": "Meena Das", "is_founder": 0},
+			],
+		)
+		partner.save(ignore_permissions=True)
+		frappe.set_user(ADMIN)
+
+		update_my_partner_profile(founder={"member_name": "Asha R."})
+
+		profile = get_my_profile()
+		self.assertEqual(profile["founder"]["member_name"], "Asha R.")
+		self.assertEqual([founder["member_name"] for founder in profile["founders"]], ["Asha R.", "Ravi Iyer"])
+
 	def test_admin_edits_only_own_partner(self):
 		frappe.set_user(OTHER_ADMIN)
 		update_my_partner_profile(website="https://other.example.test")

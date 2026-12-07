@@ -54,6 +54,7 @@ export const SAMPLE_PROFILE = {
 	migrations: ["Tally to ERPNext"],
 	languages: ["English", "Tamil"],
 	founder: { member_name: "Asha Rao", designation: "Founder and CEO", bio: "Twenty years in manufacturing IT." },
+	founders: [{ member_name: "Asha Rao", designation: "Founder and CEO", bio: "Twenty years in manufacturing IT." }],
 	photos: [],
 	success_stories: [{ client_name: "Refex", headline: "Refex runs its plants on ERPNext", category: "Manufacturing" }],
 	industries: ["Manufacturing", "Textile Manufacturing"],
@@ -80,7 +81,7 @@ export const LIMITS = {
 	"founder.member_name": { limit: 60, label: "Founder name", tab: "founder" },
 	"founder.designation": { limit: 40, label: "Founder role", tab: "founder" },
 	"founder.bio": { limit: 280, label: "Founder bio", tab: "founder" },
-	origin_story: { limit: 400, label: "How we got here", tab: "story" },
+	origin_story: { limit: 800, label: "How we got here", tab: "story" },
 }
 export const STORY_LIMITS = { client_name: 40, headline: 90 }
 // An office's limits and how many a profile lists, as Partner.validate_offices checks them.
