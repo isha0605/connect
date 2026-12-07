@@ -274,7 +274,6 @@ fixtures = [
 # for logged-out visitors. See connect/api/studio_scripts.py.
 override_whitelisted_methods = {
 	"frappe.studio.api.get_studio_page_scripts": "connect.api.studio_scripts.get_studio_page_scripts",
-	"frappe.studio.api.get_custom_vue_components": "connect.api.studio_scripts.get_custom_vue_components",
 }
 
 override_doctype_class = {
