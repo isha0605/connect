@@ -2,6 +2,7 @@ import { onScopeDispose, ref } from "vue"
 import { call, toast, useColorScheme } from "frappe-ui"
 import { startTracking, visitorId } from "@app/utils/tracking"
 import { stashRegistration, usePartnerRegistration } from "@app/utils/partnerRegistration"
+import { useContactNumber } from "@app/utils/contactNumber"
 
 const OTP_PREFIX = "otp-digit-"
 const STYLE_ID = "connect-otp-input-style"
@@ -22,9 +23,10 @@ function errorText(err, fallback) {
 }
 
 // Sign in and sign up with an emailed code (connect.api.auth): email (and, to sign up, name,
-// company and country) -> send_code -> the 6-digit code -> verify_code, which signs the person
-// in and says where to go. A new email that came through "Log in" is asked for its profile
-// (name and company) before its account is made, with the same code.
+// company, country and contact number) -> send_code -> the 6-digit code -> verify_code, which
+// signs the person in and says where to go. A new email that came through "Log in" is asked for
+// its profile (name, company, country and contact number) before its account is made, with the
+// same code.
 export default function setup(context) {
 	// Pages with the sidebar apply the person's Light, Dark or System choice through its Theme menu;
 	// this page has no sidebar, so it applies the choice itself.
@@ -47,6 +49,11 @@ export default function setup(context) {
 		otp6,
 	} = context
 	const registration = usePartnerRegistration(() => context.partnershipCountries?.data || [])
+	// The sign-up form and the profile step share one contact number, as they share the country.
+	const phone = useContactNumber(
+		() => context.partnershipCountries?.data || [],
+		() => signupCountry.value,
+	)
 	const { partnershipWizardOpen, partnershipEmail, partnershipCountry } = registration
 	const digits = [otp1, otp2, otp3, otp4, otp5, otp6]
 
@@ -57,10 +64,9 @@ export default function setup(context) {
 		if (!path.startsWith("/") || path.startsWith("//")) return ""
 		return path.startsWith("/connect/") || path === "/connect" ? path : `/connect${path}`
 	}
-	// The sidebar's Log in asks for that screen; anything else sent here with a page to go
-	// back to (checkout, the sidebar's Sign up) starts on Create your account.
-	if (route.query.screen === "login") authStep.value = "login"
-	else if (next || route.query.screen === "signup") authStep.value = "signup"
+	// Log in comes first, since most people sent here already have an account; only a link that
+	// asks for Create your account starts there.
+	authStep.value = route.query.screen === "signup" ? "signup" : "login"
 
 	const signupCompany = ref("")
 	// "Become a partner" signs up a partner: no company here (the wizard has it), and Partner
@@ -129,6 +135,7 @@ export default function setup(context) {
 			Object.assign(params, {
 				full_name: String(fullName.value || "").trim(),
 				country: signupCountry.value || undefined,
+				phone: phone.contact() || undefined,
 				flow: signupFlow.value,
 			})
 			if (signupFlow.value === "buyer") params.company_name = String(signupCompany.value || "").trim()
@@ -140,7 +147,7 @@ export default function setup(context) {
 						? "Enter your company name."
 						: !params.country
 							? "Select your country."
-							: ""
+							: phone.error()
 			if (missing) {
 				authError.value = missing
 				return
@@ -201,8 +208,15 @@ export default function setup(context) {
 		if (authStep.value === "profile") {
 			params.full_name = String(profileName.value || "").trim()
 			params.company_name = String(profileCompany.value || "").trim() || undefined
-			if (!params.full_name) {
-				authError.value = "Enter your full name."
+			params.country = signupCountry.value || undefined
+			params.phone = phone.contact() || undefined
+			const missing = !params.full_name
+				? "Enter your full name."
+				: !params.country
+					? "Select your country."
+					: phone.error()
+			if (missing) {
+				authError.value = missing
 				return
 			}
 		}
@@ -230,8 +244,11 @@ export default function setup(context) {
 		authStep.value = otpOrigin.value
 	}
 
+	// Moving between Log in and Create your account keeps the email typed on the other screen.
 	function showScreen(step) {
 		authError.value = ""
+		if (step === "login" && !loginEmail.value) loginEmail.value = signupEmail.value
+		if (step === "signup" && !signupEmail.value) signupEmail.value = loginEmail.value
 		authStep.value = step
 	}
 
@@ -353,6 +370,11 @@ export default function setup(context) {
 		useDifferentEmail,
 		showScreen,
 		startPartnerSignup,
+		signupPhone: phone.number,
+		signupIsdSearch: phone.isdSearch,
+		signupIsd: phone.isd,
+		signupIsdOptions: phone.isdOptions,
+		pickSignupIsd: phone.pickIsd,
 		...registration,
 		proceedPartnership,
 	}

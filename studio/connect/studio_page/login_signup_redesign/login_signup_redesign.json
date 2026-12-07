@@ -385,6 +385,321 @@
           },
           {
            "baseStyles": {
+            "display": "flex",
+            "flexDirection": "column",
+            "marginBottom": "16px"
+           },
+           "children": [
+            {
+             "baseStyles": {
+              "color": "var(--ink-gray-7, #525252)",
+              "fontWeight": "500",
+              "marginBottom": "6px"
+             },
+             "componentId": "signup-phone-label",
+             "componentName": "TextBlock",
+             "componentProps": {
+              "fontSize": "text-sm",
+              "tag": "span",
+              "text": "Contact number"
+             },
+             "componentSlots": {}
+            },
+            {
+             "baseStyles": {
+              "backgroundColor": "var(--surface-gray-2)",
+              "border": "1px solid var(--outline-gray-1)",
+              "borderRadius": "8px",
+              "display": "flex",
+              "height": "28px",
+              "overflow": "hidden"
+             },
+             "children": [
+              {
+               "componentId": "signup-isd-popover-138",
+               "componentName": "Popover",
+               "componentProps": {
+                "align": "start",
+                "bare": true,
+                "side": "bottom"
+               },
+               "componentSlots": {
+                "default": {
+                 "parentBlockId": "signup-isd-popover-138",
+                 "slotContent": [
+                  {
+                   "baseStyles": {
+                    "backgroundColor": "var(--surface-elevation-1)",
+                    "borderRadius": "12px",
+                    "boxShadow": "0px 0px 1px rgba(0, 0, 0, 0.2), 0px 1px 3px rgba(0, 0, 0, 0.05), 0px 10px 24px -3px rgba(0, 0, 0, 0.1)",
+                    "marginTop": "4px",
+                    "maxHeight": "240px",
+                    "overflowY": "auto",
+                    "padding": "4px",
+                    "width": "256px"
+                   },
+                   "children": [
+                    {
+                     "baseStyles": {
+                      "marginBottom": "4px"
+                     },
+                     "componentId": "signup-isd-search-135",
+                     "componentName": "TextInput",
+                     "componentProps": {
+                      "modelValue": {
+                       "$type": "variable",
+                       "name": "signupIsdSearch"
+                      },
+                      "placeholder": "Search country...",
+                      "size": "sm",
+                      "type": "text",
+                      "variant": "outline"
+                     },
+                     "componentSlots": {}
+                    },
+                    {
+                     "baseStyles": {
+                      "display": "flex",
+                      "flexDirection": "column",
+                      "flexWrap": "nowrap",
+                      "gap": "0px"
+                     },
+                     "children": [
+                      {
+                       "baseStyles": {
+                        "alignItems": "center",
+                        "backgroundColor": "{{ signupIsd && signupIsd.name === dataItem.name ? 'var(--surface-gray-2)' : '' }}",
+                        "borderRadius": "8px",
+                        "cursor": "pointer",
+                        "display": "flex",
+                        "gap": "8px",
+                        "padding": "6px 8px"
+                       },
+                       "children": [
+                        {
+                         "baseStyles": {
+                          "display": "flex"
+                         },
+                         "componentId": "signup-html-131",
+                         "componentName": "HTML",
+                         "componentProps": {
+                          "html": "{{ dataItem.code ? '<img src=\"https://flagcdn.com/w20/' + dataItem.code + '.png\" alt=\"\" style=\"display:block;width:16px;height:12px;object-fit:cover\">' : '' }}"
+                         },
+                         "componentSlots": {}
+                        },
+                        {
+                         "baseStyles": {
+                          "color": "var(--ink-gray-7)",
+                          "flex": "1",
+                          "fontSize": "13px",
+                          "fontWeight": "420",
+                          "letterSpacing": "0.02em",
+                          "lineHeight": "1.15",
+                          "overflow": "hidden",
+                          "textOverflow": "ellipsis",
+                          "whiteSpace": "nowrap"
+                         },
+                         "componentId": "signup-txt-132",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-sm",
+                          "tag": "span",
+                          "text": "{{ dataItem.name }}"
+                         },
+                         "componentSlots": {}
+                        },
+                        {
+                         "baseStyles": {
+                          "color": "var(--ink-gray-5)",
+                          "fontSize": "13px",
+                          "fontWeight": "420",
+                          "letterSpacing": "0.02em",
+                          "lineHeight": "1.15"
+                         },
+                         "componentId": "signup-txt-133",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-sm",
+                          "tag": "span",
+                          "text": "{{ dataItem.isd }}"
+                         },
+                         "componentSlots": {}
+                        }
+                       ],
+                       "classes": [
+                        "hover:bg-surface-gray-2"
+                       ],
+                       "componentEvents": {
+                        "click": {
+                         "action": "Run Script",
+                         "event": "click",
+                         "script": "pickSignupIsd(dataItem.name); close();"
+                        }
+                       },
+                       "componentId": "signup-isd-row-134",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "componentSlots": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "componentId": "signup-isd-list-136",
+                     "componentName": "Repeater",
+                     "componentProps": {
+                      "data": "{{ signupIsdOptions }}",
+                      "dataKey": "name",
+                      "emptyStateMessage": "No countries found"
+                     },
+                     "componentSlots": {}
+                    }
+                   ],
+                   "componentId": "signup-isd-panel-137",
+                   "componentName": "container",
+                   "componentProps": {},
+                   "componentSlots": {},
+                   "originalElement": "div"
+                  }
+                 ],
+                 "slotId": "signup-isd-popover-138:default",
+                 "slotName": "default"
+                },
+                "trigger": {
+                 "parentBlockId": "signup-isd-popover-138",
+                 "slotContent": [
+                  {
+                   "baseStyles": {
+                    "alignItems": "center",
+                    "borderRight": "1px solid var(--outline-gray-1)",
+                    "cursor": "pointer",
+                    "display": "flex",
+                    "gap": "16px",
+                    "height": "100%",
+                    "padding": "0px 8px"
+                   },
+                   "children": [
+                    {
+                     "baseStyles": {
+                      "alignItems": "center",
+                      "display": "{{ signupIsd ? 'flex' : 'none' }}",
+                      "gap": "4px"
+                     },
+                     "children": [
+                      {
+                       "baseStyles": {
+                        "display": "flex"
+                       },
+                       "componentId": "signup-html-125",
+                       "componentName": "HTML",
+                       "componentProps": {
+                        "html": "{{ signupIsd && signupIsd.code ? '<img src=\"https://flagcdn.com/w20/' + signupIsd.code + '.png\" alt=\"\" style=\"display:block;width:16px;height:12px;object-fit:cover\">' : '' }}"
+                       },
+                       "componentSlots": {}
+                      },
+                      {
+                       "baseStyles": {
+                        "color": "var(--ink-gray-6)",
+                        "fontSize": "13px",
+                        "fontWeight": "420",
+                        "letterSpacing": "0.02em",
+                        "lineHeight": "1.15"
+                       },
+                       "componentId": "signup-txt-126",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-sm",
+                        "tag": "span",
+                        "text": "{{ signupIsd ? signupIsd.isd : '' }}"
+                       },
+                       "componentSlots": {}
+                      }
+                     ],
+                     "componentId": "signup-box-127",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "componentSlots": {},
+                     "originalElement": "div"
+                    },
+                    {
+                     "baseStyles": {
+                      "color": "var(--ink-gray-5)",
+                      "display": "{{ signupIsd ? 'none' : 'inline' }}",
+                      "fontSize": "13px",
+                      "fontWeight": "420",
+                      "letterSpacing": "0.02em",
+                      "lineHeight": "1.15"
+                     },
+                     "componentId": "signup-txt-128",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-sm",
+                      "tag": "span",
+                      "text": "+"
+                     },
+                     "componentSlots": {}
+                    },
+                    {
+                     "baseStyles": {
+                      "color": "var(--ink-gray-5)",
+                      "display": "flex"
+                     },
+                     "componentId": "signup-html-129",
+                     "componentName": "HTML",
+                     "componentProps": {
+                      "html": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg>"
+                     },
+                     "componentSlots": {}
+                    }
+                   ],
+                   "classes": [
+                    "hover:bg-surface-gray-3"
+                   ],
+                   "componentId": "signup-isd-trigger-130",
+                   "componentName": "container",
+                   "componentProps": {},
+                   "componentSlots": {},
+                   "originalElement": "div"
+                  }
+                 ],
+                 "slotId": "signup-isd-popover-138:trigger",
+                 "slotName": "trigger"
+                }
+               }
+              },
+              {
+               "baseStyles": {
+                "flex": "1",
+                "height": "100%"
+               },
+               "componentId": "signup-phone-input",
+               "componentName": "TextInput",
+               "componentProps": {
+                "modelValue": {
+                 "$type": "variable",
+                 "name": "signupPhone"
+                },
+                "placeholder": "Mobile number",
+                "size": "sm",
+                "type": "tel",
+                "variant": "ghost"
+               },
+               "componentSlots": {}
+              }
+             ],
+             "componentId": "signup-phone-box",
+             "componentName": "container",
+             "componentProps": {},
+             "componentSlots": {},
+             "originalElement": "div"
+            }
+           ],
+           "componentId": "signup-phone-field",
+           "componentName": "container",
+           "componentProps": {},
+           "componentSlots": {},
+           "originalElement": "div"
+          },
+          {
+           "baseStyles": {
             "color": "var(--ink-red-4, #e03636)",
             "display": "{{ authError ? 'block' : 'none' }}",
             "marginBottom": "4px",
@@ -1204,6 +1519,531 @@
             }
            ],
            "componentId": "profile-company-field",
+           "componentName": "container",
+           "componentProps": {},
+           "componentSlots": {},
+           "originalElement": "div"
+          },
+          {
+           "baseStyles": {
+            "display": "flex",
+            "flexDirection": "column",
+            "marginBottom": "16px"
+           },
+           "children": [
+            {
+             "baseStyles": {
+              "color": "var(--ink-gray-7, #525252)",
+              "fontWeight": "500",
+              "marginBottom": "6px"
+             },
+             "componentId": "profile-country-label",
+             "componentName": "TextBlock",
+             "componentProps": {
+              "fontSize": "text-sm",
+              "tag": "span",
+              "text": "Country"
+             },
+             "componentSlots": {}
+            },
+            {
+             "baseStyles": {
+              "width": "100%"
+             },
+             "componentId": "profile-country-input",
+             "componentName": "Select",
+             "componentProps": {
+              "modelValue": {
+               "$type": "variable",
+               "name": "signupCountry"
+              },
+              "options": [
+               {
+                "label": "India",
+                "value": "India"
+               },
+               {
+                "label": "United States",
+                "value": "United States"
+               },
+               {
+                "label": "United Kingdom",
+                "value": "United Kingdom"
+               },
+               {
+                "label": "Canada",
+                "value": "Canada"
+               },
+               {
+                "label": "Australia",
+                "value": "Australia"
+               },
+               {
+                "label": "Philippines",
+                "value": "Philippines"
+               },
+               {
+                "label": "Indonesia",
+                "value": "Indonesia"
+               },
+               {
+                "label": "Myanmar",
+                "value": "Myanmar"
+               },
+               {
+                "label": "Pakistan",
+                "value": "Pakistan"
+               },
+               {
+                "label": "Singapore",
+                "value": "Singapore"
+               },
+               {
+                "label": "Bangladesh",
+                "value": "Bangladesh"
+               },
+               {
+                "label": "China",
+                "value": "China"
+               },
+               {
+                "label": "Sri Lanka",
+                "value": "Sri Lanka"
+               },
+               {
+                "label": "Thailand",
+                "value": "Thailand"
+               },
+               {
+                "label": "Vietnam",
+                "value": "Vietnam"
+               },
+               {
+                "label": "Saudi Arabia",
+                "value": "Saudi Arabia"
+               },
+               {
+                "label": "UAE",
+                "value": "UAE"
+               },
+               {
+                "label": "Egypt",
+                "value": "Egypt"
+               },
+               {
+                "label": "Qatar",
+                "value": "Qatar"
+               },
+               {
+                "label": "Kuwait",
+                "value": "Kuwait"
+               },
+               {
+                "label": "Oman",
+                "value": "Oman"
+               },
+               {
+                "label": "Bahrain",
+                "value": "Bahrain"
+               },
+               {
+                "label": "Iraq",
+                "value": "Iraq"
+               },
+               {
+                "label": "Jordan",
+                "value": "Jordan"
+               },
+               {
+                "label": "Libya",
+                "value": "Libya"
+               },
+               {
+                "label": "Yemen",
+                "value": "Yemen"
+               },
+               {
+                "label": "Kenya",
+                "value": "Kenya"
+               },
+               {
+                "label": "Tanzania",
+                "value": "Tanzania"
+               },
+               {
+                "label": "Congo - Kinshasa",
+                "value": "Congo - Kinshasa"
+               },
+               {
+                "label": "Ghana",
+                "value": "Ghana"
+               },
+               {
+                "label": "Mauritius",
+                "value": "Mauritius"
+               },
+               {
+                "label": "Nigeria",
+                "value": "Nigeria"
+               },
+               {
+                "label": "South Africa",
+                "value": "South Africa"
+               },
+               {
+                "label": "Uganda",
+                "value": "Uganda"
+               },
+               {
+                "label": "Germany",
+                "value": "Germany"
+               },
+               {
+                "label": "France",
+                "value": "France"
+               },
+               {
+                "label": "Italy",
+                "value": "Italy"
+               },
+               {
+                "label": "Malta",
+                "value": "Malta"
+               },
+               {
+                "label": "Netherlands",
+                "value": "Netherlands"
+               },
+               {
+                "label": "Spain",
+                "value": "Spain"
+               },
+               {
+                "label": "Switzerland",
+                "value": "Switzerland"
+               }
+              ],
+              "placeholder": "Select a country"
+             },
+             "componentSlots": {}
+            }
+           ],
+           "componentId": "profile-country-field",
+           "componentName": "container",
+           "componentProps": {},
+           "componentSlots": {},
+           "originalElement": "div"
+          },
+          {
+           "baseStyles": {
+            "display": "flex",
+            "flexDirection": "column",
+            "marginBottom": "16px"
+           },
+           "children": [
+            {
+             "baseStyles": {
+              "color": "var(--ink-gray-7, #525252)",
+              "fontWeight": "500",
+              "marginBottom": "6px"
+             },
+             "componentId": "profile-phone-label",
+             "componentName": "TextBlock",
+             "componentProps": {
+              "fontSize": "text-sm",
+              "tag": "span",
+              "text": "Contact number"
+             },
+             "componentSlots": {}
+            },
+            {
+             "baseStyles": {
+              "backgroundColor": "var(--surface-gray-2)",
+              "border": "1px solid var(--outline-gray-1)",
+              "borderRadius": "8px",
+              "display": "flex",
+              "height": "28px",
+              "overflow": "hidden"
+             },
+             "children": [
+              {
+               "componentId": "profile-isd-popover-138",
+               "componentName": "Popover",
+               "componentProps": {
+                "align": "start",
+                "bare": true,
+                "side": "bottom"
+               },
+               "componentSlots": {
+                "default": {
+                 "parentBlockId": "profile-isd-popover-138",
+                 "slotContent": [
+                  {
+                   "baseStyles": {
+                    "backgroundColor": "var(--surface-elevation-1)",
+                    "borderRadius": "12px",
+                    "boxShadow": "0px 0px 1px rgba(0, 0, 0, 0.2), 0px 1px 3px rgba(0, 0, 0, 0.05), 0px 10px 24px -3px rgba(0, 0, 0, 0.1)",
+                    "marginTop": "4px",
+                    "maxHeight": "240px",
+                    "overflowY": "auto",
+                    "padding": "4px",
+                    "width": "256px"
+                   },
+                   "children": [
+                    {
+                     "baseStyles": {
+                      "marginBottom": "4px"
+                     },
+                     "componentId": "profile-isd-search-135",
+                     "componentName": "TextInput",
+                     "componentProps": {
+                      "modelValue": {
+                       "$type": "variable",
+                       "name": "signupIsdSearch"
+                      },
+                      "placeholder": "Search country...",
+                      "size": "sm",
+                      "type": "text",
+                      "variant": "outline"
+                     },
+                     "componentSlots": {}
+                    },
+                    {
+                     "baseStyles": {
+                      "display": "flex",
+                      "flexDirection": "column",
+                      "flexWrap": "nowrap",
+                      "gap": "0px"
+                     },
+                     "children": [
+                      {
+                       "baseStyles": {
+                        "alignItems": "center",
+                        "backgroundColor": "{{ signupIsd && signupIsd.name === dataItem.name ? 'var(--surface-gray-2)' : '' }}",
+                        "borderRadius": "8px",
+                        "cursor": "pointer",
+                        "display": "flex",
+                        "gap": "8px",
+                        "padding": "6px 8px"
+                       },
+                       "children": [
+                        {
+                         "baseStyles": {
+                          "display": "flex"
+                         },
+                         "componentId": "profile-html-131",
+                         "componentName": "HTML",
+                         "componentProps": {
+                          "html": "{{ dataItem.code ? '<img src=\"https://flagcdn.com/w20/' + dataItem.code + '.png\" alt=\"\" style=\"display:block;width:16px;height:12px;object-fit:cover\">' : '' }}"
+                         },
+                         "componentSlots": {}
+                        },
+                        {
+                         "baseStyles": {
+                          "color": "var(--ink-gray-7)",
+                          "flex": "1",
+                          "fontSize": "13px",
+                          "fontWeight": "420",
+                          "letterSpacing": "0.02em",
+                          "lineHeight": "1.15",
+                          "overflow": "hidden",
+                          "textOverflow": "ellipsis",
+                          "whiteSpace": "nowrap"
+                         },
+                         "componentId": "profile-txt-132",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-sm",
+                          "tag": "span",
+                          "text": "{{ dataItem.name }}"
+                         },
+                         "componentSlots": {}
+                        },
+                        {
+                         "baseStyles": {
+                          "color": "var(--ink-gray-5)",
+                          "fontSize": "13px",
+                          "fontWeight": "420",
+                          "letterSpacing": "0.02em",
+                          "lineHeight": "1.15"
+                         },
+                         "componentId": "profile-txt-133",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-sm",
+                          "tag": "span",
+                          "text": "{{ dataItem.isd }}"
+                         },
+                         "componentSlots": {}
+                        }
+                       ],
+                       "classes": [
+                        "hover:bg-surface-gray-2"
+                       ],
+                       "componentEvents": {
+                        "click": {
+                         "action": "Run Script",
+                         "event": "click",
+                         "script": "pickSignupIsd(dataItem.name); close();"
+                        }
+                       },
+                       "componentId": "profile-isd-row-134",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "componentSlots": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "componentId": "profile-isd-list-136",
+                     "componentName": "Repeater",
+                     "componentProps": {
+                      "data": "{{ signupIsdOptions }}",
+                      "dataKey": "name",
+                      "emptyStateMessage": "No countries found"
+                     },
+                     "componentSlots": {}
+                    }
+                   ],
+                   "componentId": "profile-isd-panel-137",
+                   "componentName": "container",
+                   "componentProps": {},
+                   "componentSlots": {},
+                   "originalElement": "div"
+                  }
+                 ],
+                 "slotId": "profile-isd-popover-138:default",
+                 "slotName": "default"
+                },
+                "trigger": {
+                 "parentBlockId": "profile-isd-popover-138",
+                 "slotContent": [
+                  {
+                   "baseStyles": {
+                    "alignItems": "center",
+                    "borderRight": "1px solid var(--outline-gray-1)",
+                    "cursor": "pointer",
+                    "display": "flex",
+                    "gap": "16px",
+                    "height": "100%",
+                    "padding": "0px 8px"
+                   },
+                   "children": [
+                    {
+                     "baseStyles": {
+                      "alignItems": "center",
+                      "display": "{{ signupIsd ? 'flex' : 'none' }}",
+                      "gap": "4px"
+                     },
+                     "children": [
+                      {
+                       "baseStyles": {
+                        "display": "flex"
+                       },
+                       "componentId": "profile-html-125",
+                       "componentName": "HTML",
+                       "componentProps": {
+                        "html": "{{ signupIsd && signupIsd.code ? '<img src=\"https://flagcdn.com/w20/' + signupIsd.code + '.png\" alt=\"\" style=\"display:block;width:16px;height:12px;object-fit:cover\">' : '' }}"
+                       },
+                       "componentSlots": {}
+                      },
+                      {
+                       "baseStyles": {
+                        "color": "var(--ink-gray-6)",
+                        "fontSize": "13px",
+                        "fontWeight": "420",
+                        "letterSpacing": "0.02em",
+                        "lineHeight": "1.15"
+                       },
+                       "componentId": "profile-txt-126",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-sm",
+                        "tag": "span",
+                        "text": "{{ signupIsd ? signupIsd.isd : '' }}"
+                       },
+                       "componentSlots": {}
+                      }
+                     ],
+                     "componentId": "profile-box-127",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "componentSlots": {},
+                     "originalElement": "div"
+                    },
+                    {
+                     "baseStyles": {
+                      "color": "var(--ink-gray-5)",
+                      "display": "{{ signupIsd ? 'none' : 'inline' }}",
+                      "fontSize": "13px",
+                      "fontWeight": "420",
+                      "letterSpacing": "0.02em",
+                      "lineHeight": "1.15"
+                     },
+                     "componentId": "profile-txt-128",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-sm",
+                      "tag": "span",
+                      "text": "+"
+                     },
+                     "componentSlots": {}
+                    },
+                    {
+                     "baseStyles": {
+                      "color": "var(--ink-gray-5)",
+                      "display": "flex"
+                     },
+                     "componentId": "profile-html-129",
+                     "componentName": "HTML",
+                     "componentProps": {
+                      "html": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg>"
+                     },
+                     "componentSlots": {}
+                    }
+                   ],
+                   "classes": [
+                    "hover:bg-surface-gray-3"
+                   ],
+                   "componentId": "profile-isd-trigger-130",
+                   "componentName": "container",
+                   "componentProps": {},
+                   "componentSlots": {},
+                   "originalElement": "div"
+                  }
+                 ],
+                 "slotId": "profile-isd-popover-138:trigger",
+                 "slotName": "trigger"
+                }
+               }
+              },
+              {
+               "baseStyles": {
+                "flex": "1",
+                "height": "100%"
+               },
+               "componentId": "profile-phone-input",
+               "componentName": "TextInput",
+               "componentProps": {
+                "modelValue": {
+                 "$type": "variable",
+                 "name": "signupPhone"
+                },
+                "placeholder": "Mobile number",
+                "size": "sm",
+                "type": "tel",
+                "variant": "ghost"
+               },
+               "componentSlots": {}
+              }
+             ],
+             "componentId": "profile-phone-box",
+             "componentName": "container",
+             "componentProps": {},
+             "componentSlots": {},
+             "originalElement": "div"
+            }
+           ],
+           "componentId": "profile-phone-field",
            "componentName": "container",
            "componentProps": {},
            "componentSlots": {},
@@ -4034,7 +4874,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-28 17:34:35.000000",
+ "modified": "2026-12-07 23:00:00.000000",
  "modified_by": "Administrator",
  "name": "login_signup_redesign",
  "owner": "Administrator",
@@ -4052,7 +4892,7 @@
    "url": "connect.api.account.get_my_context"
   },
   {
-   "auto": 0,
+   "auto": 1,
    "fetch_document_using_filters": 0,
    "limit": 0,
    "method": "GET",
@@ -4065,7 +4905,7 @@
  "studio_app": "connect",
  "variables": [
   {
-   "initial_value": "\"signup\"",
+   "initial_value": "\"login\"",
    "variable_name": "authStep",
    "variable_type": "String"
   },

@@ -32,15 +32,20 @@ BUYER, PARTNER = "buyer", "partner"
 
 
 def send_sign_in_code(email, details=None):
-	"""Email a code to any address. A disabled account gets a notice instead, so nobody can
-	tell from the reply whether an account exists or is disabled. Returns the code only with
-	demo sign-in on (see connect.auth.email_code.demo_sign_in)."""
+	"""Email a code to any address. On log in, a disabled account gets a notice instead, so
+	nobody can tell from the reply whether an account exists or is disabled. A sign-up for an
+	email that has an account is refused, so the person logs in to it instead of thinking they
+	made a new company. Returns the code only with demo sign-in on (see
+	connect.auth.email_code.demo_sign_in)."""
 	user = find_user(email)
+	if user and (details or {}).get("flow") == PARTNER:
+		check_email_is_not_a_customer(email)
+	if user and is_sign_up(details):
+		frappe.throw(_("This email is already registered. Log in instead."), RegisteredEmailError)
+
 	if user and not user.enabled:
 		send_disabled_notice(email)
 	elif user:
-		if (details or {}).get("flow") == PARTNER:
-			check_email_is_not_a_customer(email)
 		return EmailCode(email).send(_("{0} is your Frappe Connect sign-in code"), _("Sign in to Frappe Connect"))
 	else:
 		if (details or {}).get("company_name"):
@@ -55,8 +60,8 @@ def send_sign_in_code(email, details=None):
 
 def sign_in_with_code(email, code, details=None, visitor_id=None):
 	"""Sign in with a checked code, creating the account for a new address. A new address
-	needs its profile (a name, and for a buyer a company); without it the code stays valid,
-	so the person can add it and send the same code again."""
+	needs its profile (a name, a country, a contact number, and for a buyer a company); without it
+	the code stays valid, so the person can add it and send the same code again."""
 	email_code = EmailCode(email)
 	with email_code.lock():
 		pending = email_code.verify(code)
@@ -81,10 +86,15 @@ def sign_in_with_code(email, code, details=None, visitor_id=None):
 
 
 def missing_profile(profile):
-	"""What a new account still needs: a name, and for a buyer their company."""
+	"""What a new account still needs: a name, a country, a contact number, and for a buyer their
+	company."""
 	missing = [] if profile.get("full_name") else ["full_name"]
 	if profile.get("flow", BUYER) == BUYER and not profile.get("company_name"):
 		missing.append("company_name")
+	if not profile.get("country"):
+		missing.append("country")
+	if not profile.get("phone"):
+		missing.append("phone")
 	return missing
 
 
@@ -98,7 +108,7 @@ def create_account(email, profile, visitor_id=None):
 	# with no company, who then signs straight in.
 	if profile.get("flow", BUYER) == BUYER:
 		check_company_is_free(profile["company_name"])
-	user = create_user(email, profile["full_name"], profile.get("country"))
+	user = create_user(email, profile["full_name"], profile.get("country"), profile.get("phone"))
 	if profile.get("flow", BUYER) == BUYER:
 		create_customer(user.name, profile["full_name"], profile["company_name"], profile.get("country"))
 		record_signup(user.name, profile.get("country"), visitor_id)
@@ -107,7 +117,7 @@ def create_account(email, profile, visitor_id=None):
 	return user.name
 
 
-def create_user(email, full_name, country=None):
+def create_user(email, full_name, country=None, phone=None):
 	"""A Website User whose email is already checked: no password to remember (a random one,
 	never sent) and no welcome email."""
 	enforce_signup_limit()
@@ -122,6 +132,7 @@ def create_user(email, full_name, country=None):
 			"new_password": random_string(16),
 			"user_type": "Website User",
 			"location": country or None,
+			"phone": phone or None,
 		}
 	)
 	user.flags.ignore_password_policy = True
@@ -166,6 +177,16 @@ def check_company_is_free(company_name):
 			_("{0} is already registered. Ask your team admin to add you instead.").format(company_name),
 			frappe.ValidationError,
 		)
+
+
+class RegisteredEmailError(frappe.ValidationError):
+	"""A sign-up for an email that already has an account."""
+
+
+def is_sign_up(details) -> bool:
+	"""The sign-up form sends the person's name with the email; Log in and Resend send the email
+	alone."""
+	return bool((details or {}).get("full_name"))
 
 
 class CustomerEmailError(frappe.ValidationError):

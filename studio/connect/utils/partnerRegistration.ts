@@ -4,8 +4,7 @@
 // once the form is valid.
 
 import { computed, ref, watch } from "vue"
-
-type Country = { name: string; isd?: string }
+import { type Country, contactError, joinContact } from "@app/utils/contactNumber"
 type RegistrationDetails = {
 	company_name: string
 	registered_country: string
@@ -15,7 +14,6 @@ type RegistrationDetails = {
 }
 
 const COMPANY_NAME_LENGTH = { min: 2, max: 140 }
-const CONTACT_DIGITS = { min: 7, max: 20 }
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/
 
 // `countries` reads the page's partnershipCountries resource: each with its name and dialling code.
@@ -54,7 +52,7 @@ export function usePartnerRegistration(countries: () => Country[]) {
 			registered_country: country,
 			registered_state: country === "India" ? state.partnershipState.value : "",
 			company_email: String(state.partnershipEmail.value || "").trim(),
-			contact: match && number ? `${match.isd}-${number}` : number,
+			contact: joinContact(match, number),
 		}
 	}
 
@@ -151,12 +149,4 @@ function companyNameError(name: string) {
 function emailError(email: string) {
 	if (!email) return "Company email is required."
 	return EMAIL_PATTERN.test(email) ? "" : "Enter a valid company email."
-}
-
-function contactError(number: string, contact: string) {
-	if (!String(number || "").trim()) return "Contact number is required."
-	const digits = contact.replace(/\D/g, "").length
-	return digits < CONTACT_DIGITS.min || digits > CONTACT_DIGITS.max
-		? `Contact number must be ${CONTACT_DIGITS.min}-${CONTACT_DIGITS.max} digits.`
-		: ""
 }
