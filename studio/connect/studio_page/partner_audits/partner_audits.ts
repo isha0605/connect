@@ -172,12 +172,27 @@ export default function setup(context) {
 			})),
 	)
 	const isListFiltered = computed(() => !!dateFilter.value || statusFilter.value !== "All")
-	// The line under the table: loading, a failure, no audits at all, or none that match the filters.
-	const listMessage = computed(() => {
-		if (isLoading.value) return "Loading audits…"
-		if (loadError.value) return loadError.value
-		if (!audits.value.length) return "No audits yet. Each audit Frappe runs for your firm shows here."
-		return rows.value.length ? "" : "No audits match these filters."
+	// The line under the table while audits load or when they fail to load.
+	const listMessage = computed(() => (isLoading.value ? "Loading audits…" : loadError.value))
+	// The empty state: no audits at all, or none that match the filters.
+	const listEmpty = computed(() => {
+		if (isLoading.value || loadError.value || rows.value.length) return null
+		if (isListFiltered.value) {
+			return {
+				icon: "lucide-filter",
+				title: "No matching audits",
+				description: "No audits match these filters. Try other filters.",
+				actionLabel: "Reset filters",
+				action: resetListFilters,
+			}
+		}
+		return {
+			icon: "lucide-clipboard-check",
+			title: "No audits yet",
+			description: "Each audit Frappe runs for your firm shows here. Request one when you are ready.",
+			actionLabel: canRequest.value ? "Request for audit" : "",
+			action: openRequest,
+		}
 	})
 
 	function resetListFilters() {
@@ -389,6 +404,7 @@ export default function setup(context) {
 		isListFiltered,
 		isLoading,
 		listMessage,
+		listEmpty,
 		resetListFilters,
 		showAudit,
 		audit,
@@ -403,10 +419,10 @@ export default function setup(context) {
 			options([...new Set((audit.value?.non_conformances || []).map((row) => row.department))].sort(), "All departments"),
 		),
 		hasNcs: computed(() => !!audit.value?.non_conformances.length),
-		noNcText: computed(() =>
+		noNcEmpty: computed(() =>
 			audit.value?.status === "Completed"
-				? "No non-conformances were raised in this audit."
-				: "Non-conformances show here once the audit is done.",
+				? { title: "No non-conformances", description: "No non-conformances were raised in this audit." }
+				: { title: "No non-conformances yet", description: "Non-conformances show here once the audit is done." },
 		),
 		breadcrumbItems: computed(() => {
 			const items = [{ label: "Audits", route: "/partner-audits" }]
