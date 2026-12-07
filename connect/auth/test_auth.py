@@ -8,7 +8,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from connect.api.auth import send_code, verify_code
-from connect.auth.accounts import CustomerEmailError, is_own_path, landing_page
+from connect.auth.accounts import CustomerEmailError, RegisteredEmailError, is_own_path, landing_page
 from connect.auth.email_code import EmailCode, EmailCodeError
 from connect.partner.doctype.partner.partner import VERIFIED
 from connect.partner.doctype.partner.test_partner import make_partner
@@ -216,6 +216,30 @@ class IntegrationTestEmailCodeSignIn(IntegrationTestCase):
 		# The same customer still signs in as a buyer.
 		send_code(email)
 		self.sendmail.assert_called_once()
+
+	def test_a_sign_up_for_a_registered_email_is_refused_and_log_in_still_works(self):
+		email = self.known_user()
+		company = f"_Test Auth Second Co {frappe.generate_hash(length=6)}"
+		with self.assertRaisesRegex(RegisteredEmailError, "already registered"):
+			send_code(email, full_name="Known Again", company_name=company, country="India", phone=PHONE)
+		self.sendmail.assert_not_called()
+		self.assertFalse(frappe.db.exists("Customer", company))
+
+		send_code(email)
+		verify_code(email, self.code_sent())
+		self.login_manager.login_as.assert_called_once_with(email)
+
+	def test_a_partner_sign_up_for_a_registered_email_is_refused(self):
+		email = self.known_user()
+		with self.assertRaises(RegisteredEmailError):
+			send_code(email, full_name="Known Partner", country="India", phone=PHONE, flow="partner")
+		self.sendmail.assert_not_called()
+
+	def test_a_sign_up_for_a_disabled_email_is_refused_too(self):
+		email = self.known_user(enabled=0)
+		with self.assertRaises(RegisteredEmailError):
+			send_code(email, full_name="A B", company_name="_Test Auth Disabled Co", country="India", phone=PHONE)
+		self.sendmail.assert_not_called()
 
 	def test_a_company_already_here_is_refused(self):
 		company = f"_Test Auth Taken {frappe.generate_hash(length=6)}"
