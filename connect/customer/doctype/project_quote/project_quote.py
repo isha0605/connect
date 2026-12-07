@@ -9,19 +9,14 @@ from frappe.model.document import Document
 from frappe.utils import cint, flt, now_datetime
 
 from connect.api.attachments import _attach_file_to_message, _copy_message_attachment
-from connect.customer.doctype.customer_project.project_notifications import (
-	email_quote_declined,
-	not_interested_reason_text,
-	notify_quote_update,
-)
+from connect.customer.doctype.customer_project.project_notifications import email_quote_declined, notify_quote_update
+from connect.customer.doctype.customer_project.reasons import picked_reasons, reasons_text
 from connect.partner.doctype.connect_partner_member.connect_partner_member import LEAD_ACCESS
 from connect.partner.chat_sla import hand_chat_clock_to_quote
 from connect.partner.performance_events import RequirementEvents
 from connect.partner.sla import assign_answer_deadline, record_answer, withdraw_sibling_brief_clocks
 from connect.permissions import _has_partner_access
 
-# Once the customer shows interest in the partner's quote, the partner learns who they are.
-REVEALING_STATUSES = ("Interested", "Hire Requested", "Hired")
 # A hire request waiting for the partner's answer, and the hire itself. A project has one at most.
 HIRE_STATUSES = ("Hire Requested", "Hired")
 # What the CRM shows of the brief, on the partner's Lead note there.
@@ -91,7 +86,6 @@ class ProjectQuote(Document):
 		notify_quote_update(self)
 		hand_chat_clock_to_quote(self)
 		RequirementEvents(self).send_quote_steps()
-		self._reveal_customer()
 		if self.has_value_changed("status"):
 			self._update_project_hire()
 		if self.status == "Hired" and self.has_value_changed("status"):
@@ -191,14 +185,16 @@ class ProjectQuote(Document):
 			frappe.throw(_("This brief already has an answer, so it can't be declined now."))
 
 		self.status = "Partner Declined"
-		self.partner_declined_reasons = _picked_decline_reasons(reasons)
+		self.partner_declined_reasons = picked_reasons(
+			reasons, PARTNER_DECLINE_REASONS, _("Tell the customer why you're not interested.")
+		)
 		self.partner_declined_note = _decline_note(note)
 		# Partners have no Desk write on briefs; the check above made sure this one is theirs.
 		self.save(ignore_permissions=True)
 
 	def get_partner_decline_text(self) -> str:
 		"""The partner's reasons and note as one line for the customer."""
-		text = ", ".join(_(reason) for reason in (self.partner_declined_reasons or "").splitlines())
+		text = reasons_text(self.partner_declined_reasons)
 		if self.partner_declined_note:
 			text += " · " + _("Note: {0}").format(self.partner_declined_note)
 		return text
@@ -214,27 +210,32 @@ class ProjectQuote(Document):
 			customer_message = _("{0} is not available to take on new clients right now.").format(company_name)
 		else:
 			customer_message = _("{0} is not taking up this brief. Reason: {1}").format(company_name, reasons)
-		message = _("You said Not interested to this brief. Reason: {0}").format(reasons) if reasons else ""
+		# The whole partner team reads this line, so it names who declined.
+		decliner = frappe.utils.get_fullname(frappe.session.user)
+		message = _("{0} said Not interested to this brief. Reason: {1}").format(decliner, reasons) if reasons else ""
 		frappe.get_doc("Connect Thread", self.thread).post_system_message(message or customer_message, customer_message)
 
 	def _post_customer_decline(self):
 		"""One line in the thread, worded for each side: the partner reads who declined and why."""
 		if not self.thread:
 			return
-		reasons = not_interested_reason_text(self.not_interested_reason)
+		reasons = reasons_text(self.not_interested_reason)
 		message = _("{0} has chosen not to move forward with your quote. Reason: {1}").format(
 			self._customer_company(), reasons
 		)
 		if self.not_interested_note:
 			message += " · " + _("Note: {0}").format(self.not_interested_note)
-		customer_message = _("You're not taking this forward · {0}").format(reasons)
+		# The whole customer team reads this line, so it names who declined.
+		customer_message = _("{0} isn't taking this forward · {1}").format(
+			frappe.utils.get_fullname(frappe.session.user), reasons
+		)
 		frappe.get_doc("Connect Thread", self.thread).post_system_message(message, customer_message)
 
 	def _post_customer_restore(self):
 		if not self.thread:
 			return
 		message = _("{0} is considering your quote again.").format(self._customer_company())
-		customer_message = _("You're taking this forward again")
+		customer_message = _("{0} is taking this forward again").format(frappe.utils.get_fullname(frappe.session.user))
 		frappe.get_doc("Connect Thread", self.thread).post_system_message(message, customer_message)
 
 	def _customer_company(self) -> str:
@@ -301,10 +302,6 @@ class ProjectQuote(Document):
 		was_hire = bool(before) and before.status in HIRE_STATUSES
 		if self.status in HIRE_STATUSES or was_hire:
 			frappe.get_doc("Customer Project", self.customer_project).follow_hire(self)
-
-	def _reveal_customer(self):
-		if self.thread and self.status in REVEALING_STATUSES and self.has_value_changed("status"):
-			frappe.get_doc("Connect Thread", self.thread).reveal_customer()
 
 	def _win_lead(self):
 		"""The partner accepting the hire wins the lead: the customer joins their Customers."""
@@ -400,14 +397,6 @@ def quotable_briefs(thread: str) -> list[dict]:
 		.orderby(Quote.creation)
 		.run(as_dict=True)
 	)
-
-
-def _picked_decline_reasons(reasons: str | list | None) -> str:
-	"""The partner's picked reasons, one per line in the listed order. At least one is needed."""
-	picked = frappe.parse_json(reasons) if isinstance(reasons, str) else reasons
-	if not isinstance(picked, list) or not picked or not set(picked) <= set(PARTNER_DECLINE_REASONS):
-		frappe.throw(_("Tell the customer why you're not interested."))
-	return "\n".join(reason for reason in PARTNER_DECLINE_REASONS if reason in picked)
 
 
 def _decline_note(note: str | None) -> str | None:

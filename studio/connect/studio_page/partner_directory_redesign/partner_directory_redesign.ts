@@ -5,6 +5,7 @@ import { hourlyRate, viewerCurrency } from "@app/utils/money"
 import { partnerConnect } from "@app/utils/partnerConnect"
 import { toggleShortlist } from "@app/utils/shortlist"
 import { useMyContext } from "@app/utils/myContext"
+import { partnerTile } from "@app/utils/partnerLogo"
 
 // Partners added each time the visitor scrolls near the end of the list. The filter scripts start
 // the list over at the same size.
@@ -15,6 +16,7 @@ export default function setup(context) {
 	// The cards show each rate in the customer's currency first, and the other currency beside it.
 	const rateFor = (amount, currency) => hourlyRate(amount, currency, viewerCurrency(myContext.data))
 	return {
+		partnerTile,
 		myContext,
 		...partnerConnect(context),
 		hourlyRate: rateFor,

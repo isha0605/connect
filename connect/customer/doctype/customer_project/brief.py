@@ -5,21 +5,8 @@ import frappe
 from frappe import _
 
 from connect.customer.doctype.customer_project.answers import answer_label
-from connect.customer.doctype.customer_project.partner_matching import get_brief_recipients
 from connect.customer.doctype.customer_project.questions import get_partner_criteria
 from connect.customer.doctype.project_quote.project_quote import QUOTED_STATUSES
-
-def send_to_partners(doc, customer: str) -> int:
-	"""Sends the brief to each matching partner's admin, as the customer's own Requirement card
-	in their thread with that partner, and returns how many got it."""
-	card = requirement_card(doc, customer)
-	partners = get_brief_recipients(get_partner_criteria(doc))
-	for partner in partners:
-		send_brief(doc, customer, partner, card)
-	return len(partners)
-
-
-
 
 def send_requirements_update(doc, customer: str, changes: list[str]) -> int:
 	"""Sends edited requirements to the partners who have them: a line saying what changed,
@@ -68,27 +55,29 @@ def editable_briefs(thread: str) -> list[dict]:
 	)
 
 
-def send_brief(doc, customer: str, partner: str, card: dict | None = None) -> str:
+def send_brief(doc, customer: str, partner: str, note: str | None = None) -> str:
 	"""Sends the brief to one partner, as the customer's Requirement card in their thread with
-	that partner, and returns the thread."""
+	that partner, then the customer's `note`, and returns the thread."""
 	from connect.messaging.doctype.connect_thread.connect_thread import get_or_open_thread
 
 	thread = get_or_open_thread(customer, partner, doc.user)
-	await_quote(doc.name, partner, thread, _post_card(thread, doc.user, card or requirement_card(doc, customer)))
+	card = _post_message(thread, doc.user, "Requirement", frappe.as_json(requirement_card(doc, customer)))
+	await_quote(doc.name, partner, thread, card)
+	if (note or "").strip():
+		_post_message(thread, doc.user, "Text", note.strip())
 	return thread
 
 
 def _post_card(thread: str, sender: str, card: dict) -> str:
 	"""The customer's Requirement card in `thread`; returns the message."""
+	return _post_message(thread, sender, "Requirement", frappe.as_json(card))
+
+
+def _post_message(thread: str, sender: str, message_type: str, content: str) -> str:
+	# The sender is the project's owner, a member of the thread get_or_open_thread made or reopened.
 	return (
 		frappe.get_doc(
-			{
-				"doctype": "Connect Message",
-				"thread": thread,
-				"sender": sender,
-				"message_type": "Requirement",
-				"content": frappe.as_json(card),
-			}
+			{"doctype": "Connect Message", "thread": thread, "sender": sender, "message_type": message_type, "content": content}
 		)
 		.insert(ignore_permissions=True)
 		.name
@@ -116,6 +105,7 @@ def requirement_card(doc, customer: str) -> dict:
 	company = frappe.get_doc("Customer", customer)
 	criteria = get_partner_criteria(doc)
 	return {
+		"project": doc.name,
 		"project_name": doc.project_name,
 		"company_name": company.customer_name,
 		"country": company.country,
@@ -127,6 +117,7 @@ def requirement_card(doc, customer: str) -> dict:
 		"setup": list(filter(None, [answer_label("operations", doc.operations), *_systems(doc)])),
 		"to_solve": _problems(doc),
 		"budget": doc.budget,
+		"timeline": doc.timeline,
 		"description": doc.description,
 		"partner_brief": partner_brief(criteria),
 		# The version this card carries, as the Requirements dialog reads it.
@@ -138,18 +129,15 @@ def requirement_rows(doc, company) -> list[dict]:
 	"""The requirements as one label and value per answer, blank ones left out: what the
 	Requirements dialog shows, on the project page and from each card in a chat."""
 	criteria = get_partner_criteria(doc)
-	place = criteria["cities"] or criteria["countries"]
-	tier = _("{0} tier").format(_listed(criteria["tiers"], _("or"))) if criteria["tiers"] else _("Any tier")
-	looking_for = [tier, _("in {0}").format(_listed(place, _("or"))) if place else _("anywhere")]
 	today = [answer_label("operations", doc.operations), _uses(doc)]
 	size = answer_label("employees", company.company_size) if company else ""
 	industries = company.get_industries() if company else []
 	rows = [
 		(_("Budget"), doc.budget),
+		(_("Go live"), doc.timeline),
 		(_("Apps"), _listed(criteria["apps"])),
 		(_("Today"), ". ".join(filter(None, today))),
 		(_("To fix"), ", ".join(filter(None, (answer_label("problems", p) for p in frappe.parse_json(doc.problems) or [])))),
-		(_("Looking for"), ", ".join(looking_for)),
 		(
 			_("Company"),
 			" · ".join(filter(None, [_listed(industries), size and _("{0} employees").format(size), company and company.country])),

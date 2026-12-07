@@ -418,11 +418,11 @@
           {
            "baseStyles": {
             "alignItems": "center",
-            "backgroundColor": "var(--surface-base, #fff)",
-            "backgroundImage": "{{ (partner.data && (partner.data.logo_icon || partner.data.logo)) ? 'url(\"' + (partner.data && (partner.data.logo_icon || partner.data.logo)) + '\")' : 'none' }}",
+            "backgroundColor": "{{ partnerTile(partner.data, 46).backgroundColor }}",
+            "backgroundImage": "{{ partnerTile(partner.data, 46).backgroundImage }}",
             "backgroundPosition": "center",
             "backgroundRepeat": "no-repeat",
-            "backgroundSize": "contain",
+            "backgroundSize": "{{ partnerTile(partner.data, 46).backgroundSize }}",
             "borderRadius": "10px",
             "display": "flex",
             "flexShrink": "0",
@@ -1811,7 +1811,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-02 11:38:57.888847",
+ "modified": "2026-12-06 12:00:00.000000",
  "modified_by": "Administrator",
  "name": "partner_profile_redesign",
  "owner": "Administrator",
@@ -1862,6 +1862,7 @@
  ],
  "route": "/partner-profile/:partner_id",
  "studio_app": "connect",
+ "tab_title": "{{ partner.data ? partner.data.company_name + ' · Frappe Partner' : document.title }}",
  "variables": [
   {
    "initial_value": "false",

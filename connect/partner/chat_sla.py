@@ -16,7 +16,7 @@ CHAT_CLOCK_SKIPPED_ASKS = ("Requirement", "Hire Request")
 def track_thread_reply(message, method=None):
 	"""after_insert on Connect Message: a customer message starts the thread's reply clock
 	unless one is already running, and the partner's next message settles it."""
-	if message.message_type == "System" or frappe.flags.simulated_answer:
+	if message.message_type == "System":
 		return
 
 	thread = frappe.db.get_value("Connect Thread", message.thread, ["name", "partner", "status"], as_dict=True)

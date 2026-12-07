@@ -26,10 +26,13 @@ const STATUSES = {
 	Withdrawn: { label: "Withdrawn", theme: "gray", note: () => "You withdrew the request" },
 }
 const WAITING = ["Sent", "Opened"]
+// Requests still waiting count toward the server's limit; an answered one makes room.
+const UNANSWERED = ["Draft", ...WAITING]
 
 const requests = ref([])
 const partnerName = ref("")
 const defaultMessage = ref("")
+const maxOpenRequests = ref(0)
 const loading = ref(true)
 const loadError = ref("")
 
@@ -43,6 +46,7 @@ async function load() {
 		requests.value = page.requests
 		partnerName.value = page.partner_company_name
 		defaultMessage.value = page.default_message
+		maxOpenRequests.value = page.max_open_requests
 		loadError.value = ""
 	} catch (error) {
 		loadError.value =
@@ -85,6 +89,9 @@ const rows = computed(() =>
 		const status = STATUSES[request.status] || STATUSES.Draft
 		return { ...request, statusLabel: status.label, statusTheme: status.theme, statusNote: status.note(request), actions: actionsFor(request) }
 	}),
+)
+const isAtLimit = computed(
+	() => requests.value.filter((request) => UNANSWERED.includes(request.status)).length >= maxOpenRequests.value,
 )
 const hasActions = (row) => row.actions.some((action) => action.condition())
 
@@ -166,9 +173,11 @@ async function save(send) {
 
 <template>
 	<div class="flex min-h-0 flex-1 flex-col">
-		<div class="flex shrink-0 flex-wrap items-center justify-between gap-2 px-5 py-3">
-			<p class="text-p-base text-ink-gray-5">Projects you did before Connect, and the customers you asked for a review.</p>
-			<Button v-if="!loadError" variant="solid" label="Add past project" @click="openAdd">
+		<div v-if="!loading && !loadError && rows.length" class="flex shrink-0 justify-end px-5 py-3">
+			<p v-if="isAtLimit" class="text-p-sm text-ink-gray-5">
+				You can have up to {{ maxOpenRequests }} open review requests. Withdraw one or wait for an answer to add another.
+			</p>
+			<Button v-else variant="solid" label="Add past project" @click="openAdd">
 				<template #prefix><span class="lucide-plus size-4" /></template>
 			</Button>
 		</div>

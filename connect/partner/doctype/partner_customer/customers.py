@@ -67,14 +67,12 @@ def _conversation(row, threads: list[str], quotes: list) -> dict:
 	"""The customer's chat with the partner, as their lead showed it. A customer the partner
 	added on their own has none."""
 	if not threads:
-		return {"thread": None, "thread_closed": True, "is_customer_revealed": True, "messages": []}
+		return {"thread": None, "thread_closed": True, "messages": []}
 	thread = threads[0]
 	return {
 		"thread": thread,
 		"thread_closed": frappe.db.get_value("Connect Thread", thread, "status") == "Closed",
-		# A customer has hired the partner, so the partner knows who they are.
-		"is_customer_revealed": True,
-		"messages": lead_messages(thread, partner_side_users(row.partner), quotes, is_customer_revealed=True),
+		"messages": lead_messages(thread, partner_side_users(row.partner), quotes),
 	}
 
 

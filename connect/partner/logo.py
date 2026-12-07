@@ -72,7 +72,7 @@ def cached_logo_url(source_url: str) -> str | None:
 	return url if os.path.exists(path) else None
 
 
-def _read_source(source_url: str) -> bytes | None:
+def read_source(source_url: str) -> bytes | None:
 	"""Fetches the source image, reading local site files straight off disk."""
 	if source_url.startswith("/files/") or source_url.startswith("/private/files/"):
 		relative = source_url.lstrip("/")
@@ -210,7 +210,7 @@ def build_logo(source_url: str) -> str | None:
 		return url
 
 	try:
-		raw = _read_source(source_url)
+		raw = read_source(source_url)
 		if not raw or len(raw) > MAX_SOURCE_BYTES:
 			return None
 		normalized = _normalize(raw)
@@ -250,10 +250,14 @@ def attach_normalized_logos(success_stories) -> None:
 	original URL and is queued for background normalization, so page loads stay
 	fast and never depend on an outbound request.
 	"""
+	# a local import: client_logo imports from this module
+	from connect.partner.tile_logo.client_logo import has_cleaned_logo
+
 	pending = []
 	for row in success_stories or []:
 		source = row.get("client_logo") if isinstance(row, dict) else getattr(row, "client_logo", None)
-		if not source:
+		# the page draws a cleaned logo from its own copies, so it needs no normalized build
+		if not source or has_cleaned_logo(row):
 			continue
 		display = cached_logo_url(source)
 		shape = get_logo_shape(source) if display else {}

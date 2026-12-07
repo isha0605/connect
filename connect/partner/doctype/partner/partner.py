@@ -22,8 +22,10 @@ from connect.partner.industries import (
 	validate_industries,
 )
 from connect.partner.logo import attach_normalized_logos
+from connect.partner.tile_logo.client_logo import CLEANED_LOGO_FIELDS, keep_cleaned_logos, show_cleaned_logos
 from connect.partner.story_apps import apps_from_stories, queue_missing_story_apps
 from connect.partner.story_image import queue_missing_story_images
+from connect.partner.tile_logo.partner import get_tile_logo_shape
 from connect.partner.doctype.connect_partner_member.connect_partner_member import (
 	get_current_membership,
 	set_member_logins,
@@ -66,6 +68,30 @@ class Partner(Document):
 		validate_industries(self)
 		self.set_starter_pack_sequence()
 		self.set_apps_from_stories()
+		self.set_tile_logo_shape()
+
+	def set_tile_logo_shape(self):
+		"""Measures the cleaned tile logo when it changes, and shows it. A new Logo or Logo Icon hides the
+		copies cleaned from the old one, so the tile shows the new upload until staff clean it or show them again."""
+		if self.has_value_changed("logo_tile"):
+			self.logo_tile_enabled = bool(self.logo_tile)
+		elif not self.is_new() and (self.has_value_changed("logo") or self.has_value_changed("logo_icon")):
+			self.logo_tile_enabled = 0
+
+		if self.logo_tile_enabled and not self.logo_tile:
+			frappe.throw(_("Add a Tile Logo before you show it."), title=_("Tile Logo"))
+
+		# Guests see the tile, so a private file would show as a broken image.
+		for fieldname in ("logo_tile", "logo_tile_dark"):
+			if self.get(fieldname) and not self.get(fieldname).startswith("/files/"):
+				frappe.throw(
+					_("Upload {0} as a public file.").format(_(self.meta.get_label(fieldname))), title=_("Tile Logo")
+				)
+
+		if self.has_value_changed("logo_tile"):
+			shape = get_tile_logo_shape(self.logo_tile) if self.logo_tile else {}
+			self.logo_tile_ratio = shape.get("logo_tile_ratio", 0)
+			self.logo_tile_ink = shape.get("logo_tile_ink", 0)
 
 	def validate_keep_reasons(self):
 		"""Staff who stop the daily review changing a partner say why, so others know."""
@@ -169,6 +195,14 @@ class Partner(Document):
 		update_revenue_now(self.name)
 
 	@frappe.whitelist()
+	def show_cleaned_client_logos(self, stories: list[str] | str):
+		"""Desk's Show Cleaned Client Logos button: shows the cleaned copies again for the stories staff
+		ticked, after checking that each copy is the same logo as the story's current Client Logo."""
+		self.check_permission("write")
+		if show_cleaned_logos(self, frappe.parse_json(stories)):
+			self.save()
+
+	@frappe.whitelist()
 	def send_to_frappe_crm(self):
 		"""Desk's Send to Frappe CRM button, for a partner whose sync failed."""
 		from connect.crm_partners import send_partner_now
@@ -248,10 +282,14 @@ def _normalize_multi(value):
 	return value
 
 
+# What the partner logo tile draws: the cleaned copies and their measured shape.
+TILE_LOGO_FIELDS = [
+	"logo_tile_enabled", "logo_tile", "logo_tile_dark", "logo_tile_scale", "logo_tile_ratio", "logo_tile_ink",
+]
 PARTNER_FIELDS = [
 	"name", "company_name", "logo", "logo_icon", "tagline", "tier", "specialist",
 	"rating", "country", "city", "successful_projects_count", "hourly_rate", "currency",
-	"response_time_hours",
+	"response_time_hours", *TILE_LOGO_FIELDS,
 ]
 # The "is this partner visible at all" gate — combined as AND with whatever
 # else a caller filters on. Callers that append more filters must copy this
@@ -1096,7 +1134,8 @@ def upload_partner_logo():
 	})
 	file_doc.insert(ignore_permissions=True)
 
-	frappe.db.set_value("Partner", partner, "logo", file_doc.file_url)
+	# A direct write skips validate, which hides tile copies cleaned from the old logo.
+	frappe.db.set_value("Partner", partner, {"logo": file_doc.file_url, "logo_tile_enabled": 0})
 	return {"logo": file_doc.file_url}
 
 
@@ -1212,7 +1251,8 @@ def get_my_profile(with_draft=False) -> dict:
 		_apply_profile_values(doc, draft)
 
 	founder = next((row for row in doc.team if row.is_founder), None)
-	stories = [{field: row.get(field) for field in _STORY_FIELDS} for row in doc.success_stories]
+	# The cleaned logo fields let the builder preview the logo as the profile shows it; a save ignores them.
+	stories = [{field: row.get(field) for field in _STORY_FIELDS + CLEANED_LOGO_FIELDS} for row in doc.success_stories]
 	attach_normalized_logos(stories)
 	return {
 		"partner": doc.name,
@@ -1220,6 +1260,7 @@ def get_my_profile(with_draft=False) -> dict:
 		# set by Frappe from the country; the hourly rate is in it
 		"currency": doc.currency,
 		**{fieldname: doc.get(fieldname) for fieldname in _BUILDER_FIELDS},
+		**{fieldname: doc.get(fieldname) for fieldname in TILE_LOGO_FIELDS},
 		"apps": [row.app for row in doc.apps],
 		"story_apps": apps_from_stories(stories),
 		"app_logos": get_app_logos(),
@@ -1403,7 +1444,10 @@ def _apply_profile_values(doc, values: dict) -> None:
 	for fieldname, fields in _PROFILE_ROW_FIELDS.items():
 		if fieldname in values:
 			rows = _parse_json_arg(values[fieldname], [])
+			old_rows = list(doc.get(fieldname))
 			doc.set(fieldname, [{field: row.get(field) for field in fields} for row in rows])
+			if fieldname == "success_stories":
+				keep_cleaned_logos(old_rows, doc.success_stories)
 
 	_apply_founder(doc, _parse_json_arg(values.get("founder"), None))
 

@@ -3,7 +3,7 @@
  "blocks": [
   {
    "baseStyles": {
-    "backgroundColor": "var(--surface-base)",
+    "backgroundColor": "var(--surface-gray-1)",
     "boxSizing": "border-box",
     "display": "flex",
     "height": "100vh",
@@ -64,6 +64,14 @@
        "componentProps": {},
        "componentSlots": {},
        "originalElement": "div"
+      },
+      {
+       "blockName": "ProjectSkeleton",
+       "componentId": "proj-project-skeleton",
+       "componentName": "ProjectSkeleton",
+       "componentProps": {},
+       "isCustomVueComponent": true,
+       "visibilityCondition": "showsProjectSkeleton"
       },
       {
        "blockName": "ConnectScrollArea",
@@ -159,6 +167,19 @@
                 "width": "100%"
                },
                "children": [
+                {
+                 "baseStyles": {
+                  "width": "100%"
+                 },
+                 "blockName": "ProjectRowSkeleton",
+                 "componentId": "proj-row-skeleton",
+                 "componentName": "ProjectRowSkeleton",
+                 "componentProps": {
+                  "rows": 4
+                 },
+                 "isCustomVueComponent": true,
+                 "visibilityCondition": "isLoadingProjects"
+                },
                 {
                  "baseStyles": {
                   "display": "flex",
@@ -282,22 +303,17 @@
                            },
                            "children": [
                             {
-                             "baseStyles": {
-                              "backgroundColor": "{{ (dataItem.partner_logo) ? '#ffffff' : 'var(--surface-gray-2)' }}",
-                              "backgroundImage": "{{ (dataItem.partner_logo) ? 'url(\"' + (dataItem.partner_logo) + '\")' : 'none' }}",
-                              "backgroundPosition": "center",
-                              "backgroundRepeat": "no-repeat",
-                              "backgroundSize": "contain",
-                              "borderRadius": "4px",
-                              "display": "flex",
-                              "flexShrink": "0",
-                              "height": "16px",
-                              "overflow": "hidden",
-                              "width": "16px"
-                             },
+                             "classes": [
+                              "shrink-0"
+                             ],
                              "componentId": "proj-row-org-logo",
-                             "componentName": "container",
-                             "componentProps": {},
+                             "componentName": "Avatar",
+                             "componentProps": {
+                              "image": "{{ dataItem.partner_logo || undefined }}",
+                              "label": "{{ dataItem.company_name }}",
+                              "shape": "square",
+                              "size": "xs"
+                             },
                              "componentSlots": {}
                             },
                             {
@@ -593,7 +609,8 @@
                    "slotId": "default",
                    "slotName": "default"
                   }
-                 }
+                 },
+                 "visibilityCondition": "!isLoadingProjects"
                 }
                ],
                "componentId": "proj-list",
@@ -625,7 +642,7 @@
         }
        },
        "isCustomVueComponent": true,
-       "visibilityCondition": "!hasNoProjects"
+       "visibilityCondition": "!showsEmptyLayout && !showsProjectSkeleton"
       },
       {
        "baseStyles": {},
@@ -641,7 +658,18 @@
           "message": "No projects created yet"
          },
          "componentSlots": {},
-         "isStudioComponent": true
+         "isStudioComponent": true,
+         "visibilityCondition": "!isLoadingProjects"
+        },
+        {
+         "blockName": "EmptyStateSkeleton",
+         "componentId": "proj-empty-skeleton",
+         "componentName": "EmptyStateSkeleton",
+         "componentProps": {
+          "descriptionLines": 3
+         },
+         "isCustomVueComponent": true,
+         "visibilityCondition": "isLoadingProjects"
         }
        ],
        "componentId": "proj-empty",
@@ -649,7 +677,7 @@
        "componentProps": {},
        "componentSlots": {},
        "originalElement": "div",
-       "visibilityCondition": "hasNoProjects",
+       "visibilityCondition": "showsEmptyLayout",
        "classes": [
         "flex",
         "min-h-0",
@@ -696,7 +724,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-02 15:00:00.000000",
+ "modified": "2026-12-04 14:30:00.000000",
  "modified_by": "Administrator",
  "name": "projects",
  "owner": "Administrator",

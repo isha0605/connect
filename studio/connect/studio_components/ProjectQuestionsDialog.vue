@@ -1,6 +1,6 @@
 <script setup>
 // The project questions every entry point asks, in four steps. Without a partner the project is
-// shared with every partner it matches; with one (Connect) it goes to that partner, as a new
+// saved as a draft, and its page suggests the partners it matches; with one (Connect) it goes to that partner, as a new
 // project or, given `project`, one of theirs with any answers it lacks filled in here. Where
 // the business is based, its size and industries are the company's: filled in from it, and
 // once set only its Owner or an Admin can change them. A guest answers first: Share keeps the answers in
@@ -8,8 +8,6 @@
 import { computed, getCurrentInstance, ref, watch } from "vue"
 import {
 	Button,
-	Checkbox,
-	Combobox,
 	Dialog,
 	ErrorMessage,
 	FormControl,
@@ -21,16 +19,15 @@ import {
 	toast,
 } from "frappe-ui"
 import {
-	COUNTRY_GROUPS,
 	EMPLOYEE_OPTIONS,
 	INDUSTRY_OPTIONS,
 	OPERATION_OPTIONS,
-	PROBLEM_OPTIONS,
 	SYSTEM_OPTIONS,
 } from "@app/utils/recommendation"
 import {
 	OTHER_SYSTEM,
 	PROJECT_QUESTION_STEPS,
+	TIMELINES,
 	missingAnswers,
 	usesOtherSystems as needsSystems,
 } from "@app/utils/projectDialog"
@@ -66,14 +63,14 @@ const canChangeFacts = ref(true)
 const isGuest = ref(false)
 
 const partnerName = computed(() => props.partner?.company_name || props.partner?.name || "")
-const title = computed(() => (partnerName.value ? `New project for ${partnerName.value}` : "New project"))
-const sendLabel = computed(() => (partnerName.value ? `Send to ${partnerName.value}` : "Share requirements"))
+const title = computed(() => (partnerName.value ? `Share your requirements with ${partnerName.value}` : "New project"))
+const sendLabel = computed(() => (partnerName.value ? `Send to ${partnerName.value}` : "Create project"))
 const usesOtherSystems = computed(() => needsSystems(answers.value.operations))
 const namesOtherSystem = computed(() => usesOtherSystems.value && answers.value.systems.includes(OTHER_SYSTEM))
 const descriptionNote = computed(() =>
 	partnerName.value
 		? `${partnerName.value} will use this to prepare a quote, and will see your company details.`
-		: "Matching partners will use this to prepare a quote.",
+		: "We'll suggest matching partners, and you choose who gets it.",
 )
 const factsNote = computed(() =>
 	canChangeFacts.value ? "" : "Only your company's Owner or an Admin can change this.",
@@ -97,7 +94,7 @@ watch(
 function blankAnswers() {
 	return {
 		country: "", company_size: "", industries: [], operations: "", systems: [], other_system: "",
-		problems: [], budget: "", apps: [], description: "",
+		problems: [], budget: "", timeline: "", apps: [], description: "",
 	}
 }
 
@@ -173,15 +170,6 @@ function payload() {
 	return JSON.stringify(given)
 }
 
-function hasProblem(value) {
-	return answers.value.problems.includes(value)
-}
-
-function toggleProblem(value) {
-	const picked = answers.value.problems
-	answers.value.problems = picked.includes(value) ? picked.filter((p) => p !== value) : [...picked, value]
-}
-
 function send() {
 	if (sending.value) return
 	errors.value = missingIn(STEPS[step.value - 1])
@@ -200,7 +188,7 @@ function send() {
 				project: props.project?.name,
 				answers: payload(),
 			})
-		: call("connect.api.projects.share_requirements", { answers: payload() })
+		: call("connect.api.projects.create_project", { answers: payload() })
 	request
 		.then((result) => {
 			forgetKept()
@@ -220,8 +208,6 @@ function send() {
 				})
 				return
 			}
-			const count = result.shared_count || 0
-			toast.success(`Sent to ${count} partner${count === 1 ? "" : "s"}. Their quotes arrive here and in Messages.`)
 			router?.push({ path: "/custom-implementation", query: { project: result.name } })
 		})
 		.catch((error) => {
@@ -255,16 +241,6 @@ function send() {
 				</div>
 
 				<div v-if="step === 1" class="mt-6 flex flex-col gap-4">
-					<Combobox
-						v-model="answers.country"
-						label="Where is your business based?"
-						:options="COUNTRY_GROUPS"
-						placeholder="Select a country"
-						required
-						:disabled="!canChangeFacts"
-						:description="factsNote"
-						:error="errors.country"
-					/>
 					<FormControl
 						v-model="answers.company_size"
 						type="select"
@@ -319,32 +295,20 @@ function send() {
 					/>
 				</div>
 
-				<div v-else-if="step === 3" class="mt-[21px] flex flex-col">
-					<div id="problems-question">
-						<FormLabel label="What are you trying to fix?" required />
-					</div>
-					<div class="mt-1 flex w-full flex-col" role="group" aria-labelledby="problems-question">
-						<Checkbox
-							v-for="option in PROBLEM_OPTIONS"
-							:key="option.value"
-							class="-ml-3 min-h-8 px-3 py-[5.5px]"
-							size="md"
-							padded
-							:label="option.label"
-							:model-value="hasProblem(option.value)"
-							@update:model-value="toggleProblem(option.value)"
-						/>
-					</div>
-					<ErrorMessage v-if="errors.problems" class="mt-1" :message="errors.problems" />
-				</div>
-
 				<div v-else class="mt-6 flex flex-col gap-4">
-					<BudgetSelect v-model="answers.budget" :country="answers.country" required :error="errors.budget" />
+					<BudgetSelect v-model="answers.budget" :country="answers.country" />
+					<FormControl
+						v-model="answers.timeline"
+						type="select"
+						label="When do you need it live?"
+						placeholder="Select"
+						:options="TIMELINES"
+					/>
 					<AppsSelect v-model="answers.apps" required :error="errors.apps" />
 					<FormControl
 						v-model="answers.description"
 						type="textarea"
-						label="What do you need?"
+						label="What problem do you want to solve?"
 						placeholder="Tell us about your business and what you want to achieve. For example: we make furniture, sell to retailers, track orders in spreadsheets, and want stock and invoicing in one place."
 						:rows="6"
 						required
@@ -360,7 +324,7 @@ function send() {
 				<div v-else class="mt-8 flex w-full justify-end gap-2">
 					<Button variant="subtle" size="sm" label="Back" icon-left="lucide-chevron-left" @click="back" />
 					<Button v-if="step < STEPS.length" variant="solid" size="sm" label="Continue" type="submit" />
-					<Button v-else variant="solid" size="sm" :label="sendLabel" icon-left="lucide-send" type="submit" :loading="sending" />
+					<Button v-else variant="solid" size="sm" :label="sendLabel" :icon-left="partnerName ? 'lucide-send' : undefined" type="submit" :loading="sending" />
 				</div>
 			</form>
 		</template>

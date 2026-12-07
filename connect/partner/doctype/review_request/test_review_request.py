@@ -87,6 +87,20 @@ class TestReviewRequest(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			self.ask()
 
+	def test_a_partner_has_at_most_five_open_requests_and_an_answer_or_withdrawal_frees_a_place(self):
+		emails = [f"customer{index}.{frappe.generate_hash(length=6)}@acme-steel.test" for index in range(7)]
+		asked = [self.ask(email=email, send=False) for email in emails[:5]]
+
+		with self.assertRaises(frappe.ValidationError):
+			self.ask(email=emails[5], send=False)
+
+		frappe.set_user(OWNER)
+		requests.withdraw_request(asked[0]["name"])
+		self.ask(email=emails[5], send=False)
+
+		frappe.db.set_value("Review Request", asked[1]["name"], "status", "Reviewed")
+		self.assertEqual(self.ask(email=emails[6], send=False)["status"], "Draft")
+
 	def test_a_free_email_is_flagged(self):
 		request = self.ask(email=f"ravi.{frappe.generate_hash(length=6)}@gmail.com")
 

@@ -89,7 +89,7 @@ class IntegrationTestDeclineBrief(IntegrationTestCase):
 			"_Test Decline Partner is not taking up this brief. "
 			"Reason: Budget too low, Timeline too short · Note: We need 12 weeks",
 		)
-		self.assertIn("You said Not interested", notice.content)
+		self.assertIn(f"{frappe.utils.get_fullname(SALES)} said Not interested", notice.content)
 
 		frappe.set_user(BUYER)
 		row = list_quotes(self.project.name)[0]

@@ -6,13 +6,10 @@ import { goToSignIn, signOut } from "@app/utils/signIn"
 import { startTracking } from "@app/utils/tracking"
 import { usePartnerRegistration } from "@app/utils/partnerRegistration"
 import { useMyContext } from "@app/utils/myContext"
+import { rememberEmpty, wasEmptyLastTime } from "@app/utils/loadingShape"
 import { useQuoteBrochure } from "@app/utils/quoteBrochure"
 import { getFileOpening, openInNewTab } from "@app/utils/messageFiles"
-import { BRIEF_DECLINE_REASONS } from "@app/utils/partnerLeads"
-
-// connect.messaging.customer_identity.ANONYMOUS_USER: who the partner side sees in place of an
-// anonymous customer's people.
-const ANONYMOUS_CUSTOMER = "anonymous-customer"
+import { templatesEmptyCopy } from "@app/utils/messageTemplates"
 
 // Raven's FileTypeIcon (apps/web/src/components/common/FileIcons/FileTypeIcon.tsx, size "lg"):
 // a 28px coloured tile with a white glyph. PDF / Word / Excel / PowerPoint are Raven's own marks;
@@ -161,18 +158,26 @@ export default function setup(context) {
 		return isCustomer && !selectedThread.value && unifiedThreadList().length === 0
 	}
 
+	function isLoadingInbox() {
+		return !(myContext.data && context.myThreads.data && context.myDMThreads.data)
+	}
+
+	// While loading, a customer whose inbox was empty last time sees the empty state's skeleton.
+	const inboxWasEmpty = wasEmptyLastTime("messages")
+	watch(
+		() => [myContext.data, context.myThreads.data, context.myDMThreads.data],
+		() => {
+			if (isLoadingInbox()) return
+			rememberEmpty("messages", !myContext.data.partner && unifiedThreadList().length === 0)
+		},
+		{ immediate: true },
+	)
+
 	function currentThread() {
 		return (
 			unifiedThreadList().find((t) => t.name === selectedThread.value && t.convType === selectedThreadType.value) ||
 			{}
 		)
-	}
-
-	// The customer's own Requirement card says so while the partner still sees them anonymously.
-	function isAnonymousToPartners() {
-		const thread = currentThread()
-		const amCustomer = myContext.data && myContext.data.customer
-		return Boolean(amCustomer) && thread.convType !== "dm" && thread.is_customer_revealed === 0
 	}
 
 	function otherPartyName(thread) {
@@ -195,7 +200,7 @@ export default function setup(context) {
 		return amPartner ? "" : thread.consultant_photo || thread.partner_logo || ""
 	}
 
-	// ---- Inbox Active/Inactive tabs ----
+	// ---- Inbox Active/Closed tabs ----
 	// A DM thread has no `status` field at all (Connect DM Thread doesn't carry one — see
 	// get_my_dm_threads), so it's always "active"; only a company thread can be closed
 	// (see closeThread / Connect Thread's status: Open|Closed).
@@ -209,7 +214,7 @@ export default function setup(context) {
 		return unifiedThreadList().filter(isThreadActive).length
 	}
 
-	function inactiveThreadCount() {
+	function closedThreadCount() {
 		return unifiedThreadList().filter((t) => !isThreadActive(t)).length
 	}
 
@@ -361,14 +366,25 @@ export default function setup(context) {
 			{ icon: "lucide-file", label: "Files", onClick: () => openMediaTab("Files") },
 			{ icon: "lucide-link", label: "Links", onClick: () => openMediaTab("Links") },
 		]
-		if (amPartner() || selectedThreadType.value === "dm" || !thread.partner || thread.consultant) return media
+		const options = [...profileOption(thread), ...media]
+		if (selectedThreadType.value === "company" && isAnyAdmin()) options.push(statusOption(thread))
+		return options
+	}
 
-		const profile = {
+	function profileOption(thread) {
+		if (amPartner() || selectedThreadType.value === "dm" || !thread.partner || thread.consultant) return []
+		return [{
 			icon: "lucide-building-2",
 			label: "View profile",
 			onClick: () => context.router.push(`/partner-profile/${encodeURIComponent(thread.partner)}`),
+		}]
+	}
+
+	function statusOption(thread) {
+		if (thread.status === "Closed") {
+			return { icon: "lucide-rotate-ccw", label: "Reopen chat", onClick: reopenThread }
 		}
-		return [profile, ...media]
+		return { icon: "lucide-circle-x", label: "Close chat", theme: "red", onClick: closeThread }
 	}
 
 	function openMediaTab(tab) {
@@ -460,10 +476,25 @@ export default function setup(context) {
 		)
 	}
 
-	function templatesEmptyMessage() {
-		if (templateSearchQuery.value.trim()) return "No templates match your search."
-		if (templateScopeFilter.value === "All") return "No templates yet."
-		return "No " + templateScopeLabel(templateScopeFilter.value).toLowerCase() + " templates yet."
+	function templatesEmptyState() {
+		return templatesEmptyCopy(templateScopeFilter.value, !!templateSearchQuery.value.trim())
+	}
+
+	// The header's New hides while the empty state offers the same button.
+	function showsNewTemplateButton() {
+		return filteredMessageTemplates().length > 0 || templatesEmptyState().actionLabel !== "New template"
+	}
+
+	// Clears the search, or opens a new template in the scope being looked at.
+	function onTemplatesEmptyAction() {
+		if (templateSearchQuery.value.trim()) {
+			setInputText(inputElement("templates-search", "input"), "")
+			templateSearchQuery.value = ""
+			return
+		}
+		const scope = templateScopeFilter.value
+		openNewTemplate()
+		if (scope === "Team") newTemplateScope.value = "Team"
 	}
 
 	// Global templates are side-wide, so they're created by an admin in Desk, not from here.
@@ -1000,11 +1031,25 @@ export default function setup(context) {
 			confirmLabel: "Close chat",
 			onConfirm: async () => {
 				await callOrThrow("connect.api.threads.close_thread", { thread: selectedThread.value }, "Could not close the chat.")
+				activeInboxTab.value = "closed"
 				context.myThreads.reload()
 				context.messages.reload()
-				toast.success("Chat closed")
+				toast.success("Chat closed. You can reopen it from the Closed tab.")
 			},
 		})
+	}
+
+	async function reopenThread() {
+		try {
+			await call("connect.api.threads.reopen_thread", { thread: selectedThread.value })
+		} catch (e) {
+			toast.error((e && e.messages && e.messages[0]) || "Could not reopen the chat.")
+			return
+		}
+		activeInboxTab.value = "active"
+		context.myThreads.reload()
+		context.messages.reload()
+		toast.success("Chat reopened")
 	}
 
 	// A failed call inside a confirm dialog shows its message in the dialog, which stays open to retry.
@@ -3329,8 +3374,6 @@ export default function setup(context) {
 	// (no separate inbox or popup — see unifiedThreadList).
 	async function connectWithUser(email) {
 		if (!email || email === (myContext.data && myContext.data.user)) return
-		// An anonymous customer has no one to message directly until they're revealed.
-		if (email === ANONYMOUS_CUSTOMER) return
 		try {
 			const thread = await call("connect.api.dm.start_dm", { user: email })
 			await context.myDMThreads.reload()
@@ -3945,7 +3988,9 @@ export default function setup(context) {
 		filteredMessageTemplates,
 		templateScopeFilterOptions,
 		templateScopeLabel,
-		templatesEmptyMessage,
+		templatesEmptyState,
+		onTemplatesEmptyAction,
+		showsNewTemplateButton,
 		openTemplatesDialog,
 		onTemplateSearchInput,
 		newTemplateTitle,
@@ -3991,6 +4036,7 @@ export default function setup(context) {
 		selectThread,
 		goBackToThreadList,
 		closeThread,
+		reopenThread,
 		amPartner,
 		canShareMeeting,
 		isMeetingReplaced,
@@ -4089,7 +4135,7 @@ export default function setup(context) {
 		confirmQuote,
 		confirmingQuote,
 		showDeclineBriefDialog,
-		briefDeclineReasons: BRIEF_DECLINE_REASONS,
+		briefDeclineReasons: computed(() => myContext.data?.partner?.brief_decline_reasons || []),
 		decliningBrief,
 		declineBrief,
 		messageToDelete,
@@ -4157,7 +4203,7 @@ export default function setup(context) {
 		threadAvatarImage,
 		activeInboxTab,
 		activeThreadCount,
-		inactiveThreadCount,
+		closedThreadCount,
 		filteredThreadList,
 		memberProfile,
 		memberDisplayName,
@@ -4165,9 +4211,10 @@ export default function setup(context) {
 		selectedThreadType,
 		unifiedThreadList,
 		showEmptyInbox,
+		isLoadingInbox,
+		inboxWasEmpty,
 		currentMessages,
 		connectWithUser,
-		isAnonymousToPartners,
 		highlightedMessage,
 		flashedMessage,
 		threadLinks,

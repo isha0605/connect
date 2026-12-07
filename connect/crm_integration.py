@@ -15,7 +15,6 @@ from frappe.utils.password import get_decrypted_password, set_encrypted_password
 from frappe.utils.synchronization import filelock
 
 from connect.customer.doctype.customer_project.project_notifications import quote_amount
-from connect.messaging.customer_identity import anonymous_company
 from connect.permissions import _get_customer_owner
 
 WEBHOOK_SECRET_HEADER = "X-Frappe-Webhook-Signature"
@@ -215,8 +214,7 @@ def _sync_thread(thread):
 		if settings.crm_type != "Frappe CRM":
 			frappe.throw(_("Unsupported CRM type: {0}").format(settings.crm_type))
 
-		# An anonymous customer's Lead has no contact until they are revealed.
-		customer = _customer_contact(thread_doc) if thread_doc.is_customer_revealed else frappe._dict()
+		customer = _customer_contact(thread_doc)
 		if not thread_doc.crm_lead_id:
 			user = connect_owner(thread_doc)
 			lead, owner = _create_lead(thread_doc, settings, customer, user)
@@ -354,10 +352,7 @@ def _create_lead(thread_doc, settings, customer, user):
 
 
 def _lead_identity(thread_doc, customer) -> dict:
-	"""Who the Lead is about. The partner learns who an anonymous customer is only once they are
-	revealed (see sync_lead_identity)."""
-	if not thread_doc.is_customer_revealed:
-		return {"first_name": anonymous_company(), "lead_name": anonymous_company()}
+	"""Who the Lead is about."""
 	customer_name = frappe.db.get_value("Customer", thread_doc.customer, "customer_name")
 	return {
 		"first_name": customer.first_name or customer_name or "Connect Customer",
@@ -376,12 +371,7 @@ def _add_email(thread_doc, message, settings, customer, partner_side):
 		frappe.db.get_value("User", message.sender, ["email", "full_name"], as_dict=True) or frappe._dict()
 	)
 	sent = message.sender in partner_side
-	if thread_doc.is_customer_revealed:
-		customer_name = frappe.db.get_value("Customer", thread_doc.customer, "customer_name") or thread_doc.customer
-	else:
-		customer_name = anonymous_company()
-		if not sent:
-			sender = frappe._dict(full_name=anonymous_company())
+	customer_name = frappe.db.get_value("Customer", thread_doc.customer, "customer_name") or thread_doc.customer
 	payload = {
 		"communication_type": "Communication",
 		"communication_medium": "Email",
@@ -477,19 +467,8 @@ def _attach_file_to_crm_communication(message, communication, settings):
 	)
 
 
-def queue_lead_identity_sync(doc, method=None):
-	"""on_update on Connect Thread: once the customer is revealed, their Lead gets their name and
-	contact details."""
-	if not doc.crm_lead_id or not doc.is_customer_revealed or not doc.has_value_changed("is_customer_revealed"):
-		return
-	if crm_settings(doc.partner):
-		frappe.enqueue(
-			"connect.crm_integration.sync_lead_identity", queue="short", enqueue_after_commit=True, thread=doc.name
-		)
-
-
 def sync_lead_identity(thread):
-	"""Background job: puts the revealed customer's name and contact details on their Lead."""
+	"""Background job: puts the customer's name and contact details on their Lead."""
 	thread_doc = frappe.get_doc("Connect Thread", thread)
 	settings = crm_settings(thread_doc.partner)
 	if not settings or not thread_doc.crm_lead_id:
@@ -503,7 +482,7 @@ def sync_lead_identity(thread):
 			json={k: v for k, v in identity.items() if v},
 		)
 	except Exception:
-		frappe.log_error(title=f"Couldn't add the revealed customer to the Lead of Connect Thread {thread}")
+		frappe.log_error(title=f"Couldn't add the customer to the Lead of Connect Thread {thread}")
 
 
 def retry_crm_sync():

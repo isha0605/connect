@@ -12,11 +12,15 @@ LINK_DAYS = 30
 REMIND_AFTER_DAYS = 3
 SENT_A_DAY = 20
 MESSAGE_MAX_LENGTH = 1000
+# A partner asks a few customers at a time; an answered request makes room for the next.
+MAX_OPEN_REQUESTS = 5
 # Where the emailed link opens: it says who is asking, and acts only when the customer answers.
 REVIEW_PAGE = "/connect/review-request"
 
 # The link works while the request is in one of these.
 OPEN = ("Sent", "Opened")
+# Still waiting, so it counts toward MAX_OPEN_REQUESTS; the partner can withdraw any of these.
+UNANSWERED = ("Draft", *OPEN)
 # A partner may ask the same person again only after one of these.
 ASK_AGAIN = ("Expired", "Withdrawn")
 NEXT_STATUSES = {
@@ -48,6 +52,8 @@ class ReviewRequest(Document):
 		if len(self.message) > MESSAGE_MAX_LENGTH:
 			frappe.throw(_("Keep your message under {0} characters.").format(MESSAGE_MAX_LENGTH))
 		self.is_free_email = email_domain(self.contact_email) in FREE_EMAIL_DOMAINS
+		if self.is_new():
+			self._check_under_limit()
 		if self.is_new() or self.has_value_changed("contact_email"):
 			self._check_not_the_partners_own()
 			self._check_not_asked_before()
@@ -124,6 +130,13 @@ class ReviewRequest(Document):
 		domain = email_domain(self.contact_email)
 		if domain not in FREE_EMAIL_DOMAINS and domain in partner_domains(self.partner):
 			frappe.throw(_("{0} is your own company's email address. Ask a customer instead.").format(self.contact_email))
+
+	def _check_under_limit(self):
+		count = frappe.db.count("Review Request", {"partner": self.partner, "status": ["in", UNANSWERED]})
+		if count >= MAX_OPEN_REQUESTS:
+			frappe.throw(
+				_("You can have up to {0} open review requests. Withdraw one or wait for an answer.").format(MAX_OPEN_REQUESTS)
+			)
 
 	def _check_not_asked_before(self):
 		asked = frappe.db.exists(
@@ -263,6 +276,7 @@ def past_projects() -> dict:
 		"requests": my_requests(),
 		"partner_company_name": frappe.db.get_value("Partner", _my_partner(), "company_name"),
 		"default_message": default_message(),
+		"max_open_requests": MAX_OPEN_REQUESTS,
 	}
 
 

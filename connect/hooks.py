@@ -74,6 +74,8 @@ signup_form_template = "connect/templates/includes/signup_redirect.html"
 # Frappe consultants work from Messaging, on the partner side of their buyers' threads.
 role_home_page = {"Frappe Consultant": "connect/messaging"}
 
+update_website_context = "connect.website.update_studio_page_context"
+
 # The Connect pages dropped "-redesign" from their addresses. Emails and bookmarks made before
 # that still use the old ones, so they open the new page, with the rest of the link kept.
 website_redirects = [
@@ -112,6 +114,7 @@ website_redirects = [
 
 # before_install = "connect.install.before_install"
 after_install = "connect.install.after_install"
+after_migrate = ["connect.insights_viewers.keep_insights_users_off_desk"]
 
 # Uninstallation
 # ------------
@@ -215,6 +218,32 @@ fixtures = [
 		"doctype": "Custom DocPerm",
 		"filters": [["parent", "in", ["Studio Page", "Studio Component"]]],
 	},
+	# Insights gives its User role create, edit, delete and share. On Connect an Insights User only
+	# views dashboards shared with them; Insights Admins build them.
+	{
+		"doctype": "Custom DocPerm",
+		"prefix": "insights",
+		"filters": [
+			[
+				"parent",
+				"in",
+				[
+					"Insights Alert",
+					"Insights Chart v3",
+					"Insights Dashboard v3",
+					"Insights Data Source v3",
+					"Insights Folder",
+					"Insights Query Execution Log",
+					"Insights Query v3",
+					"Insights Settings",
+					"Insights Table Link v3",
+					"Insights Table v3",
+					"Insights Team",
+					"Insights Workbook",
+				],
+			]
+		],
+	},
 	# A fresh install skips patches, and Frappe makes any role a DocType names with Desk access,
 	# which would turn every customer and partner into a System User. Shipping the roles keeps
 	# Desk access to staff, and on migrate re-checks the user type of everyone holding them.
@@ -280,8 +309,6 @@ doc_events = {
 		"on_update": [
 			# A new consultant on a thread is the new owner of its CRM Lead.
 			"connect.crm_lead_owner.queue_consultant_owner_sync",
-			# A revealed customer's name and contact go on their CRM Lead.
-			"connect.crm_integration.queue_lead_identity_sync",
 		],
 	},
 	"Partner CRM Settings": {

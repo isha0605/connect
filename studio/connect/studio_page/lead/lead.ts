@@ -344,9 +344,6 @@ function toLead(lead) {
 			label: requirement.project_name,
 			value: requirement.status_label,
 		})),
-		// No company until they're revealed: the panel says when their details will show.
-		company: lead.is_customer_revealed
-			? { name: lead.company, contact: lead.contact.name, email: lead.contact.email, phone: lead.contact.phone }
-			: null,
+		company: { name: lead.company, contact: lead.contact.name, email: lead.contact.email, phone: lead.contact.phone },
 	}
 }
