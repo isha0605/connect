@@ -1614,7 +1614,8 @@
        "justifyContent": "space-between",
        "width": "100%",
        "maxWidth": "600px",
-       "margin": "0 auto"
+       "margin": "0 auto",
+       "height": "48px"
       },
       "componentId": "logos-row",
       "componentName": "Repeater",
@@ -1640,10 +1641,10 @@
            "backgroundRepeat": "no-repeat",
            "backgroundSize": "contain",
            "cursor": "{{ dataItem.url ? 'pointer' : 'default' }}",
-           "filter": "grayscale(1) contrast(0.85)",
+           "filter": "{{ dataItem.filter }}",
            "flex": "0 1 auto",
            "height": "{{ dataItem.height }}",
-           "opacity": "0.75",
+           "opacity": "{{ dataItem.opacity }}",
            "width": "{{ dataItem.width }}",
            "minWidth": "0px"
           },
@@ -1713,9 +1714,9 @@
            "backgroundPosition": "center",
            "backgroundRepeat": "no-repeat",
            "backgroundSize": "contain",
-           "filter": "grayscale(1) contrast(0.85)",
+           "filter": "{{ dataItem.filter }}",
            "height": "32px",
-           "opacity": "{{ dataItem.faded ? '0.3' : '0.75' }}",
+           "opacity": "{{ dataItem.faded ? '0.3' : dataItem.opacity }}",
            "width": "100%"
           },
           "children": [],
@@ -2458,11 +2459,11 @@
  "docstatus": 0,
  "doctype": "Studio Component",
  "idx": 0,
- "inputs": [],
  "is_disabled": 0,
  "is_standard": 1,
- "modified": "2026-12-06 12:00:00",
+ "modified": "2026-12-07 21:00:00.000000",
  "modified_by": "Administrator",
- "name": "partnerprofilesections",
- "owner": "Administrator"
+ "name": "connect/partnerprofilesections",
+ "owner": "Administrator",
+ "studio_app": "connect"
 }

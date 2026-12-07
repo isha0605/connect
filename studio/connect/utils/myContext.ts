@@ -19,7 +19,7 @@ export function useMyContext() {
 }
 
 // Frappe sets the user_id cookie on sign-in and sign-out; it reads "Guest" for a visitor.
-function signedInUser() {
+export function signedInUser() {
 	const cookie = document.cookie.split("; ").find((part) => part.startsWith("user_id="))
 	return cookie ? decodeURIComponent(cookie.slice("user_id=".length)) : "Guest"
 }

@@ -12,6 +12,7 @@ import {
 	OFFICE_LIMITS,
 	PROFILE_API,
 	SAMPLE_PROFILE,
+	clientLogoLook,
 	imageTile,
 	isOverLimit,
 	limitCounter,
@@ -24,6 +25,7 @@ import { useProfileAutosave } from "@app/utils/profileAutosave"
 import { REVIEWS_SHOWN, openInNewTab, useProfileView } from "@app/utils/profileView"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
+import { partnerTile } from "@app/utils/partnerLogo"
 
 const SUBMIT_STORY_URL = "https://frappe.io/partners"
 
@@ -127,7 +129,7 @@ export default function setup(context) {
 		const ordered = orderedLogoStories(stories.value)
 		return ordered.map((story, index) => {
 			const isShown = !story.hide_logo && ++shown <= CLIENT_LOGOS_SHOWN
-			return { ...story, index, last: index === ordered.length - 1, logo: story.client_logo_display || story.client_logo, faded: !isShown }
+			return { ...story, index, last: index === ordered.length - 1, ...clientLogoLook(story), faded: !isShown }
 		})
 	})
 	const editLogosNote = computed(() => {
@@ -315,6 +317,7 @@ export default function setup(context) {
 	const options = computed(() => profile.value?.options || {})
 
 	return {
+		partnerTile,
 		myContext: useMyContext(),
 		...view,
 		profile,

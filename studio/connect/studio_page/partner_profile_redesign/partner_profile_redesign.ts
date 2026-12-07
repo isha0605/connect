@@ -12,6 +12,7 @@ import { onPreviewChange, readPreview, withPreview } from "@app/utils/profilePre
 import { goToSignIn } from "@app/utils/signIn"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
+import { partnerTile } from "@app/utils/partnerLogo"
 
 const HERO_CONNECT = "contact-btn-ppr"
 const HEADER = "header-row-ppr"
@@ -211,6 +212,7 @@ export default function setup(context) {
 	})
 
 	return {
+		partnerTile,
 		myContext,
 		...connecting,
 		...view,

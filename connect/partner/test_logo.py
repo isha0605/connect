@@ -5,12 +5,28 @@ import io
 import os
 from unittest.mock import patch
 
+import frappe
 from frappe.tests import IntegrationTestCase
 from PIL import Image, ImageDraw
 
-from connect.partner.logo import _cache_paths, _normalize, attach_normalized_logos, build_logo
+from connect.partner.doctype.partner.test_partner import make_partner
+from connect.partner.logo import (
+	_cache_paths,
+	_normalize,
+	attach_normalized_logos,
+	build_logo,
+)
 
 RED, DARK, WHITE = (234, 50, 57, 255), (20, 20, 20, 255), (255, 255, 255, 255)
+
+
+def bar_logo() -> bytes:
+	"""A 40x20 dark bar on a transparent 100x100 canvas, so its artwork is twice as wide as tall and fully inked."""
+	image = Image.new("RGBA", (100, 100), (0, 0, 0, 0))
+	ImageDraw.Draw(image).rectangle((30, 40, 69, 59), fill=DARK)
+	buffer = io.BytesIO()
+	image.save(buffer, format="PNG")
+	return buffer.getvalue()
 
 
 def boxed_logo(box, margin=None) -> bytes:
@@ -32,12 +48,34 @@ class IntegrationTestLogo(IntegrationTestCase):
 	@patch("frappe.log_error")
 	@patch("frappe.enqueue", side_effect=ConnectionError("queue down"))
 	def test_a_queue_failure_is_logged_once_and_the_page_still_gets_logos(self, enqueue, log_error, _cached):
-		stories = [{"client_logo": "https://a.example/logo.png"}, {"client_logo": "https://b.example/logo.png"}]
+		stories = [
+			{"client_logo": "https://a.example/logo.png"},
+			{"client_logo": "https://b.example/logo.png"},
+		]
 		attach_normalized_logos(stories)
 
-		self.assertEqual([row["client_logo_display"] for row in stories], [row["client_logo"] for row in stories])
+		self.assertEqual(
+			[row["client_logo_display"] for row in stories], [row["client_logo"] for row in stories]
+		)
 		self.assertEqual(enqueue.call_count, 1)
 		log_error.assert_called_once()
+
+	@patch("connect.partner.logo.cached_logo_url", return_value=None)
+	@patch("frappe.enqueue")
+	def test_a_cleaned_logo_is_not_queued_while_another_is(self, enqueue, _cached):
+		cleaned = {
+			"client_logo": "https://a.example/logo.png",
+			"logo_cleaned_from": "https://a.example/logo.png",
+			"logo_light": "/files/a-light.png",
+			"logo_dark": "/files/a-dark.png",
+		}
+		stories = [cleaned, {"client_logo": "https://b.example/logo.png"}]
+		attach_normalized_logos(stories)
+
+		self.assertNotIn("client_logo_display", cleaned)
+		self.assertEqual(
+			[call.kwargs["source_url"] for call in enqueue.call_args_list], ["https://b.example/logo.png"]
+		)
 
 
 class IntegrationTestLogoBoxes(IntegrationTestCase):
@@ -55,7 +93,7 @@ class IntegrationTestLogoBoxes(IntegrationTestCase):
 	def test_a_box_inside_a_white_margin_is_removed(self):
 		self.assert_only_the_bar_is_left(boxed_logo(DARK, margin=WHITE))
 
-	@patch("connect.partner.logo._read_source", return_value=boxed_logo(RED))
+	@patch("connect.partner.logo.read_source", return_value=boxed_logo(RED))
 	def test_a_built_logo_comes_with_its_shape(self, _read_source):
 		source = "https://a.example/boxed-logo.png"
 		path, url = _cache_paths(source)
@@ -65,5 +103,11 @@ class IntegrationTestLogoBoxes(IntegrationTestCase):
 		stories = [{"client_logo": source}]
 		attach_normalized_logos(stories)
 		self.assertEqual(
-			stories[0], {"client_logo": source, "client_logo_display": url, "client_logo_ratio": 5.0, "client_logo_ink": 1.0}
+			stories[0],
+			{
+				"client_logo": source,
+				"client_logo_display": url,
+				"client_logo_ratio": 5.0,
+				"client_logo_ink": 1.0,
+			},
 		)

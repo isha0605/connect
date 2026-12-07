@@ -228,7 +228,7 @@ def _migrate_team(team: dict, records: dict[str, list[dict]], report: Report) ->
 		)
 		return
 
-	add_owner(partner, team.get("user"), None, None, report)
+	add_owner(partner, team.get("user"), None, None, report, is_frappe_cloud_user=True)
 	for onboarding in records["onboardings"]:
 		_migrate_application(onboarding, partner, report)
 

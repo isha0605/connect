@@ -163,8 +163,9 @@ class PartnerApplication(Document):
 
 	def _apply_approval(self):
 		updates = {"verification_status": VERIFIED}
-		if self.company_logo:
-			updates["logo"] = self.company_logo
+		if self.company_logo and self.company_logo != frappe.db.get_value("Partner", self.partner, "logo"):
+			# A direct write skips Partner.validate, which hides tile copies cleaned from the old logo.
+			updates.update(logo=self.company_logo, logo_tile_enabled=0)
 		if self.registered_state:
 			updates["state"] = self.registered_state
 		frappe.db.set_value("Partner", self.partner, updates)

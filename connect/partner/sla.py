@@ -53,11 +53,6 @@ def _settle_brief_answer(quote):
 	if quote.status not in ANSWER_STATUSES or quote.answered_on:
 		return
 
-	if frappe.flags.simulated_answer:
-		# A demo answered for the partner, so nobody earns or loses anything.
-		quote.sla_status = ""
-		return
-
 	# The answer is stamped even without a clock (a partner without owners gets none).
 	quote.answered_on = now_datetime()
 	if not quote.response_by:

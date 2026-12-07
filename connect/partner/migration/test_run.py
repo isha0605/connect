@@ -229,6 +229,20 @@ class TestMigration(IntegrationTestCase):
 		)
 		self.assertEqual(access, "Owner")
 
+	def test_the_frappe_cloud_user_owns_the_partner_and_frappe_ios_contact_is_an_admin(self):
+		portal_user = "migrated.portal.user@example.test"
+		exports = make_exports()
+		exports[("Press", "Team")][0] = team(user=portal_user)
+
+		self.migrate(exports)
+
+		access = dict(
+			frappe.get_all(
+				"Connect Partner Member", filters={"partner": PARTNER_ID}, fields=["user", "access"], as_list=True
+			)
+		)
+		self.assertEqual(access, {OWNER: "Admin", portal_user: "Owner"})
+
 	def test_nothing_is_sent_to_the_crm(self):
 		with (
 			patch("connect.crm_partners.frappe_crm", return_value=MagicMock()),

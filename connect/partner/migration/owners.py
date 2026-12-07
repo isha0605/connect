@@ -9,11 +9,19 @@ FRAPPE_STAFF_DOMAINS = frozenset({"frappe.io"})
 
 
 def add_owner(
-	partner: str, email: str | None, full_name: str | None, country: str | None, report: Report
+	partner: str,
+	email: str | None,
+	full_name: str | None,
+	country: str | None,
+	report: Report,
+	is_frappe_cloud_user: bool = False,
 ) -> None:
 	"""The person who runs the partner on its source site joins it in Connect, so they sign in with an
 	email code. The partner's first such person is its Owner, a later one an Admin. No invitation
-	goes out: Frappe announces the move to every partner at once."""
+	goes out: Frappe announces the move to every partner at once.
+
+	The Frappe Cloud team's user always becomes the Owner: they run the partner account today, while
+	frappe.io's email is often only a contact. Whoever frappe.io made Owner stays on as an Admin."""
 	if not email or frappe.db.exists("Connect Partner Member", {"partner": partner, "user": email}):
 		return
 	if email.rsplit("@", 1)[-1].lower() in FRAPPE_STAFF_DOMAINS:
@@ -36,10 +44,16 @@ def add_owner(
 	has_owner = frappe.db.exists(
 		"Connect Partner Member", {"partner": partner, "access": OWNER, "is_removed": 0}
 	)
-	access = ADMIN if has_owner else OWNER
-	frappe.get_doc(
-		{"doctype": "Connect Partner Member", "partner": partner, "user": email, "access": access}
+	member = frappe.get_doc(
+		{
+			"doctype": "Connect Partner Member",
+			"partner": partner,
+			"user": email,
+			"access": ADMIN if has_owner else OWNER,
+		}
 	).insert(
 		ignore_permissions=True  # The migration is a system job, not a user.
 	)
-	report.add("members_added", f"{partner}: {email} ({access})")
+	if is_frappe_cloud_user and member.access != OWNER:
+		member.make_owner()
+	report.add("members_added", f"{partner}: {email} ({member.access})")

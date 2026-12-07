@@ -94,8 +94,7 @@ class RequirementEvents:
 		)
 
 	def send(self, event: str, at, properties: dict | None = None, received_on=None):
-		# A demo answered for the partner; it must not reach the real numbers.
-		if frappe.flags.simulated_answer or not is_recording():
+		if not is_recording():
 			return
 
 		self.partner = self.partner or get_partner_properties(self.quote.partner)

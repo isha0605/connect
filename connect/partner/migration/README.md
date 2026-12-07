@@ -125,6 +125,8 @@ You can run the migration again with a new run. Each source record is linked to 
 
 During a run, Connect sends no invitations and nothing to Frappe CRM. When **Ready for Frappe CRM** is ticked, click **Send to Frappe CRM** and confirm. This sends every approved partner to Frappe CRM once. The partners go only when tier and listing changes are on in Integration Settings.
 
+The Frappe Cloud team's user becomes the partner's Owner, because that person runs the partner account today. When frappe.io's partner email is a different person, that person joins as an Admin.
+
 Owners get no invitation email. They sign in with an email code. Frappe announces the move to partners.
 
 Put back Frappe's limit on new users:

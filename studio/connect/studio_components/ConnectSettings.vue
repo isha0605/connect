@@ -692,7 +692,7 @@ onBeforeUnmount(() => window.removeEventListener("connect:open-settings", openSe
 													<div class="flex items-center gap-2">
 														<!-- A member without a name shows their email, which stays as typed. -->
 														<span class="truncate text-p-base text-ink-gray-8" :class="{ capitalize: item.full_name }">{{ memberName(item) }}</span>
-														<Badge v-if="item.is_invited" theme="amber" variant="subtle" label="Invited" />
+														<Badge v-if="item.is_invited" theme="amber" variant="subtle" label="Not signed in yet" />
 														<Badge v-if="item.in_crm === false" theme="gray" variant="subtle" label="Not in CRM" />
 													</div>
 													<div class="truncate text-p-sm text-ink-gray-5">{{ item.user }}</div>
