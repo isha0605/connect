@@ -4,8 +4,7 @@
 
 export const SIGN_IN_PAGE = "/connect/login-signup"
 
-// screen: "login" or "signup"; left out, the page picks (Create your account, when there's a
-// page to go back to).
+// screen: "login" or "signup"; left out, the page opens on Log in.
 export function signInUrl({ screen = "", next = currentPath() } = {}) {
 	const query = new URLSearchParams()
 	if (screen) query.set("screen", screen)

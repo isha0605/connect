@@ -64,10 +64,9 @@ export default function setup(context) {
 		if (!path.startsWith("/") || path.startsWith("//")) return ""
 		return path.startsWith("/connect/") || path === "/connect" ? path : `/connect${path}`
 	}
-	// The sidebar's Log in asks for that screen; anything else sent here with a page to go
-	// back to (checkout, the sidebar's Sign up) starts on Create your account.
-	if (route.query.screen === "login") authStep.value = "login"
-	else if (next || route.query.screen === "signup") authStep.value = "signup"
+	// Log in comes first, since most people sent here already have an account; only a link that
+	// asks for Create your account starts there.
+	authStep.value = route.query.screen === "signup" ? "signup" : "login"
 
 	const signupCompany = ref("")
 	// "Become a partner" signs up a partner: no company here (the wizard has it), and Partner
@@ -245,8 +244,11 @@ export default function setup(context) {
 		authStep.value = otpOrigin.value
 	}
 
+	// Moving between Log in and Create your account keeps the email typed on the other screen.
 	function showScreen(step) {
 		authError.value = ""
+		if (step === "login" && !loginEmail.value) loginEmail.value = signupEmail.value
+		if (step === "signup" && !signupEmail.value) signupEmail.value = loginEmail.value
 		authStep.value = step
 	}
 
