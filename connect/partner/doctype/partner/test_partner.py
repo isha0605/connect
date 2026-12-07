@@ -356,6 +356,39 @@ class IntegrationTestServedCountries(IntegrationTestCase):
 		self.assertNotIn(SERVING, [p.name for p in search_partners(served_country="Japan")])
 
 
+
+TAMIL_SPEAKING = "_Test Tamil Speaking Partner LLP"
+SWAHILI_SPEAKING = "_Test Swahili Speaking Partner LLP"
+
+
+class IntegrationTestLanguageFilter(IntegrationTestCase):
+	"""Customers filter the directory by one or more languages a partner works in."""
+
+	def setUp(self):
+		frappe.set_user("Administrator")
+		for language in ("_Test Tamil", "_Test Swahili", "_Test Dutch"):
+			if not frappe.db.exists("FC Language", language):
+				frappe.get_doc({"doctype": "FC Language", "title": language}).insert(ignore_permissions=True)
+
+		remove_partners(TAMIL_SPEAKING, SWAHILI_SPEAKING)
+		for name, language in ((TAMIL_SPEAKING, "_Test Tamil"), (SWAHILI_SPEAKING, "_Test Swahili")):
+			save_imported_partner(name, {**partner_values(name), "languages": [{"language": language}]})
+			frappe.db.set_value("Partner", name, {"verification_status": VERIFIED, "show_in_website": 1})
+		self.addCleanup(remove_partners, TAMIL_SPEAKING, SWAHILI_SPEAKING)
+
+	def test_directory_finds_partners_speaking_any_picked_language(self):
+		found = [p.name for p in search_partners(language=frappe.as_json(["_Test Tamil", "_Test Swahili"]))]
+
+		self.assertIn(TAMIL_SPEAKING, found)
+		self.assertIn(SWAHILI_SPEAKING, found)
+
+	def test_directory_leaves_out_partners_without_a_picked_language(self):
+		found = [p.name for p in search_partners(language=frappe.as_json(["_Test Tamil"]))]
+
+		self.assertIn(TAMIL_SPEAKING, found)
+		self.assertNotIn(SWAHILI_SPEAKING, found)
+		self.assertFalse(search_partners(language=frappe.as_json(["_Test Dutch"])))
+
 INDIAN = "_Test Currency India"
 KENYAN = "_Test Currency Kenya"
 

@@ -489,6 +489,7 @@ def search_partners(
 	category = _normalize_multi(category)
 	product = _normalize_multi(product)
 	served_country = _normalize_multi(served_country)
+	language = _normalize_multi(language)
 
 	filters = list(BASE_PARTNER_FILTERS)
 	for value, field in [
