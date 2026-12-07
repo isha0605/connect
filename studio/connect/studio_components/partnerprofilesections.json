@@ -1497,20 +1497,6 @@
               "visibilityCondition": "!isEditing && (details.migrations.length)"
              },
              {
-              "baseStyles": {
-               "color": "var(--ink-gray-5)"
-              },
-              "componentId": "details-migrations-empty",
-              "componentName": "TextBlock",
-              "componentProps": {
-               "tag": "p",
-               "text": "Not added yet",
-               "fontSize": "text-p-base"
-              },
-              "componentSlots": {},
-              "visibilityCondition": "!isEditing && (!details.migrations.length)"
-             },
-             {
               "blockName": "ChipSelect",
               "componentId": "details-migrations-input",
               "componentName": "ChipSelect",
@@ -1532,7 +1518,8 @@
             "componentName": "container",
             "componentProps": {},
             "componentSlots": {},
-            "originalElement": "div"
+            "originalElement": "div",
+            "visibilityCondition": "isEditing || (details.migrations.length)"
            }
           ],
           "componentId": "details-services-rows",
@@ -2474,7 +2461,7 @@
  "idx": 0,
  "is_disabled": 0,
  "is_standard": 1,
- "modified": "2026-12-07 18:00:00.000000",
+ "modified": "2026-12-07 21:00:00.000000",
  "modified_by": "Administrator",
  "name": "connect/partnerprofilesections",
  "owner": "Administrator",
