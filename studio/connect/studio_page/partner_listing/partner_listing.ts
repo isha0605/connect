@@ -23,6 +23,7 @@ import {
 } from "@app/utils/partnerProfile"
 import { useProfileAutosave } from "@app/utils/profileAutosave"
 import { REVIEWS_SHOWN, openInNewTab, useProfileView } from "@app/utils/profileView"
+import { useGallery } from "@app/utils/gallery"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
 import { partnerTile } from "@app/utils/partnerLogo"
@@ -108,6 +109,7 @@ export default function setup(context) {
 	const stories = computed(() => (isEditing.value ? draft.value.success_stories : profile.value?.success_stories) || [])
 	// What the shared profile sections show, the same as on the public profile.
 	const view = useProfileView({ profile, stories, isEditing, selectedStoryIndustry })
+	const gallery = useGallery(profile)
 
 	// ---- Name and tagline ----
 	const listingName = computed(() => profile.value?.company_name || "")
@@ -337,7 +339,7 @@ export default function setup(context) {
 		isEditing,
 		saveStatus: autosave.status,
 		hasSaveProblem: autosave.hasProblem,
-		openMedia: (photo) => openInNewTab(photo.video || photo.image),
+		...gallery,
 		editLogos,
 		editLogosNote,
 		clientLogoMenu,
