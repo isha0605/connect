@@ -331,346 +331,95 @@
            "visibilityCondition": "view === 'customers'"
           },
           {
+           "blockName": "ConnectScrollArea",
+           "componentId": "cu-table-sa",
+           "componentName": "ConnectScrollArea",
+           "componentProps": {},
            "baseStyles": {
-            "scrollbarColor": "var(--outline-gray-3) transparent",
-            "scrollbarWidth": "thin"
+            "flex": "1",
+            "minHeight": "0px",
+            "minWidth": "0px"
            },
-           "children": [
-            {
-             "children": [
+           "componentSlots": {
+            "default": {
+             "parentBlockId": "cu-table-sa",
+             "slotContent": [
               {
-               "baseStyles": {
-                "--list-row-padding-x": "8px"
-               },
+               "baseStyles": {},
                "children": [
                 {
                  "children": [
                   {
+                   "baseStyles": {
+                    "--list-row-padding-x": "8px"
+                   },
                    "children": [
-                    {
-                     "classes": [
-                      "text-ink-gray-5"
-                     ],
-                     "componentId": "cu-h-customer-text",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-sm",
-                      "tag": "span",
-                      "text": "Customer"
-                     }
-                    }
-                   ],
-                   "componentId": "cu-h-customer",
-                   "componentName": "ListHeaderCell",
-                   "componentProps": {}
-                  },
-                  {
-                   "children": [
-                    {
-                     "classes": [
-                      "text-ink-gray-5"
-                     ],
-                     "componentId": "cu-h-contact-text",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-sm",
-                      "tag": "span",
-                      "text": "Contact"
-                     }
-                    }
-                   ],
-                   "classes": [
-                    "hidden",
-                    "md:flex"
-                   ],
-                   "componentId": "cu-h-contact",
-                   "componentName": "ListHeaderCell",
-                   "componentProps": {},
-                   "visibilityCondition": "isShown('contact')"
-                  },
-                  {
-                   "children": [
-                    {
-                     "classes": [
-                      "text-ink-gray-5"
-                     ],
-                     "componentId": "cu-h-stage-text",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-sm",
-                      "tag": "span",
-                      "text": "Stage"
-                     }
-                    }
-                   ],
-                   "classes": [
-                    "hidden",
-                    "md:flex"
-                   ],
-                   "componentId": "cu-h-stage",
-                   "componentName": "ListHeaderCell",
-                   "componentProps": {},
-                   "visibilityCondition": "isShown('stage')"
-                  },
-                  {
-                   "children": [
-                    {
-                     "classes": [
-                      "text-ink-gray-5"
-                     ],
-                     "componentId": "cu-h-pays-text",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-sm",
-                      "tag": "span",
-                      "text": "Who pays"
-                     }
-                    }
-                   ],
-                   "classes": [
-                    "hidden",
-                    "md:flex"
-                   ],
-                   "componentId": "cu-h-pays",
-                   "componentName": "ListHeaderCell",
-                   "componentProps": {},
-                   "visibilityCondition": "isShown('pays')"
-                  },
-                  {
-                   "children": [
-                    {
-                     "classes": [
-                      "text-ink-gray-5"
-                     ],
-                     "componentId": "cu-h-owner-text",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-sm",
-                      "tag": "span",
-                      "text": "Owner"
-                     }
-                    }
-                   ],
-                   "classes": [
-                    "hidden",
-                    "md:flex"
-                   ],
-                   "componentId": "cu-h-owner",
-                   "componentName": "ListHeaderCell",
-                   "componentProps": {},
-                   "visibilityCondition": "isShown('owner')"
-                  },
-                  {
-                   "children": [
-                    {
-                     "classes": [
-                      "text-ink-gray-5"
-                     ],
-                     "componentId": "cu-h-sites-text",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-sm",
-                      "tag": "span",
-                      "text": "Sites"
-                     }
-                    }
-                   ],
-                   "classes": [
-                    "hidden",
-                    "md:flex"
-                   ],
-                   "componentId": "cu-h-sites",
-                   "componentName": "ListHeaderCell",
-                   "componentProps": {},
-                   "visibilityCondition": "isShown('sites')"
-                  },
-                  {
-                   "children": [
-                    {
-                     "classes": [
-                      "text-ink-gray-5"
-                     ],
-                     "componentId": "cu-h-mrr-text",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-sm",
-                      "tag": "span",
-                      "text": "MRR"
-                     }
-                    }
-                   ],
-                   "classes": [
-                    "hidden",
-                    "justify-end",
-                    "md:flex"
-                   ],
-                   "componentId": "cu-h-mrr",
-                   "componentName": "ListHeaderCell",
-                   "componentProps": {},
-                   "visibilityCondition": "isShown('mrr')"
-                  },
-                  {
-                   "children": [
-                    {
-                     "classes": [
-                      "sr-only"
-                     ],
-                     "componentId": "cu-h-stage-phone-text",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-sm",
-                      "tag": "span",
-                      "text": ""
-                     }
-                    }
-                   ],
-                   "classes": [
-                    "md:hidden"
-                   ],
-                   "componentId": "cu-h-stage-phone",
-                   "componentName": "ListHeaderCell",
-                   "componentProps": {}
-                  },
-                  {
-                   "children": [
-                    {
-                     "classes": [
-                      "sr-only"
-                     ],
-                     "componentId": "cu-h-actions-text",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-sm",
-                      "tag": "span",
-                      "text": ""
-                     }
-                    }
-                   ],
-                   "componentId": "cu-h-actions",
-                   "componentName": "ListHeaderCell",
-                   "componentProps": {}
-                  }
-                 ],
-                 "classes": [
-                  "mb-2",
-                  "rounded-4",
-                  "bg-surface-gray-2",
-                  "px-2"
-                 ],
-                 "componentId": "cu-list-header",
-                 "componentName": "ListHeader",
-                 "componentProps": {}
-                },
-                {
-                 "componentId": "cu-rows",
-                 "componentName": "ListRows",
-                 "componentProps": {
-                  "items": "{{ page }}",
-                  "rowKey": "id"
-                 },
-                 "componentSlots": {
-                  "default": {
-                   "parentBlockId": "cu-rows",
-                   "slotContent": [
                     {
                      "children": [
                       {
                        "children": [
                         {
-                         "componentId": "cu-c-customer-avatar",
-                         "componentName": "Avatar",
-                         "componentProps": {
-                          "label": "{{ item.name }}",
-                          "shape": "square",
-                          "size": "sm"
-                         }
-                        },
-                        {
                          "classes": [
-                          "truncate",
-                          "text-ink-gray-9"
+                          "text-ink-gray-5"
                          ],
-                         "componentId": "cu-c-customer-name",
+                         "componentId": "cu-h-customer-text",
                          "componentName": "TextBlock",
                          "componentProps": {
-                          "fontSize": "text-base",
+                          "fontSize": "text-sm",
                           "tag": "span",
-                          "text": "{{ item.name }}"
+                          "text": "Customer"
                          }
                         }
                        ],
-                       "classes": [
-                        "min-w-0",
-                        "gap-2"
-                       ],
-                       "componentId": "cu-c-customer",
-                       "componentName": "ListCell",
+                       "componentId": "cu-h-customer",
+                       "componentName": "ListHeaderCell",
                        "componentProps": {}
                       },
                       {
                        "children": [
                         {
                          "classes": [
-                          "truncate",
-                          "text-ink-gray-7"
+                          "text-ink-gray-5"
                          ],
-                         "componentId": "cu-c-contact-text",
+                         "componentId": "cu-h-contact-text",
                          "componentName": "TextBlock",
                          "componentProps": {
-                          "fontSize": "text-base",
+                          "fontSize": "text-sm",
                           "tag": "span",
-                          "text": "{{ item.contact || '—' }}"
+                          "text": "Contact"
                          }
                         }
                        ],
                        "classes": [
                         "hidden",
-                        "md:flex",
-                        "min-w-0"
+                        "md:flex"
                        ],
-                       "componentId": "cu-c-contact",
-                       "componentName": "ListCell",
+                       "componentId": "cu-h-contact",
+                       "componentName": "ListHeaderCell",
                        "componentProps": {},
                        "visibilityCondition": "isShown('contact')"
                       },
                       {
                        "children": [
                         {
-                         "baseStyles": {
-                          "backgroundColor": "{{ item.stageColor }}"
-                         },
                          "classes": [
-                          "size-2",
-                          "shrink-0",
-                          "rounded-full"
+                          "text-ink-gray-5"
                          ],
-                         "componentId": "cu-c-stage-dot",
-                         "componentName": "container",
-                         "componentProps": {},
-                         "originalElement": "div"
-                        },
-                        {
-                         "classes": [
-                          "truncate",
-                          "text-ink-gray-7"
-                         ],
-                         "componentId": "cu-c-stage-text",
+                         "componentId": "cu-h-stage-text",
                          "componentName": "TextBlock",
                          "componentProps": {
-                          "fontSize": "text-base",
+                          "fontSize": "text-sm",
                           "tag": "span",
-                          "text": "{{ item.stageLabel }}"
+                          "text": "Stage"
                          }
                         }
                        ],
                        "classes": [
                         "hidden",
-                        "md:flex",
-                        "min-w-0",
-                        "gap-2"
+                        "md:flex"
                        ],
-                       "componentId": "cu-c-stage",
-                       "componentName": "ListCell",
+                       "componentId": "cu-h-stage",
+                       "componentName": "ListHeaderCell",
                        "componentProps": {},
                        "visibilityCondition": "isShown('stage')"
                       },
@@ -678,14 +427,14 @@
                        "children": [
                         {
                          "classes": [
-                          "text-ink-gray-7"
+                          "text-ink-gray-5"
                          ],
-                         "componentId": "cu-c-pays-text",
+                         "componentId": "cu-h-pays-text",
                          "componentName": "TextBlock",
                          "componentProps": {
-                          "fontSize": "text-base",
+                          "fontSize": "text-sm",
                           "tag": "span",
-                          "text": "{{ item.paysLabel }}"
+                          "text": "Who pays"
                          }
                         }
                        ],
@@ -693,46 +442,32 @@
                         "hidden",
                         "md:flex"
                        ],
-                       "componentId": "cu-c-pays",
-                       "componentName": "ListCell",
+                       "componentId": "cu-h-pays",
+                       "componentName": "ListHeaderCell",
                        "componentProps": {},
                        "visibilityCondition": "isShown('pays')"
                       },
                       {
                        "children": [
                         {
-                         "componentId": "cu-c-owner-avatar",
-                         "componentName": "Avatar",
-                         "componentProps": {
-                          "label": "{{ item.ownerName }}",
-                          "size": "sm"
-                         },
-                         "visibilityCondition": "item.ownerName"
-                        },
-                        {
-                         "baseStyles": {
-                          "color": "{{ item.ownerName ? 'var(--ink-gray-7)' : 'var(--ink-gray-5)' }}"
-                         },
                          "classes": [
-                          "truncate"
+                          "text-ink-gray-5"
                          ],
-                         "componentId": "cu-c-owner-name",
+                         "componentId": "cu-h-owner-text",
                          "componentName": "TextBlock",
                          "componentProps": {
-                          "fontSize": "text-base",
+                          "fontSize": "text-sm",
                           "tag": "span",
-                          "text": "{{ item.ownerName || '—' }}"
+                          "text": "Owner"
                          }
                         }
                        ],
                        "classes": [
                         "hidden",
-                        "md:flex",
-                        "min-w-0",
-                        "gap-2"
+                        "md:flex"
                        ],
-                       "componentId": "cu-c-owner",
-                       "componentName": "ListCell",
+                       "componentId": "cu-h-owner",
+                       "componentName": "ListHeaderCell",
                        "componentProps": {},
                        "visibilityCondition": "isShown('owner')"
                       },
@@ -740,15 +475,14 @@
                        "children": [
                         {
                          "classes": [
-                          "tabular-nums",
-                          "text-ink-gray-7"
+                          "text-ink-gray-5"
                          ],
-                         "componentId": "cu-c-sites-text",
+                         "componentId": "cu-h-sites-text",
                          "componentName": "TextBlock",
                          "componentProps": {
-                          "fontSize": "text-base",
+                          "fontSize": "text-sm",
                           "tag": "span",
-                          "text": "{{ item.siteCount }}"
+                          "text": "Sites"
                          }
                         }
                        ],
@@ -756,8 +490,8 @@
                         "hidden",
                         "md:flex"
                        ],
-                       "componentId": "cu-c-sites",
-                       "componentName": "ListCell",
+                       "componentId": "cu-h-sites",
+                       "componentName": "ListHeaderCell",
                        "componentProps": {},
                        "visibilityCondition": "isShown('sites')"
                       },
@@ -765,149 +499,430 @@
                        "children": [
                         {
                          "classes": [
-                          "tabular-nums",
-                          "text-ink-gray-7"
+                          "text-ink-gray-5"
                          ],
-                         "componentId": "cu-c-mrr-text",
+                         "componentId": "cu-h-mrr-text",
                          "componentName": "TextBlock",
                          "componentProps": {
-                          "fontSize": "text-base",
+                          "fontSize": "text-sm",
                           "tag": "span",
-                          "text": "{{ item.mrrLabel }}"
+                          "text": "MRR"
                          }
                         }
                        ],
                        "classes": [
                         "hidden",
-                        "md:flex",
-                        "justify-end"
+                        "justify-end",
+                        "md:flex"
                        ],
-                       "componentId": "cu-c-mrr",
-                       "componentName": "ListCell",
+                       "componentId": "cu-h-mrr",
+                       "componentName": "ListHeaderCell",
                        "componentProps": {},
                        "visibilityCondition": "isShown('mrr')"
                       },
                       {
                        "children": [
                         {
-                         "baseStyles": {
-                          "backgroundColor": "{{ item.stageColor }}"
-                         },
                          "classes": [
-                          "size-2",
-                          "rounded-full"
+                          "sr-only"
                          ],
-                         "componentId": "cu-c-stage-phone-dot",
-                         "componentName": "container",
-                         "componentProps": {},
-                         "originalElement": "div"
+                         "componentId": "cu-h-stage-phone-text",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-sm",
+                          "tag": "span",
+                          "text": ""
+                         }
                         }
                        ],
                        "classes": [
                         "md:hidden"
                        ],
-                       "componentId": "cu-c-stage-phone",
-                       "componentName": "ListCell",
+                       "componentId": "cu-h-stage-phone",
+                       "componentName": "ListHeaderCell",
                        "componentProps": {}
                       },
                       {
                        "children": [
                         {
-                         "children": [
-                          {
-                           "componentId": "cu-c-actions-btn",
-                           "componentName": "Button",
-                           "componentProps": {
-                            "aria-label": "{{ `Actions for ${item.name}` }}",
-                            "icon": "lucide-ellipsis",
-                            "variant": "ghost"
-                           }
-                          }
+                         "classes": [
+                          "sr-only"
                          ],
-                         "componentId": "cu-c-actions-menu",
-                         "componentName": "Dropdown",
+                         "componentId": "cu-h-actions-text",
+                         "componentName": "TextBlock",
                          "componentProps": {
-                          "align": "end",
-                          "options": "{{ item.actions }}"
-                         },
-                         "visibilityCondition": "item.actions.length"
+                          "fontSize": "text-sm",
+                          "tag": "span",
+                          "text": ""
+                         }
                         }
                        ],
-                       "classes": [
-                        "justify-end"
-                       ],
-                       "componentEvents": {
-                        "click": {
-                         "action": "Run Script",
-                         "event": "click",
-                         "script": "eventArgs[0].stopPropagation(); eventArgs[0].preventDefault();"
-                        }
-                       },
-                       "componentId": "cu-c-actions",
-                       "componentName": "ListCell",
+                       "componentId": "cu-h-actions",
+                       "componentName": "ListHeaderCell",
                        "componentProps": {}
                       }
                      ],
-                     "componentId": "cu-row",
-                     "componentName": "ListRow",
+                     "classes": [
+                      "mb-2",
+                      "rounded-4",
+                      "bg-surface-gray-2",
+                      "px-2"
+                     ],
+                     "componentId": "cu-list-header",
+                     "componentName": "ListHeader",
+                     "componentProps": {}
+                    },
+                    {
+                     "componentId": "cu-rows",
+                     "componentName": "ListRows",
                      "componentProps": {
-                      "route": "{{ item.route }}",
-                      "value": "{{ value }}"
+                      "items": "{{ page }}",
+                      "rowKey": "id"
+                     },
+                     "componentSlots": {
+                      "default": {
+                       "parentBlockId": "cu-rows",
+                       "slotContent": [
+                        {
+                         "children": [
+                          {
+                           "children": [
+                            {
+                             "componentId": "cu-c-customer-avatar",
+                             "componentName": "Avatar",
+                             "componentProps": {
+                              "label": "{{ item.name }}",
+                              "shape": "square",
+                              "size": "sm"
+                             }
+                            },
+                            {
+                             "classes": [
+                              "truncate",
+                              "text-ink-gray-9"
+                             ],
+                             "componentId": "cu-c-customer-name",
+                             "componentName": "TextBlock",
+                             "componentProps": {
+                              "fontSize": "text-base",
+                              "tag": "span",
+                              "text": "{{ item.name }}"
+                             }
+                            }
+                           ],
+                           "classes": [
+                            "min-w-0",
+                            "gap-2"
+                           ],
+                           "componentId": "cu-c-customer",
+                           "componentName": "ListCell",
+                           "componentProps": {}
+                          },
+                          {
+                           "children": [
+                            {
+                             "classes": [
+                              "truncate",
+                              "text-ink-gray-7"
+                             ],
+                             "componentId": "cu-c-contact-text",
+                             "componentName": "TextBlock",
+                             "componentProps": {
+                              "fontSize": "text-base",
+                              "tag": "span",
+                              "text": "{{ item.contact || '—' }}"
+                             }
+                            }
+                           ],
+                           "classes": [
+                            "hidden",
+                            "md:flex",
+                            "min-w-0"
+                           ],
+                           "componentId": "cu-c-contact",
+                           "componentName": "ListCell",
+                           "componentProps": {},
+                           "visibilityCondition": "isShown('contact')"
+                          },
+                          {
+                           "children": [
+                            {
+                             "baseStyles": {
+                              "backgroundColor": "{{ item.stageColor }}"
+                             },
+                             "classes": [
+                              "size-2",
+                              "shrink-0",
+                              "rounded-full"
+                             ],
+                             "componentId": "cu-c-stage-dot",
+                             "componentName": "container",
+                             "componentProps": {},
+                             "originalElement": "div"
+                            },
+                            {
+                             "classes": [
+                              "truncate",
+                              "text-ink-gray-7"
+                             ],
+                             "componentId": "cu-c-stage-text",
+                             "componentName": "TextBlock",
+                             "componentProps": {
+                              "fontSize": "text-base",
+                              "tag": "span",
+                              "text": "{{ item.stageLabel }}"
+                             }
+                            }
+                           ],
+                           "classes": [
+                            "hidden",
+                            "md:flex",
+                            "min-w-0",
+                            "gap-2"
+                           ],
+                           "componentId": "cu-c-stage",
+                           "componentName": "ListCell",
+                           "componentProps": {},
+                           "visibilityCondition": "isShown('stage')"
+                          },
+                          {
+                           "children": [
+                            {
+                             "classes": [
+                              "text-ink-gray-7"
+                             ],
+                             "componentId": "cu-c-pays-text",
+                             "componentName": "TextBlock",
+                             "componentProps": {
+                              "fontSize": "text-base",
+                              "tag": "span",
+                              "text": "{{ item.paysLabel }}"
+                             }
+                            }
+                           ],
+                           "classes": [
+                            "hidden",
+                            "md:flex"
+                           ],
+                           "componentId": "cu-c-pays",
+                           "componentName": "ListCell",
+                           "componentProps": {},
+                           "visibilityCondition": "isShown('pays')"
+                          },
+                          {
+                           "children": [
+                            {
+                             "componentId": "cu-c-owner-avatar",
+                             "componentName": "Avatar",
+                             "componentProps": {
+                              "label": "{{ item.ownerName }}",
+                              "size": "sm"
+                             },
+                             "visibilityCondition": "item.ownerName"
+                            },
+                            {
+                             "baseStyles": {
+                              "color": "{{ item.ownerName ? 'var(--ink-gray-7)' : 'var(--ink-gray-5)' }}"
+                             },
+                             "classes": [
+                              "truncate"
+                             ],
+                             "componentId": "cu-c-owner-name",
+                             "componentName": "TextBlock",
+                             "componentProps": {
+                              "fontSize": "text-base",
+                              "tag": "span",
+                              "text": "{{ item.ownerName || '—' }}"
+                             }
+                            }
+                           ],
+                           "classes": [
+                            "hidden",
+                            "md:flex",
+                            "min-w-0",
+                            "gap-2"
+                           ],
+                           "componentId": "cu-c-owner",
+                           "componentName": "ListCell",
+                           "componentProps": {},
+                           "visibilityCondition": "isShown('owner')"
+                          },
+                          {
+                           "children": [
+                            {
+                             "classes": [
+                              "tabular-nums",
+                              "text-ink-gray-7"
+                             ],
+                             "componentId": "cu-c-sites-text",
+                             "componentName": "TextBlock",
+                             "componentProps": {
+                              "fontSize": "text-base",
+                              "tag": "span",
+                              "text": "{{ item.siteCount }}"
+                             }
+                            }
+                           ],
+                           "classes": [
+                            "hidden",
+                            "md:flex"
+                           ],
+                           "componentId": "cu-c-sites",
+                           "componentName": "ListCell",
+                           "componentProps": {},
+                           "visibilityCondition": "isShown('sites')"
+                          },
+                          {
+                           "children": [
+                            {
+                             "classes": [
+                              "tabular-nums",
+                              "text-ink-gray-7"
+                             ],
+                             "componentId": "cu-c-mrr-text",
+                             "componentName": "TextBlock",
+                             "componentProps": {
+                              "fontSize": "text-base",
+                              "tag": "span",
+                              "text": "{{ item.mrrLabel }}"
+                             }
+                            }
+                           ],
+                           "classes": [
+                            "hidden",
+                            "md:flex",
+                            "justify-end"
+                           ],
+                           "componentId": "cu-c-mrr",
+                           "componentName": "ListCell",
+                           "componentProps": {},
+                           "visibilityCondition": "isShown('mrr')"
+                          },
+                          {
+                           "children": [
+                            {
+                             "baseStyles": {
+                              "backgroundColor": "{{ item.stageColor }}"
+                             },
+                             "classes": [
+                              "size-2",
+                              "rounded-full"
+                             ],
+                             "componentId": "cu-c-stage-phone-dot",
+                             "componentName": "container",
+                             "componentProps": {},
+                             "originalElement": "div"
+                            }
+                           ],
+                           "classes": [
+                            "md:hidden"
+                           ],
+                           "componentId": "cu-c-stage-phone",
+                           "componentName": "ListCell",
+                           "componentProps": {}
+                          },
+                          {
+                           "children": [
+                            {
+                             "children": [
+                              {
+                               "componentId": "cu-c-actions-btn",
+                               "componentName": "Button",
+                               "componentProps": {
+                                "aria-label": "{{ `Actions for ${item.name}` }}",
+                                "icon": "lucide-ellipsis",
+                                "variant": "ghost"
+                               }
+                              }
+                             ],
+                             "componentId": "cu-c-actions-menu",
+                             "componentName": "Dropdown",
+                             "componentProps": {
+                              "align": "end",
+                              "options": "{{ item.actions }}"
+                             },
+                             "visibilityCondition": "item.actions.length"
+                            }
+                           ],
+                           "classes": [
+                            "justify-end"
+                           ],
+                           "componentEvents": {
+                            "click": {
+                             "action": "Run Script",
+                             "event": "click",
+                             "script": "eventArgs[0].stopPropagation(); eventArgs[0].preventDefault();"
+                            }
+                           },
+                           "componentId": "cu-c-actions",
+                           "componentName": "ListCell",
+                           "componentProps": {}
+                          }
+                         ],
+                         "componentId": "cu-row",
+                         "componentName": "ListRow",
+                         "componentProps": {
+                          "route": "{{ item.route }}",
+                          "value": "{{ value }}"
+                         }
+                        }
+                       ]
+                      }
                      }
                     }
-                   ]
+                   ],
+                   "componentId": "cu-list",
+                   "componentName": "List",
+                   "componentProps": {
+                    "columns": "{{ gridColumns }}",
+                    "rowHeight": 40
+                   },
+                   "visibilityCondition": "page.length"
+                  },
+                  {
+                   "componentId": "cu-empty",
+                   "componentName": "emptystate",
+                   "isStudioComponent": true,
+                   "componentProps": {
+                    "message": "{{ emptyTitle }}",
+                    "icon": "lucide-building-2",
+                    "description": "{{ emptyDescription }}",
+                    "actionLabel": "{{ isFiltered ? 'Clear filters' : '' }}",
+                    "action": "{{ clearFilters }}"
+                   },
+                   "componentSlots": {},
+                   "visibilityCondition": "!page.length"
                   }
-                 }
+                 ],
+                 "classes": [
+                  "flex",
+                  "flex-1",
+                  "flex-col"
+                 ],
+                 "componentId": "cu-all",
+                 "componentName": "container",
+                 "componentProps": {},
+                 "originalElement": "div"
                 }
                ],
-               "componentId": "cu-list",
-               "componentName": "List",
-               "componentProps": {
-                "columns": "{{ gridColumns }}",
-                "rowHeight": 40
-               },
-               "visibilityCondition": "page.length"
-              },
-              {
-               "componentId": "cu-empty",
-               "componentName": "emptystate",
-               "isStudioComponent": true,
-               "componentProps": {
-                "message": "{{ emptyTitle }}",
-                "icon": "lucide-building-2",
-                "description": "{{ emptyDescription }}",
-                "actionLabel": "{{ isFiltered ? 'Clear filters' : '' }}",
-                "action": "{{ clearFilters }}"
-               },
-               "componentSlots": {},
-               "visibilityCondition": "!page.length"
+               "classes": [
+                "flex",
+                "flex-col",
+                "px-3",
+                "sm:px-5"
+               ],
+               "componentId": "cu-table",
+               "componentName": "container",
+               "componentProps": {},
+               "originalElement": "div",
+               "visibilityCondition": "view === 'customers'"
               }
              ],
-             "classes": [
-              "flex",
-              "flex-1",
-              "flex-col"
-             ],
-             "componentId": "cu-all",
-             "componentName": "container",
-             "componentProps": {},
-             "originalElement": "div"
+             "slotId": "cu-table-sa:default",
+             "slotName": "default"
             }
-           ],
-           "classes": [
-            "flex",
-            "min-h-0",
-            "flex-1",
-            "flex-col",
-            "overflow-y-auto",
-            "px-3",
-            "sm:px-5"
-           ],
-           "componentId": "cu-table",
-           "componentName": "container",
-           "componentProps": {},
-           "originalElement": "div",
-           "visibilityCondition": "view === 'customers'"
+           },
+           "isCustomVueComponent": true
           },
           {
            "children": [
@@ -1022,5 +1037,5 @@
  "resources": [],
  "route": "/customers",
  "studio_app": "connect",
- "modified": "2026-12-03 12:00:00.000000"
+ "modified": "2026-12-08 22:39:08.313411"
 }
