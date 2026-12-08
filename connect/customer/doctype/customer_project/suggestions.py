@@ -12,12 +12,15 @@ from connect.partner.doctype.partner_tier.partner_tier import get_tier_order
 
 # Once a partner is hired there is nobody left to suggest.
 CHOOSING_STATUSES = ("Draft", "Shared", "Hiring")
+# How close a partner is: every answer, then any industry, then (only if those leave no one) any
+# app. The country stays, since a customer expects partners where they asked.
+EXACT, ANY_INDUSTRY, ANY_APP = 0, 1, 2
 PARTNER_FIELDS = ["name", "company_name", "city", "country", "tier", "logo", "logo_icon", "verification_status"]
 
 
 def list_suggested_partners(name: str) -> list[dict]:
-	"""The partners the project's answers match that it hasn't gone to yet, highest tier first,
-	then by name. Partners the customer hid come too, flagged, so the page can list them apart.
+	"""The partners the project's answers match that it hasn't gone to yet: the closest first, then
+	highest tier, then by name. Partners the customer hid come too, flagged, so the page can list them apart.
 	Each has the customer's thread with them, when one is already open."""
 	doc = get_own_project(name)
 	if doc.status not in CHOOSING_STATUSES:
@@ -25,15 +28,21 @@ def list_suggested_partners(name: str) -> list[dict]:
 
 	contacted = set(frappe.get_all("Project Quote", filters={"customer_project": doc.name}, pluck="partner"))
 	hidden = get_hidden_partners(doc)
-	matching = get_brief_recipients(get_partner_criteria(doc))
-	names = [partner for partner in dict.fromkeys([*matching, *hidden]) if partner not in contacted]
+	closeness = get_closest_matches(get_partner_criteria(doc), contacted)
+	names = [partner for partner in dict.fromkeys([*closeness, *hidden]) if partner not in contacted]
 	if not names:
 		return []
 
 	partners = frappe.get_all("Partner", filters={"name": ["in", names]}, fields=PARTNER_FIELDS)
 	threads = _threads_with(get_customer_for_user(doc.user), names)
 	rank = {tier: index for index, tier in enumerate(get_tier_order())}
-	partners.sort(key=lambda partner: (rank.get(partner.tier, len(rank)), (partner.company_name or partner.name).lower()))
+	partners.sort(
+		key=lambda partner: (
+			closeness.get(partner.name, ANY_APP),
+			rank.get(partner.tier, len(rank)),
+			(partner.company_name or partner.name).lower(),
+		)
+	)
 	return [_suggestion_row(partner, partner.name in hidden, threads.get(partner.name)) for partner in partners]
 
 
@@ -51,6 +60,20 @@ def set_partner_hidden(name: str, partner: str, hidden: bool) -> list[str]:
 	# Only System Managers write projects; get_own_project checked the caller owns this one.
 	doc.save(ignore_permissions=True)
 	return partners
+
+
+def get_closest_matches(criteria: dict, contacted: set[str]) -> dict[str, int]:
+	"""How close each matching partner is (EXACT, ANY_INDUSTRY or ANY_APP). Exact and any-industry
+	matches show together from the start, so the list doesn't grow once the exact ones are contacted.
+	Any app is the last resort, for a project neither leaves anyone to suggest."""
+	any_industry = {**criteria, "industries": []}
+	closeness = {}
+	for level, level_criteria in ((EXACT, criteria), (ANY_INDUSTRY, any_industry)):
+		for partner in get_brief_recipients(level_criteria):
+			closeness.setdefault(partner, level)
+	if set(closeness) - contacted:
+		return closeness
+	return {partner: ANY_APP for partner in get_brief_recipients({**any_industry, "apps": []})}
 
 
 def get_hidden_partners(doc) -> list[str]:
