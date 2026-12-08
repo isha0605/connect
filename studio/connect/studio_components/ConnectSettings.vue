@@ -290,11 +290,11 @@ const WEEKDAYS = [
 	{ key: "saturday", label: "Sat" },
 	{ key: "sunday", label: "Sun" },
 ]
-const AFTER_HOURS = ["Do nothing", "Suggest sending silently", "Always send silently"]
 const saved = ref(null)
 const workDays = ref([])
 const workStart = ref("09:00")
 const workEnd = ref("18:00")
+// No longer shown; saving sends back what is stored so the choice isn't lost.
 const afterHours = ref("Suggest sending silently")
 const savingHours = ref(false)
 
@@ -529,7 +529,7 @@ const HEADINGS = {
 	users: { title: "Users", description: "People at your company" },
 	hours: {
 		title: "Working hours",
-		description: "Customers see when you're away, and your reply-time SLA pauses outside these hours.",
+		description: "Customers will know when your working hours are over.",
 	},
 	company: {
 		title: "Company details",
@@ -741,12 +741,11 @@ onBeforeUnmount(() => window.removeEventListener("connect:open-settings", openSe
 								@click="toggleDay(d.key)"
 							/>
 						</div>
-						<div class="mb-4 flex gap-3">
+						<div class="mb-1.5 flex gap-3">
 							<TimePicker v-model="workStart" class="min-w-0 flex-1" label="From" :interval="30" size="md" variant="outline" />
 							<TimePicker v-model="workEnd" class="min-w-0 flex-1" label="To" :interval="30" size="md" variant="outline" />
 						</div>
-						<FormControl v-model="afterHours" class="mb-1.5" label="Your messages after hours" type="select" :options="AFTER_HOURS" size="md" />
-						<span class="block text-p-sm text-ink-gray-5">Silent messages arrive without a notification.</span>
+						<span class="block text-p-sm text-ink-gray-5">Your reply time isn't counted outside these hours.</span>
 						<span v-if="hoursChanged && hoursError" class="mt-3 block text-p-sm text-ink-red-4">{{ hoursError }}</span>
 						<div class="mt-5 flex justify-end">
 							<Button
