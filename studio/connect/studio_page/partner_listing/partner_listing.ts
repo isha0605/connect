@@ -261,13 +261,11 @@ export default function setup(context) {
 	const foundersEditor = useFoundersEditor({ draft, upload })
 
 	// ---- Founding story: "Write story" opens editing with the story box ready to type in ----
-	// The story box has no border on the card, so it shows an outline only while focused
-	const storyFocused = ref(false)
-
 	function writeStory() {
 		listingMode.value = "edit"
 		nextTick(() => {
-			const box = document.querySelector('[data-component-id="founding-story-input"]')
+			const field = document.querySelector('[data-component-id="founding-story-input"]')
+			const box = field?.matches("textarea") ? field : field?.querySelector("textarea")
 			box?.scrollIntoView({ block: "center" })
 			box?.focus({ preventScroll: true })
 		})
@@ -333,7 +331,6 @@ export default function setup(context) {
 
 	return {
 		partnerTile,
-		storyFocused,
 		myContext: useMyContext(),
 		...view,
 		profile,

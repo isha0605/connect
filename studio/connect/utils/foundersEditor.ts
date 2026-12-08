@@ -1,79 +1,105 @@
-// The Listing's Founders dialog: the founders who sign the founding story, added, changed and
-// removed in the draft, which saves them with the rest of the profile. One dialog shows the list,
-// or the form for one founder.
+// The founders who sign the founding story, edited as rows in the Listing's draft, which saves
+// them with the rest of the profile. A row without a name stays on screen but is not saved.
 
-import { computed, ref, watch } from "vue"
-import { FOUNDER_LIMITS, MAX_FOUNDERS } from "@app/utils/partnerProfile"
+import { computed, nextTick, ref } from "vue"
+import { FOUNDER_NAME_LIMIT, MAX_FOUNDERS, imageTile } from "@app/utils/partnerProfile"
 
 const EMPTY_FOUNDER = { member_name: "", designation: "", bio: "", photo: "" }
 
-function founderProblem(founder) {
-	if (!founder.member_name) return "Add the founder's name."
-	if (founder.member_name.length > FOUNDER_LIMITS.member_name) return `Shorten the name to ${FOUNDER_LIMITS.member_name} characters.`
-	if (founder.designation.length > FOUNDER_LIMITS.designation) return `Shorten the role to ${FOUNDER_LIMITS.designation} characters.`
-	return ""
-}
-
 // draft is the Listing's draft ref; upload(target, onUploaded) is its image upload.
 export function useFoundersEditor({ draft, upload }) {
-	const foundersOpen = ref(false)
-	// null while the list shows; -1 while adding a founder
-	const founderIndex = ref(null)
-	const founderForm = ref({ ...EMPTY_FOUNDER })
-	const founderError = ref("")
-	watch(founderForm, () => (founderError.value = ""), { deep: true })
+	// rows the admin has left at least once, so an empty name only shows its error after that
+	const leftRows = ref(new Set())
+
+	// the founder whose photo is open in the viewer
+	const viewedIndex = ref(null)
 
 	const founders = computed(() => draft.value.founders || [])
 
-	function openFounders() {
-		founderIndex.value = null
-		foundersOpen.value = true
+	function updateFounder(index, changes) {
+		draft.value.founders = founders.value.map((founder, position) => (position === index ? { ...founder, ...changes } : founder))
 	}
 
-	function editFounder(index) {
-		founderForm.value = { ...EMPTY_FOUNDER, ...(index === -1 ? {} : founders.value[index]) }
-		founderError.value = ""
-		founderIndex.value = index
-	}
-
-	function saveFounder() {
-		const founder = {
-			...founderForm.value,
-			member_name: founderForm.value.member_name.trim(),
-			designation: (founderForm.value.designation || "").trim(),
-		}
-		founderError.value = founderProblem(founder)
-		if (founderError.value) return
-
-		const list = [...founders.value]
-		if (founderIndex.value === -1) list.push(founder)
-		else list[founderIndex.value] = founder
-		draft.value.founders = list
-		founderIndex.value = null
+	function addFounder() {
+		draft.value.founders = [...founders.value, { ...EMPTY_FOUNDER }]
+		nextTick(() => {
+			const inputs = document.querySelectorAll('[data-component-id="founding-founder-name-input"]')
+			const input = inputs[inputs.length - 1]
+			;(input?.matches("input") ? input : input?.querySelector("input"))?.focus()
+		})
 	}
 
 	function removeFounder(index) {
 		draft.value.founders = founders.value.filter((_founder, position) => position !== index)
+		const kept = [...leftRows.value].filter((row) => row !== index)
+		leftRows.value = new Set(kept.map((row) => (row > index ? row - 1 : row)))
+	}
+
+	function uploadFounderPhoto(index) {
+		upload("founder", (url) => updateFounder(index, { photo: url }))
+	}
+
+	// the camera menu on a founder who has a photo, as on the Desk form sidebar image
+	function photoMenu(index) {
+		return [
+			{ label: "Change photo", icon: "lucide-image-plus", onClick: () => uploadFounderPhoto(index) },
+			{ label: "Remove photo", icon: "lucide-trash-2", theme: "red", onClick: () => updateFounder(index, { photo: "" }) },
+		]
+	}
+
+	function viewedFounder() {
+		return founders.value[viewedIndex.value]
+	}
+
+	// the viewer closes first, as on the Desk, so the upload or removal shows on the row
+	function closeViewerThen(action) {
+		const index = viewedIndex.value
+		viewedIndex.value = null
+		action(index)
+	}
+
+	function viewFounderPhoto(index) {
+		// the dialog hands focus back to what had it, so a mouse click still returns to the photo
+		const rows = document.querySelectorAll('[data-component-id="founding-founder-item"]')
+		rows[index]?.querySelector('[data-component-id="founding-founder-photo-view"]')?.focus()
+		viewedIndex.value = index
+	}
+
+	function downloadViewedPhoto() {
+		const photo = viewedFounder().photo
+		const link = document.createElement("a")
+		link.href = photo
+		link.download = photo.split("/").pop().split("?")[0]
+		// another site's image can't be downloaded, so it opens in a new tab instead
+		link.target = "_blank"
+		link.rel = "noopener"
+		link.click()
 	}
 
 	return {
-		foundersOpen,
-		founderIndex,
-		founderForm,
-		founderError,
+		photoViewer: computed(() => {
+			const founder = viewedFounder()
+			return { open: Boolean(founder?.photo), name: founder?.member_name || "", image: imageTile(founder?.photo) }
+		}),
+		viewFounderPhoto,
+		closePhotoViewer: () => (viewedIndex.value = null),
+		downloadViewedPhoto,
+		changeViewedPhoto: () => closeViewerThen(uploadFounderPhoto),
+		removeViewedPhoto: () => closeViewerThen((index) => updateFounder(index, { photo: "" })),
 		founderRows: computed(() =>
-			founders.value.map((founder, index) => ({ ...founder, index, last: index === founders.value.length - 1 })),
+			founders.value.map((founder, index) => ({
+				...founder,
+				index,
+				photoMenu: photoMenu(index),
+				error: leftRows.value.has(index) && !founder.member_name.trim() ? "Add a name, or remove this founder." : "",
+			})),
 		),
 		canAddFounder: computed(() => founders.value.length < MAX_FOUNDERS),
-		founderDialogTitle: computed(() => {
-			if (founderIndex.value === null) return "Founders"
-			return founderIndex.value === -1 ? "Add founder" : "Edit founder"
-		}),
-		openFounders,
-		editFounder,
-		saveFounder,
+		founderNameLimit: FOUNDER_NAME_LIMIT,
+		addFounder,
 		removeFounder,
-		backToFounders: () => (founderIndex.value = null),
-		uploadFounderPhoto: () => upload("founder", (url) => (founderForm.value.photo = url)),
+		setFounderName: (index, name) => updateFounder(index, { member_name: name }),
+		leaveFounderName: (index) => (leftRows.value = new Set([...leftRows.value, index])),
+		uploadFounderPhoto,
 	}
 }

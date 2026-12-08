@@ -79,8 +79,8 @@ export const LIMITS = {
 	successful_implementation: { limit: 300, label: "Successful implementation", tab: "vision" },
 	origin_story: { limit: 800, label: "Founding story", tab: "story" },
 }
-// A founder's limits and how many sign the letter, as Partner._apply_founders checks them.
-export const FOUNDER_LIMITS = { member_name: 60, designation: 40 }
+// A founder's name limit and how many sign the letter, as Partner._apply_founders checks them.
+export const FOUNDER_NAME_LIMIT = 60
 export const MAX_FOUNDERS = 3
 export const STORY_LIMITS = { client_name: 40, headline: 90 }
 // An office's limits and how many a profile lists, as Partner.validate_offices checks them.
@@ -259,7 +259,8 @@ export function toSavePayload(draft) {
 		languages: JSON.stringify(languages || []),
 		industries: JSON.stringify(industries || []),
 		delivery_options: JSON.stringify(delivery_options || []),
-		founders: JSON.stringify(founders || []),
+		// a founder row still waiting for a name isn't saved
+		founders: JSON.stringify((founders || []).filter((founder) => founder.member_name.trim())),
 		photos: JSON.stringify(photos),
 		offices: JSON.stringify(offices || []),
 		success_stories: JSON.stringify(success_stories),

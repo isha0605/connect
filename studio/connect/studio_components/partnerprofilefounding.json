@@ -13,7 +13,7 @@
      "display": "flex",
      "flexDirection": "column",
      "padding": "64px 48px",
-     "transform": "{{ isEditing ? 'none' : 'rotate(-1deg)' }}"
+     "transform": "rotate(-1deg)"
     },
     "children": [
      {
@@ -69,80 +69,7 @@
          "dataKey": "index",
          "emptyStateMessage": ""
         },
-        "componentSlots": {},
-        "visibilityCondition": "!isEditing"
-       },
-       {
-        "baseStyles": {
-         "display": "flex",
-         "flexDirection": "column",
-         "gap": "16px"
-        },
-        "children": [
-         {
-          "baseStyles": {
-           "borderRadius": "6px",
-           "color": "var(--ink-gray-6)",
-           "fontSize": "14px",
-           "fontWeight": "420",
-           "letterSpacing": "0.28px",
-           "lineHeight": "21px",
-           "outline": "{{ storyFocused ? '1px solid var(--outline-gray-3)' : 'none' }}",
-           "outlineOffset": "8px",
-           "padding": "0",
-           "resize": "none",
-           "scrollbarWidth": "thin"
-          },
-          "componentEvents": {
-           "blur": {
-            "action": "Run Script",
-            "event": "blur",
-            "script": "storyFocused.value = false;"
-           },
-           "focus": {
-            "action": "Run Script",
-            "event": "focus",
-            "script": "storyFocused.value = true;"
-           }
-          },
-          "componentId": "founding-story-input",
-          "componentName": "Textarea",
-          "componentProps": {
-           "aria-label": "Founding story",
-           "modelValue": {
-            "$type": "variable",
-            "name": "draft.origin_story"
-           },
-           "placeholder": "{{ foundingStory.placeholder }}",
-           "rows": 12,
-           "size": "md",
-           "variant": "ghost"
-          },
-          "componentSlots": {}
-         },
-         {
-          "baseStyles": {
-           "color": "{{ isOver('origin_story') ? 'var(--ink-red-7)' : 'var(--ink-gray-5)' }}",
-           "fontSize": "12px",
-           "letterSpacing": "0.02em",
-           "lineHeight": "16px",
-           "textAlign": "right"
-          },
-          "componentId": "founding-story-count",
-          "componentName": "TextBlock",
-          "componentProps": {
-           "tag": "p",
-           "text": "{{ counter('origin_story') }}"
-          },
-          "componentSlots": {}
-         }
-        ],
-        "componentId": "founding-story-edit",
-        "componentName": "container",
-        "componentProps": {},
-        "componentSlots": {},
-        "originalElement": "div",
-        "visibilityCondition": "isEditing"
+        "componentSlots": {}
        },
        {
         "baseStyles": {
@@ -187,8 +114,7 @@
            "dataKey": "index",
            "emptyStateMessage": ""
           },
-          "componentSlots": {},
-          "visibilityCondition": "foundingStory.signoff.hasFounders"
+          "componentSlots": {}
          },
          {
           "baseStyles": {
@@ -232,30 +158,7 @@
           "componentName": "container",
           "componentProps": {},
           "componentSlots": {},
-          "originalElement": "div",
-          "visibilityCondition": "foundingStory.signoff.hasFounders"
-         },
-         {
-          "baseStyles": {
-           "flexShrink": "0",
-           "marginLeft": "auto"
-          },
-          "componentEvents": {
-           "click": {
-            "action": "Run Script",
-            "event": "click",
-            "script": "openFounders();"
-           }
-          },
-          "componentId": "founding-edit-founders",
-          "componentName": "Button",
-          "componentProps": {
-           "iconLeft": "lucide-users",
-           "label": "{{ foundingStory.signoff.hasFounders ? 'Edit founders' : 'Add founder' }}",
-           "variant": "subtle"
-          },
-          "componentSlots": {},
-          "visibilityCondition": "isEditing"
+          "originalElement": "div"
          }
         ],
         "componentId": "founding-signoff",
@@ -268,7 +171,7 @@
          "gap": "12px"
         },
         "originalElement": "div",
-        "visibilityCondition": "foundingStory.signoff.hasFounders || isEditing"
+        "visibilityCondition": "foundingStory.signoff.hasFounders"
        }
       ],
       "componentId": "founding-inner",
@@ -287,7 +190,688 @@
      "transform": "none"
     },
     "originalElement": "div",
-    "visibilityCondition": "foundingStory.hasStory || isEditing"
+    "visibilityCondition": "foundingStory.hasStory && !isEditing"
+   },
+   {
+    "baseStyles": {
+     "display": "flex",
+     "flexDirection": "column",
+     "gap": "24px"
+    },
+    "children": [
+     {
+      "baseStyles": {
+       "display": "flex",
+       "flexDirection": "column",
+       "gap": "12px"
+      },
+      "children": [
+       {
+        "baseStyles": {
+         "color": "var(--ink-gray-8)",
+         "fontWeight": "600"
+        },
+        "componentId": "founding-edit-title",
+        "componentName": "TextBlock",
+        "componentProps": {
+         "fontSize": "text-base",
+         "tag": "h2",
+         "text": "{{ foundingStory.title }}"
+        },
+        "componentSlots": {}
+       },
+       {
+        "baseStyles": {
+         "display": "flex",
+         "flexDirection": "column",
+         "gap": "6px"
+        },
+        "children": [
+         {
+          "baseStyles": {
+           "resize": "none",
+           "scrollbarWidth": "thin"
+          },
+          "componentId": "founding-story-input",
+          "componentName": "FormControl",
+          "componentProps": {
+           "aria-label": "Founding story",
+           "modelValue": {
+            "$type": "variable",
+            "name": "draft.origin_story"
+           },
+           "rows": 10,
+           "size": "sm",
+           "type": "textarea",
+           "variant": "subtle"
+          },
+          "componentSlots": {}
+         },
+         {
+          "baseStyles": {
+           "display": "flex",
+           "gap": "12px",
+           "justifyContent": "space-between"
+          },
+          "children": [
+           {
+            "baseStyles": {
+             "color": "var(--ink-gray-5)",
+             "fontSize": "12px",
+             "letterSpacing": "0.02em",
+             "lineHeight": "16px"
+            },
+            "componentId": "founding-story-ideas",
+            "componentName": "TextBlock",
+            "componentProps": {
+             "tag": "p",
+             "text": "Ideas: life before the company, why it started, a moment from the early days"
+            },
+            "componentSlots": {}
+           },
+           {
+            "baseStyles": {
+             "color": "{{ isOver('origin_story') ? 'var(--ink-red-7)' : 'var(--ink-gray-5)' }}",
+             "flexShrink": "0",
+             "fontSize": "12px",
+             "letterSpacing": "0.02em",
+             "lineHeight": "16px"
+            },
+            "componentId": "founding-story-count",
+            "componentName": "TextBlock",
+            "componentProps": {
+             "tag": "p",
+             "text": "{{ counter('origin_story') }}"
+            },
+            "componentSlots": {}
+           }
+          ],
+          "componentId": "founding-story-meta",
+          "componentName": "container",
+          "componentProps": {},
+          "componentSlots": {},
+          "originalElement": "div"
+         }
+        ],
+        "componentId": "founding-story-field",
+        "componentName": "container",
+        "componentProps": {},
+        "componentSlots": {},
+        "originalElement": "div"
+       }
+      ],
+      "componentId": "founding-edit-story",
+      "componentName": "container",
+      "componentProps": {},
+      "componentSlots": {},
+      "originalElement": "div"
+     },
+     {
+      "baseStyles": {
+       "display": "flex",
+       "flexDirection": "column",
+       "gap": "8px"
+      },
+      "children": [
+       {
+        "baseStyles": {
+         "color": "var(--ink-gray-7)",
+         "fontWeight": "500"
+        },
+        "componentId": "founding-founders-label",
+        "componentName": "TextBlock",
+        "componentProps": {
+         "fontSize": "text-sm",
+         "tag": "p",
+         "text": "Signed by"
+        },
+        "componentSlots": {}
+       },
+       {
+        "baseStyles": {
+         "display": "flex",
+         "flexDirection": "column",
+         "gap": "8px"
+        },
+        "children": [
+         {
+          "baseStyles": {
+           "display": "flex",
+           "flexDirection": "column",
+           "gap": "4px"
+          },
+          "children": [
+           {
+            "baseStyles": {
+             "alignItems": "center",
+             "display": "flex",
+             "gap": "8px"
+            },
+            "children": [
+             {
+              "baseStyles": {
+               "display": "flex",
+               "flexShrink": "0",
+               "position": "relative"
+              },
+              "children": [
+               {
+                "children": [
+                 {
+                  "baseStyles": {
+                   "borderRadius": "50%",
+                   "cursor": "pointer",
+                   "display": "flex",
+                   "position": "relative"
+                  },
+                  "children": [
+                   {
+                    "baseStyles": {},
+                    "componentId": "founding-founder-photo-avatar",
+                    "componentName": "Avatar",
+                    "componentProps": {
+                     "image": "{{ dataItem.photo }}",
+                     "label": "{{ dataItem.member_name || '?' }}",
+                     "size": "2xl"
+                    },
+                    "componentSlots": {}
+                   },
+                   {
+                    "baseStyles": {
+                     "alignItems": "center",
+                     "backgroundColor": "var(--surface-gray-3)",
+                     "borderRadius": "50%",
+                     "inset": "0",
+                     "justifyContent": "center",
+                     "position": "absolute"
+                    },
+                    "children": [
+                     {
+                      "baseStyles": {
+                       "height": "16px",
+                       "width": "16px"
+                      },
+                      "classes": [
+                       "text-ink-gray-6"
+                      ],
+                      "componentId": "founding-founder-photo-add-icon",
+                      "componentName": "Icon",
+                      "componentProps": {
+                       "icon": "lucide-image-plus"
+                      },
+                      "componentSlots": {}
+                     }
+                    ],
+                    "classes": [
+                     "hidden",
+                     "group-hover:flex",
+                     "group-focus-visible:flex"
+                    ],
+                    "componentId": "founding-founder-photo-add-overlay",
+                    "componentName": "container",
+                    "componentProps": {},
+                    "componentSlots": {},
+                    "originalElement": "div"
+                   }
+                  ],
+                  "classes": [
+                   "group",
+                   "focus-visible:outline-none",
+                   "focus-visible:ring-2",
+                   "focus-visible:ring-outline-gray-3"
+                  ],
+                  "componentEvents": {
+                   "click": {
+                    "action": "Run Script",
+                    "event": "click",
+                    "script": "uploadFounderPhoto(dataItem.index);"
+                   },
+                   "keydown": {
+                    "action": "Run Script",
+                    "event": "keydown",
+                    "script": "if (['Enter', ' '].includes(eventArgs[0].key)) { eventArgs[0].preventDefault(); uploadFounderPhoto(dataItem.index); }"
+                   }
+                  },
+                  "componentId": "founding-founder-photo-add",
+                  "componentName": "container",
+                  "componentProps": {
+                   "aria-label": "Add photo",
+                   "role": "button",
+                   "tabindex": "0"
+                  },
+                  "componentSlots": {},
+                  "originalElement": "div"
+                 }
+                ],
+                "componentId": "founding-founder-photo-add-tip",
+                "componentName": "Tooltip",
+                "componentProps": {
+                 "text": "Add photo"
+                },
+                "componentSlots": {},
+                "visibilityCondition": "!dataItem.photo"
+               },
+               {
+                "baseStyles": {
+                 "display": "flex",
+                 "position": "relative"
+                },
+                "children": [
+                 {
+                  "baseStyles": {
+                   "borderRadius": "50%",
+                   "cursor": "zoom-in",
+                   "display": "flex"
+                  },
+                  "children": [
+                   {
+                    "baseStyles": {},
+                    "componentId": "founding-founder-photo-set-avatar",
+                    "componentName": "Avatar",
+                    "componentProps": {
+                     "image": "{{ dataItem.photo }}",
+                     "label": "{{ dataItem.member_name || '?' }}",
+                     "size": "2xl"
+                    },
+                    "componentSlots": {}
+                   }
+                  ],
+                  "classes": [
+                   "focus-visible:outline-none",
+                   "focus-visible:ring-2",
+                   "focus-visible:ring-outline-gray-3"
+                  ],
+                  "componentEvents": {
+                   "click": {
+                    "action": "Run Script",
+                    "event": "click",
+                    "script": "viewFounderPhoto(dataItem.index);"
+                   },
+                   "keydown": {
+                    "action": "Run Script",
+                    "event": "keydown",
+                    "script": "if (['Enter', ' '].includes(eventArgs[0].key)) { eventArgs[0].preventDefault(); viewFounderPhoto(dataItem.index); }"
+                   }
+                  },
+                  "componentId": "founding-founder-photo-view",
+                  "componentName": "container",
+                  "componentProps": {
+                   "aria-label": "View photo",
+                   "role": "button",
+                   "tabindex": "0"
+                  },
+                  "componentSlots": {},
+                  "originalElement": "div"
+                 },
+                 {
+                  "baseStyles": {
+                   "bottom": "-4px",
+                   "display": "flex",
+                   "position": "absolute",
+                   "right": "-4px"
+                  },
+                  "children": [
+                   {
+                    "componentId": "founding-founder-photo-menu",
+                    "componentName": "Dropdown",
+                    "componentProps": {
+                     "align": "start",
+                     "button": {
+                      "aria-label": "Change photo",
+                      "icon": "lucide-camera",
+                      "size": "xs",
+                      "variant": "outline"
+                     },
+                     "options": "{{ dataItem.photoMenu }}"
+                    },
+                    "componentSlots": {}
+                   }
+                  ],
+                  "classes": [
+                   "[&_button]:rounded-full",
+                   "[&_button]:shadow-md",
+                   "[&_button:hover]:shadow-lg"
+                  ],
+                  "componentId": "founding-founder-photo-edit",
+                  "componentName": "container",
+                  "componentProps": {},
+                  "componentSlots": {},
+                  "originalElement": "div"
+                 }
+                ],
+                "componentId": "founding-founder-photo-set",
+                "componentName": "container",
+                "componentProps": {},
+                "componentSlots": {},
+                "originalElement": "div",
+                "visibilityCondition": "dataItem.photo"
+               }
+              ],
+              "componentId": "founding-founder-photo",
+              "componentName": "container",
+              "componentProps": {},
+              "componentSlots": {},
+              "originalElement": "div"
+             },
+             {
+              "baseStyles": {
+               "flex": "1",
+               "minWidth": "0px"
+              },
+              "children": [
+               {
+                "baseStyles": {
+                 "width": "100%"
+                },
+                "componentEvents": {
+                 "blur": {
+                  "action": "Run Script",
+                  "event": "blur",
+                  "script": "leaveFounderName(dataItem.index);"
+                 },
+                 "update:modelValue": {
+                  "action": "Run Script",
+                  "event": "update:modelValue",
+                  "script": "setFounderName(dataItem.index, eventArgs[0]);"
+                 }
+                },
+                "componentId": "founding-founder-name-input",
+                "componentName": "FormControl",
+                "componentProps": {
+                 "aria-label": "Founder's name",
+                 "maxlength": "{{ founderNameLimit }}",
+                 "modelValue": "{{ dataItem.member_name }}",
+                 "size": "sm",
+                 "type": "text",
+                 "variant": "subtle"
+                },
+                "componentSlots": {}
+               }
+              ],
+              "componentId": "founding-founder-name",
+              "componentName": "container",
+              "componentProps": {},
+              "componentSlots": {},
+              "originalElement": "div"
+             },
+             {
+              "baseStyles": {
+               "flexShrink": "0"
+              },
+              "componentEvents": {
+               "click": {
+                "action": "Run Script",
+                "event": "click",
+                "script": "removeFounder(dataItem.index);"
+               }
+              },
+              "componentId": "founding-founder-remove",
+              "componentName": "Button",
+              "componentProps": {
+               "aria-label": "Remove founder",
+               "icon": "lucide-trash-2",
+               "variant": "subtle"
+              },
+              "componentSlots": {}
+             }
+            ],
+            "componentId": "founding-founder-row",
+            "componentName": "container",
+            "componentProps": {},
+            "componentSlots": {},
+            "originalElement": "div"
+           },
+           {
+            "baseStyles": {
+             "color": "var(--ink-red-7)",
+             "fontSize": "12px",
+             "letterSpacing": "0.02em",
+             "lineHeight": "16px",
+             "marginLeft": "48px"
+            },
+            "componentId": "founding-founder-error",
+            "componentName": "TextBlock",
+            "componentProps": {
+             "tag": "p",
+             "text": "{{ dataItem.error }}"
+            },
+            "componentSlots": {},
+            "visibilityCondition": "dataItem.error"
+           }
+          ],
+          "componentId": "founding-founder-item",
+          "componentName": "container",
+          "componentProps": {},
+          "componentSlots": {},
+          "originalElement": "div"
+         }
+        ],
+        "componentId": "founding-founder-rows",
+        "componentName": "Repeater",
+        "componentProps": {
+         "data": "{{ founderRows }}",
+         "dataKey": "index",
+         "emptyStateMessage": ""
+        },
+        "componentSlots": {},
+        "visibilityCondition": "founderRows.length"
+       },
+       {
+        "baseStyles": {
+         "alignSelf": "flex-start"
+        },
+        "componentEvents": {
+         "click": {
+          "action": "Run Script",
+          "event": "click",
+          "script": "addFounder();"
+         }
+        },
+        "componentId": "founding-add-founder",
+        "componentName": "Button",
+        "componentProps": {
+         "iconLeft": "lucide-plus",
+         "label": "Add founder",
+         "variant": "ghost"
+        },
+        "componentSlots": {},
+        "visibilityCondition": "canAddFounder"
+       },
+       {
+        "children": [
+         {
+          "baseStyles": {
+           "display": "flex",
+           "flexDirection": "column"
+          },
+          "children": [
+           {
+            "baseStyles": {
+             "paddingLeft": "8px",
+             "paddingRight": "8px",
+             "paddingTop": "8px"
+            },
+            "children": [
+             {
+              "attributes": {
+               "aria-label": "{{ photoViewer.name }}",
+               "role": "img"
+              },
+              "baseStyles": {
+               "backgroundColor": "var(--surface-gray-2)",
+               "backgroundImage": "{{ photoViewer.image }}",
+               "backgroundPosition": "center",
+               "backgroundRepeat": "no-repeat",
+               "backgroundSize": "contain",
+               "borderRadius": "8px",
+               "height": "min(70vh, 752px)",
+               "width": "100%"
+              },
+              "children": [],
+              "componentId": "founding-photo-viewer-image",
+              "componentName": "container",
+              "componentProps": {},
+              "componentSlots": {},
+              "originalElement": "div"
+             }
+            ],
+            "componentId": "founding-photo-viewer-frame",
+            "componentName": "container",
+            "componentProps": {},
+            "componentSlots": {},
+            "originalElement": "div"
+           },
+           {
+            "baseStyles": {
+             "alignItems": "center",
+             "display": "flex",
+             "gap": "16px",
+             "paddingBottom": "8px",
+             "paddingLeft": "16px",
+             "paddingRight": "8px",
+             "paddingTop": "8px"
+            },
+            "children": [
+             {
+              "baseStyles": {
+               "color": "var(--ink-gray-6)",
+               "flex": "1",
+               "fontSize": "14px",
+               "minWidth": "0",
+               "overflow": "hidden",
+               "textOverflow": "ellipsis",
+               "whiteSpace": "nowrap"
+              },
+              "componentId": "founding-photo-viewer-title",
+              "componentName": "TextBlock",
+              "componentProps": {
+               "tag": "span",
+               "text": "{{ photoViewer.name }}"
+              },
+              "componentSlots": {}
+             },
+             {
+              "baseStyles": {
+               "display": "flex",
+               "flexShrink": "0",
+               "gap": "4px"
+              },
+              "children": [
+               {
+                "children": [
+                 {
+                  "componentEvents": {
+                   "click": {
+                    "action": "Run Script",
+                    "event": "click",
+                    "script": "downloadViewedPhoto();"
+                   }
+                  },
+                  "componentId": "founding-photo-viewer-download",
+                  "componentName": "Button",
+                  "componentProps": {
+                   "aria-label": "Download",
+                   "icon": "lucide-download",
+                   "size": "sm",
+                   "variant": "ghost"
+                  },
+                  "componentSlots": {}
+                 }
+                ],
+                "componentId": "founding-photo-viewer-download-tip",
+                "componentName": "Tooltip",
+                "componentProps": {
+                 "text": "Download"
+                },
+                "componentSlots": {}
+               },
+               {
+                "componentEvents": {
+                 "click": {
+                  "action": "Run Script",
+                  "event": "click",
+                  "script": "changeViewedPhoto();"
+                 }
+                },
+                "componentId": "founding-photo-viewer-change",
+                "componentName": "Button",
+                "componentProps": {
+                 "autofocus": true,
+                 "label": "Change",
+                 "size": "sm",
+                 "variant": "ghost"
+                },
+                "componentSlots": {}
+               },
+               {
+                "componentEvents": {
+                 "click": {
+                  "action": "Run Script",
+                  "event": "click",
+                  "script": "removeViewedPhoto();"
+                 }
+                },
+                "componentId": "founding-photo-viewer-remove",
+                "componentName": "Button",
+                "componentProps": {
+                 "label": "Remove",
+                 "size": "sm",
+                 "variant": "ghost"
+                },
+                "componentSlots": {}
+               }
+              ],
+              "componentId": "founding-photo-viewer-actions",
+              "componentName": "container",
+              "componentProps": {},
+              "componentSlots": {},
+              "originalElement": "div"
+             }
+            ],
+            "componentId": "founding-photo-viewer-footer",
+            "componentName": "container",
+            "componentProps": {},
+            "componentSlots": {},
+            "originalElement": "div"
+           }
+          ],
+          "componentId": "founding-photo-viewer-body",
+          "componentName": "container",
+          "componentProps": {},
+          "componentSlots": {},
+          "originalElement": "div"
+         }
+        ],
+        "componentEvents": {
+         "update:modelValue": {
+          "action": "Run Script",
+          "event": "update:modelValue",
+          "script": "if (!eventArgs[0]) closePhotoViewer();"
+         }
+        },
+        "componentId": "founding-photo-viewer",
+        "componentName": "Dialog",
+        "componentProps": {
+         "bare": true,
+         "modelValue": "{{ photoViewer.open }}",
+         "size": "3xl"
+        },
+        "componentSlots": {}
+       }
+      ],
+      "componentId": "founding-founders",
+      "componentName": "container",
+      "componentProps": {},
+      "componentSlots": {},
+      "originalElement": "div"
+     }
+    ],
+    "componentId": "founding-edit",
+    "componentName": "container",
+    "componentProps": {},
+    "componentSlots": {},
+    "originalElement": "div",
+    "visibilityCondition": "isEditing"
    },
    {
     "baseStyles": {
@@ -356,7 +940,7 @@
  "idx": 0,
  "is_disabled": 0,
  "is_standard": 1,
- "modified": "2026-12-08 05:35:00.000000",
+ "modified": "2026-12-08 08:20:00.000000",
  "modified_by": "Administrator",
  "name": "connect/partnerprofilefounding",
  "owner": "Administrator",

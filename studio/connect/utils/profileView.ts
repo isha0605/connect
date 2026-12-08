@@ -147,7 +147,7 @@ export function useProfileView({
 			signoff: {
 				founders: founders.map((founder, index) => ({ ...founder, index })),
 				names: joinNames(founders.map((founder) => founder.member_name)),
-				role: `${founders.length > 1 ? "Founders" : "Founder"} of ${companyName}`,
+				role: founders.length > 1 ? "Founders" : "Founder",
 				hasFounders: founders.length > 0,
 			},
 			paragraphs: text
@@ -158,8 +158,6 @@ export function useProfileView({
 			hasStory: Boolean(text),
 			// The partner's own Listing asks for the story while there's none.
 			invite: `Tell customers how ${companyName} came to be`,
-			// The story box speaks as the founders will sign it.
-			placeholder: `${founders.length === 1 ? "I" : "We"} started ${companyName} in 2015 because…`,
 		}
 	})
 
