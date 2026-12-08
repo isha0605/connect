@@ -23,6 +23,7 @@ from connect.partner.industries import (
 )
 from connect.partner.logo import attach_normalized_logos
 from connect.partner.tile_logo.client_logo import CLEANED_LOGO_FIELDS, keep_cleaned_logos, show_cleaned_logos
+from connect.partner.short_name import short_company_name
 from connect.partner.story_apps import apps_from_stories, queue_missing_story_apps
 from connect.partner.story_image import queue_missing_story_images
 from connect.partner.tile_logo.partner import get_tile_logo_shape
@@ -60,6 +61,7 @@ class Partner(Document):
 		self.name = name
 
 	def validate(self):
+		self.set_short_name()
 		self.validate_keep_reasons()
 		self.validate_hourly_rate()
 		self.validate_offices()
@@ -69,6 +71,11 @@ class Partner(Document):
 		self.set_starter_pack_sequence()
 		self.set_apps_from_stories()
 		self.set_tile_logo_shape()
+
+	def set_short_name(self):
+		"""Fills an empty short name from the company name, so the profile always has one to show."""
+		if not (self.short_name or "").strip():
+			self.short_name = short_company_name(self.company_name)
 
 	def set_tile_logo_shape(self):
 		"""Measures the cleaned tile logo when it changes, and shows it. A new Logo or Logo Icon hides the
@@ -1215,6 +1222,7 @@ _PROFILE_SIMPLE_FIELDS = (
 	"foundation_date", "hourly_rate", "typical_project_size", "proposal_timeline",
 	"demo_available", "phone", "team_size", "journey_blog_url",
 	"logo", "logo_icon", "why_choose_them", "how_we_work", "successful_implementation", "origin_story",
+	"short_name",
 )
 
 # What the partner's Profile builder edits, beyond the lists below.
@@ -1222,12 +1230,13 @@ _BUILDER_FIELDS = (
 	"tagline", "website", "phone", "journey_blog_url", "logo", "logo_icon", "description", "foundation_date",
 	"team_size", "erpnext_certified", "framework_certified", "city", "country",
 	"hourly_rate", "why_choose_them", "how_we_work", "successful_implementation", "origin_story",
+	"short_name",
 )
 # Longest text each profile field may hold, so every partner's profile lays out the same way.
 # The Profile builder shows the same limits as it counts.
 _TEXT_LIMITS = {
 	"tagline": 80, "description": 500, "why_choose_them": 300, "how_we_work": 300,
-	"successful_implementation": 300, "origin_story": 400,
+	"successful_implementation": 300, "origin_story": 800, "short_name": 40,
 }
 _FOUNDER_LIMITS = {"member_name": 60, "designation": 40, "bio": 280}
 _STORY_LIMITS = {"client_name": 40, "headline": 90}
@@ -1251,7 +1260,7 @@ def get_my_profile(with_draft=False) -> dict:
 	if cint(with_draft):
 		_apply_profile_values(doc, draft)
 
-	founder = next((row for row in doc.team if row.is_founder), None)
+	founders = [row for row in doc.team if row.is_founder]
 	# The cleaned logo fields let the builder preview the logo as the profile shows it; a save ignores them.
 	stories = [{field: row.get(field) for field in _STORY_FIELDS + CLEANED_LOGO_FIELDS} for row in doc.success_stories]
 	attach_normalized_logos(stories)
@@ -1269,7 +1278,9 @@ def get_my_profile(with_draft=False) -> dict:
 		"served_countries": [row.country for row in doc.served_countries],
 		"delivery_options": [row.delivery_mode for row in doc.delivery_options],
 		"languages": [row.language for row in doc.languages],
-		"founder": {field: founder.get(field) for field in _FOUNDER_FIELDS} if founder else {},
+		# The builder edits the first founder; the letter signs off with all of them.
+		"founder": {field: founders[0].get(field) for field in _FOUNDER_FIELDS} if founders else {},
+		"founders": [{field: row.get(field) for field in _FOUNDER_FIELDS} for row in founders],
 		"photos": [{"image": row.image, "video": row.video} for row in doc.photos],
 		"offices": [{"city": row.city, "address": row.address} for row in doc.offices],
 		"features": [{field: row.get(field) for field in _FEATURE_FIELDS} for row in doc.features],
@@ -1350,7 +1361,7 @@ def update_my_partner_profile(
 	migrations=None, business_processes=None, implementation_types=None, languages=None,
 	founder=None, success_stories=None, offices=None, addons=None,
 	phone=None, team_size=None, journey_blog_url=None,
-	logo=None, logo_icon=None, why_choose_them=None, origin_story=None, photos=None,
+	logo=None, logo_icon=None, why_choose_them=None, origin_story=None, photos=None, short_name=None,
 	how_we_work=None, successful_implementation=None, industries=None, delivery_options=None, as_draft=False,
 ):
 	"""Lets the admin of the caller's own partner company edit their public profile —
@@ -1368,7 +1379,7 @@ def update_my_partner_profile(
 		proposal_timeline=proposal_timeline,
 		demo_available=demo_available,
 		phone=phone, team_size=team_size, journey_blog_url=journey_blog_url,
-		logo=logo, logo_icon=logo_icon, why_choose_them=why_choose_them, origin_story=origin_story,
+		logo=logo, logo_icon=logo_icon, why_choose_them=why_choose_them, origin_story=origin_story, short_name=short_name,
 		how_we_work=how_we_work, successful_implementation=successful_implementation,
 		migrations=migrations, business_processes=business_processes,
 		implementation_types=implementation_types, languages=languages, industries=industries,

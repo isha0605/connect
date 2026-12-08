@@ -33,7 +33,7 @@ function profileOf(record) {
 		apps: (record.apps || []).map((row) => row.app),
 		migrations: (record.migrations || []).map((row) => row.migration_path),
 		languages: (record.languages || []).map((row) => row.language),
-		founder: (record.team || []).find((member) => member.is_founder) || {},
+		founders: (record.team || []).filter((member) => member.is_founder),
 	}
 }
 

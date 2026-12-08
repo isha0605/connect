@@ -169,7 +169,7 @@ def update_my_partner_profile(
 	migrations=None, business_processes=None, implementation_types=None, languages=None,
 	founder=None, success_stories=None, offices=None, addons=None,
 	phone=None, team_size=None, journey_blog_url=None,
-	logo=None, logo_icon=None, why_choose_them=None, origin_story=None, photos=None,
+	logo=None, logo_icon=None, why_choose_them=None, origin_story=None, photos=None, short_name=None,
 	how_we_work=None, successful_implementation=None, industries=None, delivery_options=None, as_draft=False,
 ):
 	from connect.partner.doctype.partner.partner import update_my_partner_profile
@@ -183,7 +183,7 @@ def update_my_partner_profile(
 		implementation_types=implementation_types,
 		languages=languages, founder=founder, success_stories=success_stories, offices=offices, addons=addons,
 		phone=phone, team_size=team_size, journey_blog_url=journey_blog_url,
-		logo=logo, logo_icon=logo_icon, why_choose_them=why_choose_them, origin_story=origin_story, photos=photos,
+		logo=logo, logo_icon=logo_icon, why_choose_them=why_choose_them, origin_story=origin_story, photos=photos, short_name=short_name,
 		how_we_work=how_we_work, successful_implementation=successful_implementation, industries=industries,
 		delivery_options=delivery_options, as_draft=as_draft,
 	)

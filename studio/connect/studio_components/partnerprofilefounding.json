@@ -1,0 +1,247 @@
+{
+ "block": {
+  "baseStyles": {
+   "display": "flex",
+   "flexDirection": "column"
+  },
+  "children": [
+   {
+    "baseStyles": {
+     "backgroundColor": "var(--surface-gray-1)",
+     "border": "1px solid var(--outline-gray-1)",
+     "borderRadius": "12px",
+     "display": "flex",
+     "flexDirection": "column",
+     "padding": "64px 48px",
+     "transform": "rotate(-1deg)"
+    },
+    "children": [
+     {
+      "baseStyles": {
+       "display": "flex",
+       "flexDirection": "column",
+       "margin": "0 auto",
+       "maxWidth": "512px",
+       "width": "100%"
+      },
+      "children": [
+       {
+        "baseStyles": {
+         "color": "var(--ink-gray-8)",
+         "fontWeight": "500",
+         "marginBottom": "20px"
+        },
+        "componentId": "founding-title",
+        "componentName": "TextBlock",
+        "componentProps": {
+         "fontSize": "text-3xl",
+         "tag": "h2",
+         "text": "{{ foundingStory.title }}"
+        },
+        "componentSlots": {}
+       },
+       {
+        "baseStyles": {
+         "display": "flex",
+         "flexDirection": "column",
+         "gap": "16px"
+        },
+        "children": [
+         {
+          "baseStyles": {
+           "color": "var(--ink-gray-6)",
+           "whiteSpace": "pre-line"
+          },
+          "componentId": "founding-paragraph",
+          "componentName": "TextBlock",
+          "componentProps": {
+           "fontSize": "text-p-base",
+           "tag": "p",
+           "text": "{{ dataItem.text }}"
+          },
+          "componentSlots": {}
+         }
+        ],
+        "componentId": "founding-paragraphs",
+        "componentName": "Repeater",
+        "componentProps": {
+         "data": "{{ foundingStory.paragraphs }}",
+         "dataKey": "index",
+         "emptyStateMessage": ""
+        },
+        "componentSlots": {}
+       },
+       {
+        "baseStyles": {
+         "alignItems": "center",
+         "borderTop": "1px solid var(--outline-gray-1)",
+         "display": "flex",
+         "gap": "16px",
+         "marginTop": "40px",
+         "paddingTop": "24px"
+        },
+        "children": [
+         {
+          "baseStyles": {
+           "display": "flex",
+           "flexDirection": "row",
+           "flexShrink": "0",
+           "flexWrap": "nowrap",
+           "gap": "0px",
+           "paddingRight": "14px"
+          },
+          "children": [
+           {
+            "baseStyles": {
+             "borderRadius": "50%",
+             "boxShadow": "0 0 0 2px var(--surface-gray-1)",
+             "marginRight": "-14px"
+            },
+            "componentId": "founding-avatar",
+            "componentName": "Avatar",
+            "componentProps": {
+             "image": "{{ dataItem.photo }}",
+             "label": "{{ dataItem.member_name }}",
+             "size": "3xl"
+            },
+            "componentSlots": {}
+           }
+          ],
+          "componentId": "founding-avatars",
+          "componentName": "Repeater",
+          "componentProps": {
+           "data": "{{ foundingStory.signoff.founders }}",
+           "dataKey": "index",
+           "emptyStateMessage": ""
+          },
+          "componentSlots": {}
+         },
+         {
+          "baseStyles": {
+           "display": "flex",
+           "flexDirection": "column",
+           "gap": "4px",
+           "minWidth": "0px"
+          },
+          "children": [
+           {
+            "baseStyles": {
+             "color": "var(--ink-gray-7)",
+             "fontFamily": "'Caveat', cursive",
+             "fontWeight": "500",
+             "lineHeight": "1.1"
+            },
+            "componentId": "founding-founder-name",
+            "componentName": "TextBlock",
+            "componentProps": {
+             "fontSize": "text-4xl",
+             "tag": "p",
+             "text": "{{ foundingStory.signoff.names }}"
+            },
+            "componentSlots": {}
+           },
+           {
+            "baseStyles": {
+             "color": "var(--ink-gray-6)"
+            },
+            "componentId": "founding-founder-role",
+            "componentName": "TextBlock",
+            "componentProps": {
+             "fontSize": "text-sm",
+             "tag": "p",
+             "text": "{{ foundingStory.signoff.role }}"
+            },
+            "componentSlots": {}
+           }
+          ],
+          "componentId": "founding-founder",
+          "componentName": "container",
+          "componentProps": {},
+          "componentSlots": {},
+          "originalElement": "div"
+         }
+        ],
+        "componentId": "founding-signoff",
+        "componentName": "container",
+        "componentProps": {},
+        "componentSlots": {},
+        "mobileStyles": {
+         "alignItems": "flex-start",
+         "flexDirection": "column",
+         "gap": "12px"
+        },
+        "originalElement": "div",
+        "visibilityCondition": "foundingStory.signoff.hasFounders"
+       }
+      ],
+      "componentId": "founding-inner",
+      "componentName": "container",
+      "componentProps": {},
+      "componentSlots": {},
+      "originalElement": "div"
+     }
+    ],
+    "componentId": "founding-card",
+    "componentName": "container",
+    "componentProps": {},
+    "componentSlots": {},
+    "mobileStyles": {
+     "padding": "48px 24px",
+     "transform": "none"
+    },
+    "originalElement": "div",
+    "visibilityCondition": "foundingStory.hasStory"
+   },
+   {
+    "baseStyles": {
+     "alignItems": "center",
+     "border": "1px solid var(--outline-gray-1)",
+     "borderRadius": "12px",
+     "display": "flex",
+     "flexDirection": "column",
+     "paddingBottom": "40px",
+     "width": "100%"
+    },
+    "children": [
+     {
+      "baseStyles": {
+       "paddingBottom": "0"
+      },
+      "componentId": "founding-empty-state",
+      "componentName": "emptystate",
+      "componentProps": {
+       "icon": "lucide-book-open",
+       "message": "No founding story yet"
+      },
+      "componentSlots": {},
+      "isStudioComponent": true
+     }
+    ],
+    "componentId": "founding-empty",
+    "componentName": "container",
+    "componentProps": {},
+    "componentSlots": {},
+    "originalElement": "div",
+    "visibilityCondition": "showEmptyNotes && !foundingStory.hasStory"
+   }
+  ],
+  "componentId": "pfd-root",
+  "componentName": "container",
+  "componentProps": {},
+  "componentSlots": {},
+  "originalElement": "div"
+ },
+ "component_id": "partnerprofilefounding",
+ "component_name": "PartnerProfileFounding",
+ "creation": "2026-12-07 22:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Studio Component",
+ "idx": 0,
+ "is_disabled": 0,
+ "is_standard": 1,
+ "modified": "2026-12-08 04:30:00.000000",
+ "modified_by": "Administrator",
+ "name": "connect/partnerprofilefounding",
+ "owner": "Administrator",
+ "studio_app": "connect"
+}

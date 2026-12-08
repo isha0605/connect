@@ -54,6 +54,7 @@ export const SAMPLE_PROFILE = {
 	migrations: ["Tally to ERPNext"],
 	languages: ["English", "Tamil"],
 	founder: { member_name: "Asha Rao", designation: "Founder and CEO", bio: "Twenty years in manufacturing IT." },
+	founders: [{ member_name: "Asha Rao", designation: "Founder and CEO", bio: "Twenty years in manufacturing IT." }],
 	photos: [],
 	success_stories: [{ client_name: "Refex", headline: "Refex runs its plants on ERPNext", category: "Manufacturing" }],
 	industries: ["Manufacturing", "Textile Manufacturing"],
@@ -80,20 +81,24 @@ export const LIMITS = {
 	"founder.member_name": { limit: 60, label: "Founder name", tab: "founder" },
 	"founder.designation": { limit: 40, label: "Founder role", tab: "founder" },
 	"founder.bio": { limit: 280, label: "Founder bio", tab: "founder" },
-	origin_story: { limit: 400, label: "How we got here", tab: "story" },
+	origin_story: { limit: 800, label: "How we got here", tab: "story" },
 }
 export const STORY_LIMITS = { client_name: 40, headline: 90 }
 // An office's limits and how many a profile lists, as Partner.validate_offices checks them.
 export const OFFICE_LIMITS = { city: 60, address: 200 }
 export const MAX_OFFICES = 5
 
-// What the public profile shows for a vision answer the partner hasn't written.
+// What the public profile shows for a vision answer or founding story the partner hasn't written.
 export const DEFAULT_ANSWERS = {
 	why_choose_them: "We aim for excellence in every line of code, every UI interaction, and every customer conversation.",
 	how_we_work:
 		"Transparency, honesty, and trust form the core of our work ethic. We believe in doing the right thing even when no one is watching. We have dedicated teams working with you to ensure quality, focus, and accountability.",
 	successful_implementation:
 		"Good is never enough. We aim for excellence in every line of code, every UI interaction, and every customer conversation. With 15+ years of experience, we understand that implementation doesn't end at handoff, but is built via on-ground involvement through strategy, setup, and execution, with visible results in 6-8 months. We train your team so improvements stay in place long after we've left.",
+	origin_story:
+		"We started this company because we kept seeing the same thing. Businesses chose good software, then struggled to make it part of how they work. Projects ran long, teams drifted back to spreadsheets, and by then the people who set it up had moved on.\n\n" +
+		"We wanted to work differently. Before we configure anything, we learn how the business actually runs. The people who will use the system every day help shape it, and we stay after go-live until it's simply how work gets done.\n\n" +
+		"Each project teaches us something we bring to the next one. That's still what we enjoy most about this work.",
 }
 
 // "founder.bio" → draft.founder.bio

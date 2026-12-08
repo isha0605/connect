@@ -1,5 +1,6 @@
 // What the shared profile sections show: the Studio components partnerprofilesections (photos to
-// "In their words") and partnerprofilestories (Featured by Frappe and Success stories). The Listing
+// "In their words"), partnerprofilestories (Featured by Frappe and Success stories) and
+// partnerprofilefounding (the founders' letter). The Listing
 // and the public profile both spread this into their setup's return, so the sections read the same
 // names on either page. Each page passes its own profile record and the stories in the order to show.
 // On the public profile (forCustomers) a section with nothing in it is left out, since its empty
@@ -21,9 +22,9 @@ import {
 	storyView,
 } from "@app/utils/partnerProfile"
 
-// The three questions, in the order "In their words" asks them.
+// The questions, in the order "In their words" asks them. The origin story has its own letter
+// at the end of the profile (partnerprofilefounding).
 const ANSWERS = [
-	{ key: "origin_story", icon: "lucide-book-open", label: "How we got here" },
 	{ key: "why_choose_them", icon: "lucide-unplug", label: "Why work with us and who should work with us" },
 	{ key: "how_we_work", icon: "lucide-wrench", label: "How we'll work together" },
 ]
@@ -41,6 +42,31 @@ const FILLED_STAR_MASK = `url("data:image/svg+xml,${encodeURIComponent(
 
 export function openInNewTab(url) {
 	if (url) window.open(url, "_blank", "noopener")
+}
+
+// "A", "A & B", "A, B & C": how the founders sign the letter.
+function joinNames(names) {
+	if (names.length < 2) return names[0] || ""
+	return `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]}`
+}
+
+// The founders' names in the letter are written in Caveat, a handwriting face frappe-ui doesn't have.
+// Served from the app (connect/public/fonts/caveat): Latin, and Latin Extended for accented names.
+const SIGNATURE_FONT_ID = "connect-signature-font"
+const SIGNATURE_FONT_FACES = [
+	["caveat-500-latin.woff2", "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD"],
+	["caveat-500-latin-ext.woff2", "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF"],
+]
+
+function loadSignatureFont() {
+	if (document.getElementById(SIGNATURE_FONT_ID)) return
+	const style = document.createElement("style")
+	style.id = SIGNATURE_FONT_ID
+	style.textContent = SIGNATURE_FONT_FACES.map(
+		([file, range]) =>
+			`@font-face { font-family: "Caveat"; font-style: normal; font-weight: 500; font-display: swap; src: url("/assets/connect/fonts/caveat/${file}") format("woff2"); unicode-range: ${range}; }`,
+	).join("\n")
+	document.head.append(style)
 }
 
 // profile, stories and isEditing are refs or computeds; selectedStoryIndustry is the page's variable.
@@ -98,6 +124,31 @@ export function useProfileView({ profile, stories, isEditing, selectedStoryIndus
 		}))
 	})
 
+	// The founders' letter: the title names the company by its short name, and a blank line starts a paragraph.
+	// Every founder signs it. Customers see Frappe's default story until the partner writes one; the partner sees an empty state.
+	loadSignatureFont()
+	const foundingStory = computed(() => {
+		const p = profile.value || {}
+		const text = (p.origin_story || "").trim() || (forCustomers ? DEFAULT_ANSWERS.origin_story : "")
+		const companyName = p.short_name || p.company_name || ""
+		const founders = (p.founders || []).filter((founder) => founder.member_name)
+		return {
+			title: `How ${companyName} came to be`,
+			signoff: {
+				founders: founders.map((founder, index) => ({ ...founder, index })),
+				names: joinNames(founders.map((founder) => founder.member_name)),
+				role: `${founders.length > 1 ? "Founders" : "Founder"} of ${companyName}`,
+				hasFounders: founders.length > 0,
+			},
+			paragraphs: text
+				.split(/\n\s*\n/)
+				.map((paragraph) => paragraph.trim())
+				.filter(Boolean)
+				.map((paragraph, index) => ({ text: paragraph, index })),
+			hasStory: Boolean(text),
+		}
+	})
+
 	// One story featured, then a list, filtered by industry except while the order is being set.
 	const showAllStories = ref(false)
 	const shownStories = computed(() =>
@@ -123,8 +174,8 @@ export function useProfileView({ profile, stories, isEditing, selectedStoryIndus
 		details,
 		// Beside the rate box in the Listing editor: the partner types their rate in their currency.
 		rateSymbol: computed(() => currencySymbol(profile.value?.currency)),
-		founder: computed(() => profile.value?.founder || {}),
 		answers,
+		foundingStory,
 		featureRows: computed(() => featureRows(profile.value?.features)),
 		openFeature: (feature) => openInNewTab(feature.url),
 		storyView: shownStories,
