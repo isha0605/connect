@@ -20,6 +20,8 @@ from connect.customer.doctype.customer_project.test_questions import (
 
 OTHER_BUYER = "suggestions.other.buyer@example.test"
 OTHER_COMPANY = "_Test Suggestions Other Co"
+UNOFFERED_APP = "_Test Suggestions Unoffered App"
+OTHER_INDUSTRY_PARTNER = "_Test Suggestions Other Industry Partner"
 
 
 class TestSuggestedPartners(IntegrationTestCase):
@@ -57,6 +59,22 @@ class TestSuggestedPartners(IntegrationTestCase):
 		self.assertEqual([m.message_type for m in messages[-2:]], ["Requirement", "Text"])
 		self.assertEqual(messages[-1].content, "Can we talk this week?")
 		self.assertEqual(frappe.db.get_value("Customer Project", self.project, "status"), "Shared")
+
+	def test_a_project_no_partner_fully_matches_still_gets_suggestions(self):
+		frappe.get_doc({"doctype": "App", "title": UNOFFERED_APP}).insert(ignore_permissions=True)
+		project = frappe.get_doc("Customer Project", self.project)
+		project.set("apps", [{"app": UNOFFERED_APP}])
+		project.save(ignore_permissions=True)
+
+		self.assertIn(MATCHING, self.suggested())
+
+	def test_close_matches_show_from_the_start_after_the_exact_ones(self):
+		make_matching_partner(OTHER_INDUSTRY_PARTNER)
+		partner = frappe.get_doc("Partner", OTHER_INDUSTRY_PARTNER)
+		partner.set("industries", [{"industry": frappe.get_all("Industry", filters={"name": ["!=", "Retail"]}, pluck="name", limit=1)[0]}])
+		partner.save(ignore_permissions=True)
+
+		self.assertEqual(list(self.suggested())[:2], [MATCHING, OTHER_INDUSTRY_PARTNER])
 
 	def test_a_hidden_partner_stays_listed_as_hidden(self):
 		self.as_buyer(set_partner_hidden, self.project, MATCHING, True)

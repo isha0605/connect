@@ -140,12 +140,10 @@ def partner_access(membership) -> dict:
 
 
 def partner_home_route(level: str, is_approved: bool) -> str:
-	"""Where a partner's team member starts: their leads, else their customers, else the
-	listing. Partners write to customers from a lead or a customer, not from Messaging."""
+	"""Where a partner's team member starts: their customers, else the listing. Partners write to
+	customers from a lead or a customer, not from Messaging."""
 	if not is_approved:
 		return "/partner-onboarding"
-	if level in LEAD_ACCESS:
-		return "/leads"
 	if level in CUSTOMER_ACCESS:
 		return "/customers"
 	return "/partner-listing"

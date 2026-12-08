@@ -14,6 +14,7 @@ import { useProjectPartnerList } from "@app/utils/projectPartnerList"
 import { usePartnerThread } from "@app/utils/partnerThread"
 import { useRequirementPills } from "@app/utils/projectRequirementPills"
 import { useHiredPath } from "@app/utils/hiredPath"
+import { attachmentIcon, attachmentIconBg, attachmentIconColor, downloadAttachment, formatFileSize } from "@app/utils/chatAttachments"
 
 export default function setup(context) {
 	const myContext = useMyContext()
@@ -129,9 +130,16 @@ export default function setup(context) {
 		router.push(`/partner-profile/${encodeURIComponent(row.partner)}`)
 	}
 
+	// A partner the customer hasn't written to has no thread yet: open one, so Messages has it.
 	function openInMessages() {
-		const name = thread.partner.value?.thread
-		if (name) router.push({ path: "/messaging", query: { thread: name } })
+		const partner = thread.partner.value
+		if (!partner) return
+		const found = partner.thread
+			? Promise.resolve(partner.thread)
+			: call("connect.api.contact.start_partner_thread", { partner: partner.partner }).then((result) => result.thread)
+		found
+			.then((name) => router.push({ path: "/messaging", query: { thread: name } }))
+			.catch((error) => toast.error(error?.messages?.[0] || "Couldn't open the conversation. Try again."))
 	}
 
 	watch(quotes, (rows) => thread.follow(rows))
@@ -310,17 +318,7 @@ export default function setup(context) {
 		}
 	}
 
-	const pills = useRequirementPills({
-		call,
-		toast,
-		project,
-		appCatalog,
-		quotesSoFar: () => quotes.value.filter((row) => row.amount && row.status !== "Not Interested").length,
-		onSaved: (updated) => {
-			project.value = updated
-			loadPartners()
-		},
-	})
+	const pills = useRequirementPills({ project, appCatalog })
 
 	// ---- The requirements, read back (and edited) ----
 	const requirementsOpen = ref(false)
@@ -388,6 +386,15 @@ export default function setup(context) {
 		threadCanSend: thread.canSend,
 		deletingMessage: thread.deletingMessage,
 		setThreadDraft: thread.setDraft,
+		threadFiles: thread.files,
+		pickThreadFiles: thread.pickFiles,
+		removeThreadFile: thread.removeFile,
+		attachmentIcon,
+		attachmentIconBg,
+		attachmentIconColor,
+		formatFileSize,
+		downloadAttachment,
+		hireFromChat: () => hire(thread.partner.value?.quote),
 		closeThread: thread.close,
 		sendMessage: thread.send,
 		undoSend: thread.undo,

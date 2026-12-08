@@ -62,6 +62,20 @@ class ConnectThread(Document):
 			"customer_content": customer_content,
 		}).insert(ignore_permissions=True)
 
+	def post_text_message(self, content: str):
+		"""A message from the caller, posted for them by an action they took, such as declining a quote.
+		It asks nothing, so it starts no reply clock."""
+		message = frappe.get_doc({
+			"doctype": "Connect Message",
+			"thread": self.name,
+			"sender": frappe.session.user,
+			"message_type": "Text",
+			"content": content,
+		})
+		message.flags.starts_no_reply_clock = True
+		# The action's own permission check already ran; a viewer-only member still gets it posted.
+		message.insert(ignore_permissions=True)
+
 	def _authorize_side_admin(self, side, user):
 		from connect.permissions import _is_customer_admin, _is_partner_admin
 

@@ -1,12 +1,12 @@
 <script setup>
 // Contact on a partner, for a customer who already has projects: one of them goes to the
-// partner as their brief. A project with every answer shows what it says and is sent from
-// here; one missing any opens the project questions, filled in, to answer the rest and send.
-// Create new project, last in the list, opens the questions for a new one to this partner.
-// With no project yet, the page opens the project questions instead (partnerConnect.ts).
+// partner as their brief (Pragati's ContactPartnerDialog). A project with every answer shows
+// what it says, as the partner reads it, and is sent from here; one missing any opens the
+// project questions, filled in, to answer the rest and send. The picker shows only when there
+// is a choice. With no project yet, the page opens the project questions instead
+// (partnerConnect.ts).
 import { computed, getCurrentInstance, ref, watch } from "vue"
-import { Button, Dialog, ErrorMessage, FormControl, LoadingIndicator, call } from "frappe-ui"
-import { DialogDescription } from "reka-ui"
+import { Dialog, ErrorMessage, LoadingIndicator, ScrollArea, Select, call } from "frappe-ui"
 import { missingAnswers } from "@app/utils/projectDialog"
 import ProjectQuestionsDialog from "./ProjectQuestionsDialog.vue"
 
@@ -22,7 +22,16 @@ const emit = defineEmits(["update:modelValue"])
 
 const router = getCurrentInstance()?.appContext.config.globalProperties.$router
 const MESSAGES_ROUTE = "/messaging"
-const NEW_PROJECT = "new"
+const PROJECT_ROUTE = "/custom-implementation"
+// Each requirement row's gray icon, in the project header's order.
+const ROW_ICONS = {
+	Apps: "lucide-layout-grid",
+	Budget: "lucide-wallet",
+	Timeline: "lucide-calendar",
+	Today: "lucide-wrench",
+	"To fix": "lucide-target",
+	Company: "lucide-building-2",
+}
 
 const picked = ref(null)
 // The picked project with every answer (get_project), to check and to fill the questions from.
@@ -31,23 +40,31 @@ const loading = ref(false)
 const sending = ref(false)
 const sendError = ref("")
 const answering = ref(false)
-// The questions open for this project, or for a new one (null).
 const answeringProject = ref(null)
 
 const partnerName = computed(() => props.partner?.company_name || props.partner?.name || "")
-const projectOptions = computed(() => [
-	...props.projects.map((p) => ({ label: p.project_title, value: p.project })),
-	{ label: "Create new project", value: NEW_PROJECT },
-])
+// A select holding a single option can't do anything, so one project is just sent.
+const isPicking = computed(() => props.projects.length > 1)
+const projectOptions = computed(() => props.projects.map((p) => ({ label: p.project_title, value: p.project })))
 const isComplete = computed(() => !!project.value && !Object.keys(missingAnswers(project.value)).length)
-// What the partner gets, as Pragati's design lists it.
-const details = computed(() => {
-	const current = project.value || {}
+const rows = computed(() =>
+	(project.value?.requirement_rows || []).map((row) => ({ ...row, icon: ROW_ICONS[row.label] || "lucide-dot" })),
+)
+const actions = computed(() => {
+	if (!project.value) return []
+	if (!isComplete.value) {
+		return [{ label: "Answer the rest", variant: "solid", iconLeft: "lucide-pencil", onClick: answerTheRest }]
+	}
 	return [
-		{ label: "What you need", text: current.description, long: true },
-		{ label: "Apps", text: (current.apps || []).join(", ") },
-		{ label: "Budget", text: current.budget },
-	].filter((row) => row.text)
+		{ label: "Edit", variant: "subtle", onClick: editProject },
+		{
+			label: "Send requirements",
+			variant: "solid",
+			iconLeft: "lucide-message-square",
+			loading: sending.value,
+			onClick: send,
+		},
+	]
 })
 
 // Reset on open, not on close, so the answers don't vanish while the dialog fades out.
@@ -61,14 +78,7 @@ watch(
 	},
 	{ immediate: true },
 )
-watch(picked, (value, previous) => {
-	if (value !== NEW_PROJECT) return loadProject()
-	// Not a project to show: the questions open for a new one, and the pick goes back.
-	picked.value = previous
-	answeringProject.value = null
-	close()
-	answering.value = true
-})
+watch(picked, () => loadProject())
 
 function loadProject() {
 	project.value = null
@@ -88,6 +98,11 @@ function answerTheRest() {
 	answeringProject.value = project.value
 	close()
 	answering.value = true
+}
+
+function editProject() {
+	close()
+	router?.push({ path: PROJECT_ROUTE, query: { project: picked.value } })
 }
 
 function send() {
@@ -111,55 +126,46 @@ function send() {
 </script>
 
 <template>
-	<!-- Closes only from its close button, like the questions dialog it leads into. -->
-	<Dialog :open="modelValue" size="md" :dismissible="false" @update:open="!$event && close()">
-		<template v-if="partner" #title>
-			<div>
-				<h3 class="text-2xl font-semibold text-ink-gray-9">Contact {{ partnerName }}</h3>
-				<!-- What sending hands over, said before it is sent. pr-8 clears the close button. -->
-				<DialogDescription class="mt-1 pr-8 text-p-base text-ink-gray-5">
-					Your requirements and company details are shared with them.
-				</DialogDescription>
-			</div>
-		</template>
-
+	<Dialog
+		:open="modelValue"
+		size="md"
+		:title="partner ? `Contact ${partnerName}` : ''"
+		:actions="actions"
+		@update:open="!$event && close()"
+	>
 		<template v-if="partner && picked" #default>
-			<form novalidate @submit.prevent="isComplete ? send() : answerTheRest()">
-				<FormControl v-model="picked" type="select" label="Project" :options="projectOptions" />
+			<!-- The body scrolls, never the dialog: the title and Send stay put. -->
+			<ScrollArea class="-my-1 -ml-1 -mr-4 sm:-mr-6" viewport-class="max-h-[60vh] py-1 pl-1 pr-4 sm:pr-6">
+				<form novalidate @submit.prevent="isComplete ? send() : answerTheRest()">
+					<Select v-if="isPicking" v-model="picked" class="mb-6" label="Project" :options="projectOptions" />
 
-				<dl v-if="isComplete" class="mt-4 space-y-2">
-					<div v-for="row in details" :key="row.label" class="flex gap-6 text-p-base">
-						<dt class="w-32 shrink-0 text-ink-gray-5">{{ row.label }}</dt>
-						<dd
-							class="min-w-0 text-ink-gray-8"
-							:class="row.long ? 'line-clamp-3 whitespace-pre-line' : 'font-medium'"
-						>
-							{{ row.text }}
-						</dd>
+					<div v-if="loading" class="flex justify-center py-6"><LoadingIndicator class="size-4 text-ink-gray-5" /></div>
+
+					<!-- What the partner reads: label-and-value rows, then the description under a rule. -->
+					<div v-else-if="isComplete" class="flex flex-col gap-6">
+						<dl class="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-base">
+							<template v-for="row in rows" :key="row.label">
+								<dt class="flex min-h-7 items-center gap-2 self-start text-ink-gray-6">
+									<span :class="row.icon" class="size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />{{ row.label }}
+								</dt>
+								<dd class="flex min-h-7 items-center whitespace-pre-line py-1 text-ink-gray-8">
+									<span>{{ row.text }}</span>
+								</dd>
+							</template>
+						</dl>
+						<p
+							v-if="project.description"
+							class="whitespace-pre-line border-t border-outline-gray-1 pt-5 text-p-base leading-relaxed text-ink-gray-7"
+						>{{ project.description }}</p>
 					</div>
-				</dl>
 
-				<div v-if="loading" class="mt-5 flex justify-center"><LoadingIndicator class="size-4 text-ink-gray-5" /></div>
-				<p v-else-if="project && !isComplete" class="mt-5 text-p-base text-ink-gray-7">
-					This project is missing a few answers partners need to quote. Answer them, then it goes to {{ partnerName }}.
-				</p>
+					<p v-else-if="project" class="text-p-base text-ink-gray-7">
+						This project is missing a few answers partners need to quote. Answer them, then it goes to {{ partnerName }}.
+					</p>
 
-				<ErrorMessage v-if="sendError" class="mt-4" :message="sendError" />
-
-				<div class="mt-8">
-					<Button
-						class="w-full"
-						variant="solid"
-						size="sm"
-						:label="isComplete ? 'Send requirements' : 'Answer the rest'"
-						type="submit"
-						:disabled="!project"
-						:loading="sending"
-					>
-						<template #prefix><span :class="isComplete ? 'lucide-send' : 'lucide-pencil'" class="size-4" /></template>
-					</Button>
-				</div>
-			</form>
+					<ErrorMessage v-if="sendError" class="mt-4" :message="sendError" />
+				</form>
+			</ScrollArea>
 		</template>
 	</Dialog>
 

@@ -8,6 +8,7 @@ import { usePartnerRegistration } from "@app/utils/partnerRegistration"
 import { useMyContext } from "@app/utils/myContext"
 import { rememberEmpty, wasEmptyLastTime } from "@app/utils/loadingShape"
 import { useQuoteBrochure } from "@app/utils/quoteBrochure"
+import { attachmentIcon, attachmentIconBg, attachmentIconColor, formatFileSize } from "@app/utils/chatAttachments"
 import { getFileOpening, getPreviewKind } from "@app/utils/messageFiles"
 import { templatesEmptyCopy } from "@app/utils/messageTemplates"
 
@@ -2916,43 +2917,6 @@ export default function setup(context) {
 				toast.error("Could not remove attachment", { description: e.messages ? e.messages[0] : e.message })
 			})
 		}
-	}
-
-	// `digits` is for the Files side panel, which shows "2.62 KB"; message bubbles keep whole KB.
-	function formatFileSize(bytes, digits = 0) {
-		if (!bytes && bytes !== 0) return ""
-		if (bytes < 1024) return bytes + " B"
-		if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(digits) + " KB"
-		return (bytes / (1024 * 1024)).toFixed(digits || 1) + " MB"
-	}
-
-	// Full "lucide-" class names: Icon renders the name as a class, and the Studio build only ships CSS
-	// for lucide-* strings it finds verbatim in page JSON and scripts -- a bare or concatenated name renders blank.
-	function attachmentIcon(item) {
-		const type = (item && item.file_type) || ""
-		if (type.includes("wordprocessingml") || type === "application/msword") return "lucide-file-text"
-		if (type.includes("presentationml") || type === "application/vnd.ms-powerpoint") return "lucide-monitor"
-		if (type === "application/pdf") return "lucide-file"
-		if (type.startsWith("image/")) return "lucide-image"
-		return "lucide-file"
-	}
-
-	function attachmentIconBg(item) {
-		const type = (item && item.file_type) || ""
-		if (type.includes("wordprocessingml") || type === "application/msword") return "var(--surface-blue-2)"
-		if (type.includes("presentationml") || type === "application/vnd.ms-powerpoint") return "var(--surface-amber-2)"
-		if (type === "application/pdf") return "var(--surface-red-2)"
-		if (type.startsWith("image/")) return "var(--surface-green-2)"
-		return "var(--surface-gray-2)"
-	}
-
-	function attachmentIconColor(item) {
-		const type = (item && item.file_type) || ""
-		if (type.includes("wordprocessingml") || type === "application/msword") return "var(--ink-blue-6)"
-		if (type.includes("presentationml") || type === "application/vnd.ms-powerpoint") return "var(--ink-amber-7)"
-		if (type === "application/pdf") return "var(--ink-red-6)"
-		if (type.startsWith("image/")) return "var(--ink-green-6)"
-		return "var(--ink-gray-6)"
 	}
 
 	// The Files side panel's icon tile, rendered through an HTML block because Raven's PDF / Office

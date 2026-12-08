@@ -10,7 +10,14 @@ from connect.customer.doctype.customer_project.brief import send_brief
 from connect.customer.doctype.customer_project.test_hiring import make_buyer, make_partner, make_partner_admin
 from connect.auth.accounts import landing_page
 from connect.crm_integration import email_body
-from connect.customer.doctype.project_quote.leads import get_lead, my_leads, partner_page_for_thread, update_lead
+from connect.customer.doctype.project_quote.leads import (
+	_diff_words,
+	_mark_updates,
+	get_lead,
+	my_leads,
+	partner_page_for_thread,
+	update_lead,
+)
 from connect.partner.doctype.partner_lead.partner_lead import NotOnCRMError
 
 PARTNER = "_Test Leads Partner"
@@ -259,7 +266,7 @@ class TestLeads(IntegrationTestCase):
 			self.assertIsNone(self.page_as(user), user)
 
 	def test_partners_land_on_their_home_not_messaging(self):
-		self.assertEqual(landing_page(SALES), "/connect/leads")
+		self.assertEqual(landing_page(SALES), "/connect/customers")
 		self.assertEqual(landing_page(FINANCE), "/connect/customers")
 		self.assertEqual(landing_page(MEMBER), "/connect/partner-listing")
 
@@ -280,3 +287,34 @@ class TestLeads(IntegrationTestCase):
 
 	def test_other_messages_in_the_crm_have_no_link(self):
 		self.assertNotIn("Answer in Connect", self.crm_body("Quote"))
+
+
+class TestRequirementUpdates(IntegrationTestCase):
+	"""An updated brief on the lead shows what changed since the card before it."""
+
+	def brief(self, description, budget, update=False):
+		card = {"project": "CP-1", "description": description, "update": update, "rows": [{"label": "Budget", "text": budget}]}
+		return {"kind": "brief", "scope": description, "card": card}
+
+	def test_an_update_marks_its_new_words_and_old_values(self):
+		first = self.brief("We sell medicines.", "₹5 to 15 lakh")
+		update = self.brief("We sell medicines. We added two depots.", "₹15 to 40 lakh", update=True)
+
+		_mark_updates([first, update])
+
+		self.assertEqual(
+			update["scope_changes"],
+			[{"text": "We sell medicines.", "change": ""}, {"text": " We added two depots.", "change": "added"}],
+		)
+		self.assertEqual(update["card"]["previous_rows"], {"Budget": "₹5 to 15 lakh"})
+		self.assertNotIn("previous_rows", first["card"])
+
+	def test_removed_words_are_kept_to_show_struck_through(self):
+		self.assertEqual(
+			_diff_words("We sell fabric now.", "We sell cotton."),
+			[
+				{"text": "We sell ", "change": ""},
+				{"text": "fabric now.", "change": "removed"},
+				{"text": "cotton.", "change": "added"},
+			],
+		)

@@ -26,6 +26,8 @@ const props = defineProps({
 	project: { type: Object, default: null },
 	// Or a Requirement card from a chat: the version that message carried, to read only.
 	card: { type: Object, default: null },
+	// A partner reads someone else's requirements, so it isn't "Your requirements" there.
+	title: { type: String, default: "Your requirements" },
 })
 const emit = defineEmits(["update:modelValue", "updated"])
 
@@ -61,10 +63,7 @@ const editActions = computed(() =>
 )
 // Compared the way the server compares versions: list order and outer spaces don't count.
 const dirty = computed(() => editing.value && comparable(form.value) !== initial)
-const recipients = computed(() => props.project?.update_recipients || 0)
-const sendLabel = computed(() =>
-	isDraft.value ? "Save" : `Send to ${recipients.value} ${recipients.value === 1 ? "partner" : "partners"}`,
-)
+const sendLabel = computed(() => (isDraft.value ? "Save" : "Save and send requirements"))
 const errors = computed(() => (tried.value ? missingAnswers(form.value, EDITED) : {}))
 
 // The rows come from the server (brief.requirement_rows), the same for the project and each
@@ -85,6 +84,13 @@ const rows = computed(() => {
 		{ label: "Company", text: [c.industry, size && `${size} employees`].filter(Boolean).join(" · ") },
 	].filter((row) => row.text)
 })
+// An updated card's old value for a row it changed, struck through above the new one. A row the
+// update added has no old value to show.
+function changedFrom(row) {
+	const before = props.card?.previous_rows?.[row.label]
+	return before && before !== row.text ? before : ""
+}
+
 // Logos come from App, not the stored rows, so a card sent before a logo changed shows the new one.
 const appLogos = ref({})
 const appNames = computed(() => (props.card ? props.card.apps : props.project?.apps) || [])
@@ -247,7 +253,7 @@ function andList(values) {
 <template>
 	<Dialog
 		:open="modelValue"
-		title="Your requirements"
+		:title="title"
 		size="md"
 		:actions="!editing && !lockNote ? editActions : []"
 		@update:open="onOpen"
@@ -305,13 +311,16 @@ function andList(values) {
 					<dl class="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-4 text-base">
 						<template v-for="row in rows" :key="row.label">
 							<dt class="text-ink-gray-6">{{ row.label }}</dt>
-							<dd v-if="row.label === 'Apps' && appNames.length" class="flex flex-wrap gap-x-4 gap-y-2 text-ink-gray-8">
-								<span v-for="app in appNames" :key="app" class="inline-flex items-center gap-1.5">
-									<img v-if="appLogos[app]" :src="appLogos[app]" alt="" class="size-4 shrink-0 rounded-sm" />
-									{{ app }}
+							<dd class="flex min-w-0 flex-col gap-1">
+								<s v-if="changedFrom(row)" class="whitespace-pre-line break-words text-ink-gray-5">{{ changedFrom(row) }}</s>
+								<span v-if="row.label === 'Apps' && appNames.length" class="flex flex-wrap gap-x-4 gap-y-2 text-ink-gray-8">
+									<span v-for="app in appNames" :key="app" class="inline-flex items-center gap-1.5">
+										<img v-if="appLogos[app]" :src="appLogos[app]" alt="" class="size-4 shrink-0 rounded-sm" />
+										{{ app }}
+									</span>
 								</span>
+								<span v-else class="whitespace-pre-line break-words text-ink-gray-8">{{ row.text }}</span>
 							</dd>
-							<dd v-else class="whitespace-pre-line break-words text-ink-gray-8">{{ row.text }}</dd>
 						</template>
 					</dl>
 					<section v-if="description" class="flex flex-col gap-2">

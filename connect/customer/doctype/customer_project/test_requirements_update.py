@@ -57,9 +57,14 @@ class TestRequirementsUpdate(IntegrationTestCase):
 			(card["update"], card["changes"], card["budget"]), (True, ["budget", "to fix"], "Over ₹40 lakh")
 		)
 		line = frappe.get_all(
-			"Connect Message", filters={"thread": quote.thread, "message_type": "System"}, pluck="content"
-		)
-		self.assertIn("Requirements updated · Changed: budget, to fix", line)
+			"Connect Message",
+			filters={"thread": quote.thread, "message_type": "System"},
+			fields=["content", "customer_content"],
+			order_by="creation desc",
+			limit=1,
+		)[0]
+		self.assertEqual(line.content, "Requirements updated · Changed: budget, to fix")
+		self.assertEqual(line.customer_content, "You updated the requirements · Changed: budget, to fix")
 		self.assertTrue(frappe.db.get_value("Customer Project", self.project, "requirements_updated_on"))
 
 	def test_nothing_changed_sends_nothing(self):

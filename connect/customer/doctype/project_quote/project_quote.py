@@ -216,31 +216,21 @@ class ProjectQuote(Document):
 		frappe.get_doc("Connect Thread", self.thread).post_system_message(message or customer_message, customer_message)
 
 	def _post_customer_decline(self):
-		"""One line in the thread, worded for each side: the partner reads who declined and why."""
+		"""The customer's reasons as their own message, so both sides read them in the chat."""
 		if not self.thread:
 			return
-		reasons = reasons_text(self.not_interested_reason)
-		message = _("{0} has chosen not to move forward with your quote. Reason: {1}").format(
-			self._customer_company(), reasons
-		)
+		lines = [
+			_("I'm not moving forward with this quote."),
+			_("Reason: {0}").format(reasons_text(self.not_interested_reason)),
+		]
 		if self.not_interested_note:
-			message += " · " + _("Note: {0}").format(self.not_interested_note)
-		# The whole customer team reads this line, so it names who declined.
-		customer_message = _("{0} isn't taking this forward · {1}").format(
-			frappe.utils.get_fullname(frappe.session.user), reasons
-		)
-		frappe.get_doc("Connect Thread", self.thread).post_system_message(message, customer_message)
+			lines.append(_("Note: {0}").format(self.not_interested_note))
+		frappe.get_doc("Connect Thread", self.thread).post_text_message("\n".join(lines))
 
 	def _post_customer_restore(self):
-		if not self.thread:
-			return
-		message = _("{0} is considering your quote again.").format(self._customer_company())
-		customer_message = _("{0} is taking this forward again").format(frappe.utils.get_fullname(frappe.session.user))
-		frappe.get_doc("Connect Thread", self.thread).post_system_message(message, customer_message)
-
-	def _customer_company(self) -> str:
-		customer = frappe.db.get_value("Connect Thread", self.thread, "customer")
-		return frappe.db.get_value("Customer", customer, "customer_name") or customer or _("The customer")
+		"""The customer's change of mind as their own message, like their decline."""
+		if self.thread:
+			frappe.get_doc("Connect Thread", self.thread).post_text_message(_("I'm taking this quote forward again."))
 
 	def _lose_lead(self, reason: str):
 		"""Closing the customer's only open brief loses the lead; another open one keeps it."""
@@ -404,3 +394,8 @@ def _decline_note(note: str | None) -> str | None:
 	if len(note) > NOTE_LIMIT:
 		frappe.throw(_("Keep the note under {0} characters.").format(NOTE_LIMIT))
 	return note or None
+
+
+def capitalize_first(text: str | None) -> str:
+	"""Names are typed as people like; a line in the chat starts with a capital all the same."""
+	return (text or "")[:1].upper() + (text or "")[1:]

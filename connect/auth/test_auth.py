@@ -309,7 +309,7 @@ class IntegrationTestEmailCodeSignIn(IntegrationTestCase):
 			ignore_permissions=True
 		)
 
-		self.assertEqual(landing_page(email), "/connect/leads")
+		self.assertEqual(landing_page(email), "/connect/customers")
 
 	def test_a_buyer_lands_on_home_once_it_is_published(self):
 		email = self.known_user()
