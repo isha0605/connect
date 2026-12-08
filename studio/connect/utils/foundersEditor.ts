@@ -11,8 +11,9 @@ export function useFoundersEditor({ draft, upload }) {
 	// rows the admin has left at least once, so an empty name only shows its error after that
 	const leftRows = ref(new Set())
 
-	// the founder whose photo is open in the viewer
+	// the founder whose photo is open in the viewer, and that photo's width over its height
 	const viewedIndex = ref(null)
+	const viewedRatio = ref(1)
 
 	const founders = computed(() => draft.value.founders || [])
 
@@ -62,7 +63,25 @@ export function useFoundersEditor({ draft, upload }) {
 		// the dialog hands focus back to what had it, so a mouse click still returns to the photo
 		const rows = document.querySelectorAll('[data-component-id="founding-founder-item"]')
 		rows[index]?.querySelector('[data-component-id="founding-founder-photo-view"]')?.focus()
+
+		// the viewer opens once the photo's shape is known, so its crop circle doesn't jump
+		const image = new Image()
+		image.onload = () => openViewer(index, image.naturalWidth / image.naturalHeight || 1)
+		image.onerror = () => openViewer(index, 1)
+		image.src = founders.value[index].photo
+	}
+
+	function openViewer(index, ratio) {
+		viewedRatio.value = ratio
 		viewedIndex.value = index
+	}
+
+	// The photo fills the frame as far as its shape allows; frame sizes are container units.
+	// The circle is its shorter side, centered, which is what the round avatar shows.
+	function photoViewerSizes(ratio) {
+		const width = `min(100cqw, calc(100cqh * ${ratio}))`
+		const height = `min(100cqh, calc(100cqw / ${ratio}))`
+		return { photoWidth: width, photoHeight: height, circleSize: ratio >= 1 ? height : width }
 	}
 
 	function downloadViewedPhoto() {
@@ -79,7 +98,12 @@ export function useFoundersEditor({ draft, upload }) {
 	return {
 		photoViewer: computed(() => {
 			const founder = viewedFounder()
-			return { open: Boolean(founder?.photo), name: founder?.member_name || "", image: imageTile(founder?.photo) }
+			return {
+				open: Boolean(founder?.photo),
+				name: founder?.member_name || "",
+				image: imageTile(founder?.photo),
+				...photoViewerSizes(viewedRatio.value),
+			}
 		}),
 		viewFounderPhoto,
 		closePhotoViewer: () => (viewedIndex.value = null),

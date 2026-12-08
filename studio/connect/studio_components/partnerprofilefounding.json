@@ -693,22 +693,62 @@
             },
             "children": [
              {
-              "attributes": {
-               "aria-label": "{{ photoViewer.name }}",
-               "role": "img"
-              },
               "baseStyles": {
+               "alignItems": "center",
                "backgroundColor": "var(--surface-gray-2)",
-               "backgroundImage": "{{ photoViewer.image }}",
-               "backgroundPosition": "center",
-               "backgroundRepeat": "no-repeat",
-               "backgroundSize": "contain",
                "borderRadius": "8px",
+               "containerType": "size",
+               "display": "flex",
                "height": "min(70vh, 752px)",
+               "justifyContent": "center",
+               "overflow": "hidden",
                "width": "100%"
               },
-              "children": [],
-              "componentId": "founding-photo-viewer-image",
+              "children": [
+               {
+                "attributes": {
+                 "aria-label": "{{ photoViewer.name }}",
+                 "role": "img"
+                },
+                "baseStyles": {
+                 "alignItems": "center",
+                 "backgroundImage": "{{ photoViewer.image }}",
+                 "backgroundPosition": "center",
+                 "backgroundSize": "cover",
+                 "display": "flex",
+                 "flexShrink": "0",
+                 "height": "{{ photoViewer.photoHeight }}",
+                 "justifyContent": "center",
+                 "overflow": "hidden",
+                 "position": "relative",
+                 "width": "{{ photoViewer.photoWidth }}"
+                },
+                "children": [
+                 {
+                  "baseStyles": {
+                   "borderRadius": "50%",
+                   "boxShadow": "0 0 0 9999px rgb(0 0 0 / 0.4)",
+                   "flexShrink": "0",
+                   "height": "{{ photoViewer.circleSize }}",
+                   "outline": "1px solid rgb(255 255 255 / 0.7)",
+                   "width": "{{ photoViewer.circleSize }}"
+                  },
+                  "children": [],
+                  "componentId": "founding-photo-viewer-crop",
+                  "componentName": "container",
+                  "componentProps": {},
+                  "componentSlots": {},
+                  "originalElement": "div"
+                 }
+                ],
+                "componentId": "founding-photo-viewer-image",
+                "componentName": "container",
+                "componentProps": {},
+                "componentSlots": {},
+                "originalElement": "div"
+               }
+              ],
+              "componentId": "founding-photo-viewer-stage",
               "componentName": "container",
               "componentProps": {},
               "componentSlots": {},
@@ -940,7 +980,7 @@
  "idx": 0,
  "is_disabled": 0,
  "is_standard": 1,
- "modified": "2026-12-08 08:20:00.000000",
+ "modified": "2026-12-08 08:30:00.000000",
  "modified_by": "Administrator",
  "name": "connect/partnerprofilefounding",
  "owner": "Administrator",
