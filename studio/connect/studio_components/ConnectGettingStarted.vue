@@ -1,19 +1,27 @@
 <script>
 import { ref } from "vue"
 
-// Every page mounts its own sidebar, so the steps live here, once per tab: the next page shows the
-// last steps at once and reloads them quietly.
+// Every page mounts its own sidebar, so these live once per tab: the next page shows the last steps at
+// once and reloads them quietly, and the panel stays open while the partner moves between pages.
 const steps = ref([])
+const open = ref(false)
+const isMinimized = ref(false)
+const isShowingTour = ref(false)
+// Two sidebars can be mounted for a moment while pages change. Only the newest draws the panel.
+const sidebars = ref([])
+let nextSidebar = 0
 </script>
 
 <script setup>
-// Getting started, above the account menu: an approved partner's steps to finish setting up, for its
-// Owner and Admins, from connect.partner.getting_started. The server decides which are done, so a step
-// ticks once the partner does it anywhere. Gone once every step is done or skipped.
+// Getting started, as in Frappe CRM: a card above the account menu and a panel on the right with an
+// approved partner's steps to finish setting up, for its Owner and Admins, from
+// connect.partner.getting_started. The server decides which are done, so a step ticks once the partner
+// does it anywhere. Gone once every step is done or skipped.
 import { computed, getCurrentInstance, inject, onBeforeUnmount, onMounted, ref, watch } from "vue"
-import { Button, Dialog, call, sidebarCollapsedKey, toast } from "frappe-ui"
+import { Badge, Button, call, sidebarCollapsedKey, toast } from "frappe-ui"
 
 const API = "connect.api.partner"
+const LOGO = "/assets/connect/images/connect-logo.svg"
 
 const props = defineProps({
 	// connect.api.account.get_my_context
@@ -22,18 +30,17 @@ const props = defineProps({
 
 const router = getCurrentInstance()?.appContext.config.globalProperties.$router
 const isCollapsed = inject(sidebarCollapsedKey, computed(() => false))
-
-const open = ref(false)
-const busyStep = ref("")
-const isShowingTour = ref(false)
+const busy = ref("")
+const sidebar = nextSidebar++
+const isNewestSidebar = computed(() => sidebars.value.at(-1) === sidebar)
 
 // The steps belong to whoever sets the partner up: its Owner and Admins, once approved.
 const isApprovedPartner = computed(() => !!(props.context?.partner?.is_approved && props.context.partner.is_admin))
-const required = computed(() => steps.value.filter((step) => step.is_required))
-const optional = computed(() => steps.value.filter((step) => !step.is_required))
-const requiredDone = computed(() => required.value.filter((step) => step.is_done).length)
-const progress = computed(() => (required.value.length ? (requiredDone.value / required.value.length) * 100 : 100))
-const summary = computed(() => `${requiredDone.value} of ${required.value.length} required steps done`)
+const isComplete = (step) => step.is_done || step.is_skipped
+const completed = computed(() => steps.value.filter(isComplete).length)
+const percentage = computed(() => (steps.value.length ? Math.round((completed.value / steps.value.length) * 100) : 0))
+const skippable = computed(() => steps.value.filter((step) => !step.is_required && !isComplete(step)))
+const resettable = computed(() => steps.value.filter((step) => step.can_reset))
 
 const ICONS = {
 	company_details: "lucide-building-2",
@@ -45,9 +52,13 @@ const ICONS = {
 	tour: "lucide-compass",
 }
 
-const openSettings = (tab) => window.dispatchEvent(new CustomEvent("connect:open-settings", { detail: { tab } }))
+function openSettings(tab) {
+	// Settings opens over the page, so the panel steps aside until the partner comes back to it.
+	isMinimized.value = true
+	window.dispatchEvent(new CustomEvent("connect:open-settings", { detail: { tab } }))
+}
 
-// What each step's button does. The server owns which steps a person sees; this only knows where to go.
+// What each step does. The server owns which steps a person sees; this only knows where to go.
 const ACTIONS = {
 	company_details: () => router?.push("/partner-listing"),
 	public_profile: () => router?.push("/partner-listing"),
@@ -76,41 +87,48 @@ function load() {
 		return
 	}
 	call(`${API}.get_my_getting_started`)
-		.then((result) => (steps.value = result || []))
+		.then(show)
 		// The list helps; it never blocks a page. Keep the last steps shown.
 		.catch(() => {})
 }
 
-function start(step) {
-	const action = ACTIONS[step.name]
-	if (!action) return
-	// Connecting Frappe Cloud may finish right here and the tour shows in this dialog, so both keep it open.
-	if (!["frappe_cloud", "tour"].includes(step.name)) open.value = false
-	action()
+function show(result) {
+	steps.value = result || []
+	if (!steps.value.length && open.value) {
+		open.value = false
+		toast.success("You're all set.")
+	}
 }
 
-function skip(step) {
-	busyStep.value = step
-	call(`${API}.skip_getting_started_step`, { step })
-		.then((result) => {
-			steps.value = result || []
-			if (!steps.value.length) {
-				open.value = false
-				toast.success("You're all set.")
-			}
-		})
-		.catch((error) => toast.error(error?.messages?.[0] || "Couldn't skip this step. Try again."))
-		.finally(() => (busyStep.value = ""))
+function openPanel() {
+	open.value = true
+	isMinimized.value = false
 }
+
+function start(step) {
+	if (isComplete(step) || busy.value) return
+	ACTIONS[step.name]?.()
+}
+
+// Skip and Reset take a list, so Skip all and Reset all are the same calls.
+function change(method, names, label) {
+	busy.value = label
+	call(`${API}.${method}`, { steps: names })
+		.then(show)
+		.catch((error) => toast.error(error?.messages?.[0] || "Couldn't update your steps. Try again."))
+		.finally(() => (busy.value = ""))
+}
+
+const skip = (names, label = names[0]) => change("skip_getting_started_steps", names, label)
+const reset = (names, label = names[0]) => change("reset_getting_started_steps", names, label)
 
 // Seeing the tour once is all it asks, so closing it finishes the step.
 function finishTour() {
 	isShowingTour.value = false
-	skip("tour")
+	skip(["tour"])
 }
 
 function visit(route) {
-	open.value = false
 	isShowingTour.value = false
 	router?.push(route)
 }
@@ -118,7 +136,7 @@ function visit(route) {
 // Frappe Cloud answers at once when it already knows the partner's team (most partners who moved
 // from frappe.io); else the admin goes there to pick or create it, and comes back.
 function connectFrappeCloud() {
-	busyStep.value = "frappe_cloud"
+	busy.value = "frappe_cloud"
 	call(`${API}.connect_cloud_account`)
 		.then((result) => {
 			if (result?.url) {
@@ -129,23 +147,7 @@ function connectFrappeCloud() {
 			load()
 		})
 		.catch((error) => toast.error(error?.messages?.[0] || "Couldn't reach Frappe Cloud. Try again."))
-		.finally(() => (busyStep.value = ""))
-}
-
-function stateIcon(step) {
-	if (step.is_done) return "lucide-circle-check text-ink-green-6"
-	if (step.is_skipped) return "lucide-circle-dashed text-ink-gray-4"
-	return "lucide-circle text-ink-gray-4"
-}
-
-function stateLabel(step) {
-	if (step.is_done) return "Done"
-	return step.is_skipped ? "Skipped" : "Not done"
-}
-
-function actionLabel(step) {
-	if (step.name === "frappe_cloud") return "Connect"
-	return step.name === "tour" ? "Show me" : "Open"
+		.finally(() => (busy.value = ""))
 }
 
 // Someone who finishes a step in another tab, or on Frappe Cloud, sees it ticked when they come back.
@@ -156,109 +158,164 @@ function onVisible() {
 watch(isApprovedPartner, load)
 watch(open, (isOpen) => !isOpen && (isShowingTour.value = false))
 onMounted(() => {
+	sidebars.value = [...sidebars.value, sidebar]
 	load()
 	document.addEventListener("visibilitychange", onVisible)
 })
-onBeforeUnmount(() => document.removeEventListener("visibilitychange", onVisible))
+onBeforeUnmount(() => {
+	sidebars.value = sidebars.value.filter((each) => each !== sidebar)
+	document.removeEventListener("visibilitychange", onVisible)
+})
 </script>
 
 <template>
 	<div v-if="steps.length" class="px-2 pb-1">
-		<button
+		<Button
 			v-if="isCollapsed"
-			type="button"
-			class="grid size-9 place-items-center rounded hover:bg-surface-gray-3 focus-visible:ring-2 focus-visible:ring-outline-gray-3"
-			:aria-label="`Getting started: ${summary}`"
-			@click="open = true"
+			variant="ghost"
+			:aria-label="`Getting started: ${completed} of ${steps.length} steps`"
+			@click="openPanel"
 		>
-			<span class="lucide-rocket size-4 text-ink-gray-6" aria-hidden="true" />
-		</button>
-		<button
-			v-else
-			type="button"
-			class="flex w-full flex-col gap-2 rounded-lg border border-outline-gray-2 bg-surface-white p-3 text-left hover:bg-surface-gray-2 focus-visible:ring-2 focus-visible:ring-outline-gray-3"
-			@click="open = true"
-		>
-			<span class="flex w-full items-center gap-2">
-				<span class="lucide-rocket size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
-				<span class="flex-1 truncate text-base font-medium text-ink-gray-8">Getting started</span>
-				<span class="text-sm text-ink-gray-5">{{ requiredDone }}/{{ required.length }}</span>
-			</span>
-			<span
-				class="block h-1 w-full overflow-hidden rounded-full bg-surface-gray-3"
-				role="progressbar"
-				:aria-valuenow="requiredDone"
-				aria-valuemin="0"
-				:aria-valuemax="required.length"
-				:aria-label="summary"
-			>
-				<span class="block h-full rounded-full bg-surface-gray-7" :style="{ width: `${progress}%` }" />
-			</span>
-		</button>
+			<span class="lucide-list-checks size-4 text-ink-gray-7" aria-hidden="true" />
+		</Button>
+		<div v-else class="flex flex-col gap-3 rounded-lg bg-surface-elevation-2 px-3 py-2.5 text-base shadow-sm">
+			<div class="flex gap-2 text-ink-gray-9">
+				<span class="lucide-list-checks my-0.5 size-4 shrink-0" aria-hidden="true" />
+				<div class="flex flex-col gap-0.5 text-p-sm">
+					<span class="font-medium">Getting started</span>
+					<span class="text-ink-gray-7">{{ completed }}/{{ steps.length }} steps</span>
+				</div>
+			</div>
+			<Button theme="blue" :label="completed ? 'Continue' : 'Start now'" @click="openPanel">
+				<template #prefix>
+					<span class="lucide-chevrons-right size-4" aria-hidden="true" />
+				</template>
+			</Button>
+		</div>
 	</div>
 
-	<Dialog v-model:open="open" :title="isShowingTour ? 'Find your way around' : 'Getting started'" size="lg">
-		<template #default>
-			<div v-if="isShowingTour" class="flex flex-col gap-1">
-				<button
-					v-for="place in TOUR"
-					:key="place.route"
-					type="button"
-					class="flex items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-surface-gray-2 focus-visible:ring-2 focus-visible:ring-outline-gray-3"
-					@click="visit(place.route)"
-				>
-					<span :class="[place.icon, 'size-4 shrink-0 text-ink-gray-6']" aria-hidden="true" />
-					<span class="flex min-w-0 flex-1 flex-col">
-						<span class="text-base font-medium text-ink-gray-8">{{ place.label }}</span>
-						<span class="text-sm text-ink-gray-5">{{ place.text }}</span>
-					</span>
-					<span class="lucide-chevron-right size-4 shrink-0 text-ink-gray-4" aria-hidden="true" />
-				</button>
-			</div>
-			<div v-else class="flex flex-col gap-5">
-				<p class="text-p-base text-ink-gray-6">
-					Finish setting up your partner account. {{ summary }}.
-				</p>
-				<section v-for="group in [
-					{ title: 'Required', steps: required },
-					{ title: 'Recommended', steps: optional },
-				]" :key="group.title" class="flex flex-col gap-1">
-					<h3 v-if="group.steps.length" class="text-sm font-medium text-ink-gray-5">{{ group.title }}</h3>
-					<div
-						v-for="step in group.steps"
-						:key="step.name"
-						class="flex items-center gap-3 rounded-lg px-2 py-2"
+	<Teleport to="body">
+		<section
+			v-if="open && steps.length && isNewestSidebar"
+			role="dialog"
+			aria-label="Getting started"
+			class="fixed bottom-0 right-0 z-40 m-5 flex w-80 flex-col gap-2 rounded-lg border border-outline-gray-1 bg-surface-elevation-2 p-3 text-ink-gray-9 shadow-2xl"
+			:class="{ 'top-12': !isMinimized }"
+			@keydown.esc="open = false"
+		>
+			<header class="flex items-center justify-between px-2 py-1.5">
+				<h2 class="text-base font-medium">{{ isShowingTour ? "Find your way around" : "Getting started" }}</h2>
+				<div class="flex gap-1">
+					<Button variant="ghost" :aria-label="isMinimized ? 'Expand' : 'Minimize'" @click="isMinimized = !isMinimized">
+						<span :class="[isMinimized ? 'lucide-maximize-2' : 'lucide-minimize-2', 'size-3.5']" aria-hidden="true" />
+					</Button>
+					<Button variant="ghost" aria-label="Close" @click="open = false">
+						<span class="lucide-x size-3.5" aria-hidden="true" />
+					</Button>
+				</div>
+			</header>
+
+			<template v-if="!isMinimized">
+				<div v-if="isShowingTour" class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
+					<button
+						v-for="place in TOUR"
+						:key="place.route"
+						type="button"
+						class="flex items-center gap-3 rounded px-2 py-2 text-left hover:bg-surface-gray-1 focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+						@click="visit(place.route)"
 					>
-						<span :class="[stateIcon(step), 'size-4 shrink-0']" :aria-label="stateLabel(step)" role="img" />
-						<span :class="[ICONS[step.name], 'size-4 shrink-0 text-ink-gray-6']" aria-hidden="true" />
-						<div class="flex min-w-0 flex-1 flex-col">
-							<span class="text-base font-medium" :class="step.is_done ? 'text-ink-gray-5 line-through' : 'text-ink-gray-8'">
-								{{ step.title }}
-							</span>
-							<span class="text-sm text-ink-gray-5">{{ step.is_skipped ? "Skipped" : step.description }}</span>
-						</div>
-						<Button
-							v-if="!step.is_required && !step.is_done && !step.is_skipped"
-							variant="ghost"
-							label="Skip"
-							:disabled="!!busyStep"
-							@click="skip(step.name)"
-						/>
-						<Button
-							v-if="!step.is_done && ACTIONS[step.name]"
-							:label="actionLabel(step)"
-							:loading="busyStep === step.name"
-							@click="start(step)"
-						/>
+						<span :class="[place.icon, 'size-4 shrink-0 text-ink-gray-6']" aria-hidden="true" />
+						<span class="flex min-w-0 flex-1 flex-col">
+							<span class="text-base font-medium text-ink-gray-8">{{ place.label }}</span>
+							<span class="text-p-sm text-ink-gray-5">{{ place.text }}</span>
+						</span>
+					</button>
+				</div>
+
+				<div v-else class="flex min-h-0 flex-1 flex-col">
+					<div class="mb-7 mt-4 flex flex-col items-center gap-1">
+						<img :src="LOGO" alt="" class="mb-4 size-10 shrink-0 rounded" />
+						<p class="text-base font-medium">Welcome to Frappe Connect</p>
+						<p class="text-p-base text-ink-gray-7">{{ completed }}/{{ steps.length }} steps completed</p>
 					</div>
-				</section>
-			</div>
-		</template>
-		<template v-if="isShowingTour" #actions>
-			<div class="flex justify-end gap-2">
-				<Button variant="subtle" label="Back" @click="isShowingTour = false" />
-				<Button variant="solid" label="Got it" :loading="busyStep === 'tour'" @click="finishTour" />
-			</div>
-		</template>
-	</Dialog>
+
+					<div class="flex items-center justify-between py-0.5">
+						<Badge :label="`${percentage}% completed`" :theme="percentage === 100 ? 'green' : 'amber'" size="lg" />
+						<div class="flex">
+							<Button
+								v-if="resettable.length"
+								variant="ghost"
+								label="Reset all"
+								:loading="busy === 'reset-all'"
+								@click="reset(resettable.map((step) => step.name), 'reset-all')"
+							/>
+							<Button
+								v-if="skippable.length"
+								variant="ghost"
+								label="Skip all"
+								:loading="busy === 'skip-all'"
+								@click="skip(skippable.map((step) => step.name), 'skip-all')"
+							/>
+						</div>
+					</div>
+
+					<ul class="mt-2.5 flex min-h-0 flex-col gap-1.5 overflow-y-auto">
+						<li
+							v-for="step in steps"
+							:key="step.name"
+							class="group flex items-center justify-between gap-2 rounded px-2 py-1.5 hover:bg-surface-gray-1"
+						>
+							<button
+								type="button"
+								class="flex min-w-0 flex-1 items-center gap-2 rounded text-left focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+								:class="isComplete(step) ? 'cursor-default text-ink-gray-5' : 'text-ink-gray-8'"
+								:title="step.description"
+								:aria-disabled="isComplete(step)"
+								@click="start(step)"
+							>
+								<span :class="[ICONS[step.name], 'size-4 shrink-0']" aria-hidden="true" />
+								<span class="truncate text-base" :class="{ 'line-through': isComplete(step) }">{{ step.title }}</span>
+								<span v-if="step.is_skipped" class="sr-only">(skipped)</span>
+								<span v-else-if="step.is_done" class="sr-only">(done)</span>
+							</button>
+							<span
+								v-if="busy === step.name"
+								class="lucide-loader-circle size-3.5 shrink-0 animate-spin text-ink-gray-5"
+								aria-hidden="true"
+							/>
+							<Button
+								v-else-if="step.can_reset"
+								label="Reset"
+								size="sm"
+								class="hidden !h-5 text-xs group-focus-within:flex group-hover:flex"
+								@click="reset([step.name])"
+							/>
+							<Button
+								v-else-if="!step.is_required && !isComplete(step)"
+								label="Skip"
+								size="sm"
+								class="hidden !h-5 text-xs group-focus-within:flex group-hover:flex"
+								@click="skip([step.name])"
+							/>
+							<span v-else-if="step.is_required && !step.is_done" class="shrink-0 text-xs text-ink-gray-5">Required</span>
+						</li>
+					</ul>
+				</div>
+
+				<div v-if="isShowingTour" class="flex justify-end gap-2">
+					<Button variant="subtle" label="Back" @click="isShowingTour = false" />
+					<Button variant="solid" label="Got it" :loading="busy === 'tour'" @click="finishTour" />
+				</div>
+				<button
+					v-else
+					type="button"
+					class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-ink-gray-8 hover:bg-surface-gray-1 focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+					@click="visit('/resources')"
+				>
+					<span class="lucide-book-open size-4" aria-hidden="true" />
+					<span class="text-base">Partner resources</span>
+				</button>
+			</template>
+		</section>
+	</Teleport>
 </template>
