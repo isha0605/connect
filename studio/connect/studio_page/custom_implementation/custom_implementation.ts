@@ -328,15 +328,18 @@ export default function setup(context) {
 		requirementsOpen.value = true
 	}
 
-	// What one sent message carried, from the conversation panel.
-	function viewCard(card) {
-		requirementsCard.value = card
+	// The current card opens the project itself, as Messages does, so the dialog has Edit;
+	// an older card shows the version it carried.
+	function viewCard(row) {
+		if (thread.isCurrentBrief(row)) return viewRequirements()
+		requirementsCard.value = row.card
 		requirementsOpen.value = true
 	}
 
 	function onRequirementsUpdated(updated) {
 		project.value = updated
 		loadPartners()
+		thread.reload()
 	}
 
 	// ---- Once hired ----

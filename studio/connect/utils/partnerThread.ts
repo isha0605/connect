@@ -89,6 +89,11 @@ export function usePartnerThread({ call, toast, project, currency, viewerName, i
 		shown.value = false
 	}
 
+	// Realtime skips the sender, so their own change shows by reading the thread again.
+	function reload() {
+		if (thread.value) load(thread.value)
+	}
+
 	function load(name) {
 		call("connect.api.threads.get_thread_messages", { thread: name })
 			.then((rows) => {
@@ -317,6 +322,8 @@ export function usePartnerThread({ call, toast, project, currency, viewerName, i
 		open,
 		follow,
 		close,
+		reload,
+		isCurrentBrief: (row) => row?.name === partner.value?.quote?.brief_message,
 		send,
 		undo,
 		onComposerKey,
