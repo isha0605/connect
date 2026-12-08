@@ -6,7 +6,7 @@ from frappe.utils import now_datetime
 from frappe.utils.password import set_encrypted_password
 
 from connect.customer.doctype.customer_project.test_hiring import make_buyer, make_partner, make_partner_admin
-from connect.partner.getting_started import STATUS_KEY, get_my_steps, skip_step
+from connect.partner.getting_started import STATUS_KEY, get_my_steps, reset_steps, skip_steps
 
 PARTNER = "_Test Getting Started Partner"
 OWNER = "getting.started.owner@example.test"
@@ -48,10 +48,18 @@ def steps_by_name(user: str) -> dict[str, dict]:
 		frappe.set_user("Administrator")
 
 
-def skip_as(user: str, step: str) -> list[dict]:
+def skip_as(user: str, *steps: str) -> list[dict]:
 	frappe.set_user(user)
 	try:
-		return skip_step(step)
+		return skip_steps(list(steps))
+	finally:
+		frappe.set_user("Administrator")
+
+
+def reset_as(user: str, *steps: str) -> list[dict]:
+	frappe.set_user(user)
+	try:
+		return reset_steps(list(steps))
 	finally:
 		frappe.set_user("Administrator")
 
@@ -239,7 +247,7 @@ class TestGettingStartedSteps(IntegrationTestCase):
 		self.assertIn("company_details", steps_by_name(OWNER))
 
 
-class TestSkipGettingStartedStep(IntegrationTestCase):
+class TestSkipAndResetGettingStartedSteps(IntegrationTestCase):
 	def setUp(self):
 		frappe.set_user("Administrator")
 		reset_partner()
@@ -248,7 +256,18 @@ class TestSkipGettingStartedStep(IntegrationTestCase):
 		steps = {step["name"]: step for step in skip_as(OWNER, "team")}
 
 		self.assertTrue(steps["team"]["is_skipped"])
+		self.assertTrue(steps["team"]["can_reset"])
 		self.assertEqual(skipped_by(OWNER), [{"name": "team", "skipped": 1}])
+
+	def test_skipping_every_optional_step_at_once(self):
+		skip_as(OWNER, "team", "crm", "review_request", "tour")
+
+		steps = steps_by_name(OWNER)
+		self.assertEqual(
+			[name for name, step in steps.items() if step["is_skipped"]], ["team", "crm", "review_request"]
+		)
+		self.assertTrue(steps["tour"]["is_done"])
+		self.assertFalse(steps["company_details"]["is_skipped"])
 
 	def test_skipping_keeps_other_apps_progress(self):
 		other = {"frappecrm_onboarding_status": [{"name": "create_first_lead", "completed": True}]}
@@ -261,15 +280,41 @@ class TestSkipGettingStartedStep(IntegrationTestCase):
 		self.assertEqual(status[STATUS_KEY], [{"name": "tour", "skipped": 1}])
 
 	def test_a_required_step_cannot_be_skipped(self):
-		self.assertRaises(frappe.ValidationError, skip_as, OWNER, "company_details")
+		self.assertRaises(frappe.ValidationError, skip_as, OWNER, "team", "company_details")
+		self.assertFalse(steps_by_name(OWNER)["team"]["is_skipped"])
 
 	def test_an_unknown_step_cannot_be_skipped(self):
 		self.assertRaises(frappe.ValidationError, skip_as, OWNER, "anything")
 
-	def test_a_member_cannot_skip(self):
+	def test_no_steps_is_an_error(self):
+		self.assertRaises(frappe.ValidationError, skip_as, OWNER)
+
+	def test_resetting_brings_skipped_steps_back(self):
+		set_skipped(OWNER, ["team", "crm", "tour"])
+
+		steps = {step["name"]: step for step in reset_as(OWNER, "team", "tour")}
+
+		self.assertFalse(steps["team"]["is_skipped"])
+		self.assertFalse(steps["tour"]["is_done"])
+		self.assertTrue(steps["crm"]["is_skipped"])
+
+	def test_a_done_step_stays_done_after_reset(self):
+		make_partner_admin(PARTNER, MEMBER, access="Member")
+		set_skipped(OWNER, ["team"])
+		self.assertFalse(steps_by_name(OWNER)["team"]["can_reset"])
+
+		team = {step["name"]: step for step in reset_as(OWNER, "team")}["team"]
+
+		self.assertTrue(team["is_done"])
+
+	def test_an_unknown_step_cannot_be_reset(self):
+		self.assertRaises(frappe.ValidationError, reset_as, OWNER, "anything")
+
+	def test_a_member_cannot_skip_or_reset(self):
 		make_partner_admin(PARTNER, MEMBER, access="Member")
 
 		self.assertRaises(frappe.PermissionError, skip_as, MEMBER, "team")
+		self.assertRaises(frappe.PermissionError, reset_as, MEMBER, "team")
 
 	def test_an_unapproved_partner_cannot_skip(self):
 		frappe.db.set_value("Partner", PARTNER, "verification_status", "Pending")

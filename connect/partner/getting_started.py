@@ -47,27 +47,47 @@ def get_my_steps() -> list[dict]:
 	return steps
 
 
-def skip_step(step: str) -> list[dict]:
-	"""Skips one of the caller's optional steps, then returns their steps. Skipping is per person:
+def skip_steps(steps: list[str]) -> list[dict]:
+	"""Skips some of the caller's optional steps, then returns their steps. Skipping is per person:
 	someone else on the team still sees the step."""
+	_check_can_change_steps(steps)
+
+	optional = {each.name for each in _available_steps() if not each.is_required}
+	if not set(steps) <= optional:
+		frappe.throw(_("Only optional steps can be skipped."))
+
+	_save_skipped(_skipped_steps() | set(steps))
+	return get_my_steps()
+
+
+def reset_steps(steps: list[str]) -> list[dict]:
+	"""Brings back skipped steps, then returns the caller's steps. A step the partner has done stays
+	done: only a skip can be undone."""
+	_check_can_change_steps(steps)
+
+	if not set(steps) <= {each.name for each in _available_steps()}:
+		frappe.throw(_("Unknown getting-started step."))
+
+	_save_skipped(_skipped_steps() - set(steps))
+	return get_my_steps()
+
+
+def _check_can_change_steps(steps: list[str]) -> None:
 	if not _my_approved_partner():
 		frappe.throw(
 			_("Only an approved partner's Owner or Admins have getting-started steps."),
 			frappe.PermissionError,
 		)
+	if not steps:
+		frappe.throw(_("Choose at least one step."))
 
-	optional = {each.name for each in _available_steps() if not each.is_required}
-	if step not in optional:
-		frappe.throw(_("This step can't be skipped."))
 
+def _save_skipped(skipped: set[str]) -> None:
 	status = _onboarding_status()
-	skipped = _skipped_steps() | {step}
 	status[STATUS_KEY] = [{"name": name, "skipped": 1} for name in sorted(skipped)]
 	frappe.db.set_value(
 		"User", frappe.session.user, "onboarding_status", json.dumps(status), update_modified=False
 	)
-
-	return get_my_steps()
 
 
 def _my_approved_partner() -> frappe._dict | None:
@@ -104,6 +124,8 @@ def _describe(step: Step, partner: frappe._dict, skipped: set[str]) -> dict:
 		"is_required": step.is_required,
 		"is_done": is_done,
 		"is_skipped": not is_done and step.name in skipped,
+		# Only a skip can be undone. The tour is finished by a skip, so it can be reset too.
+		"can_reset": step.name in skipped and (step.is_done is None or not is_done),
 	}
 
 

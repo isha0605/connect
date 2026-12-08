@@ -229,10 +229,17 @@ def get_my_getting_started():
 
 
 @frappe.whitelist(methods=["POST"])
-def skip_getting_started_step(step: str):
-	from connect.partner.getting_started import skip_step
+def skip_getting_started_steps(steps: list[str]):
+	from connect.partner.getting_started import skip_steps
 
-	return skip_step(step)
+	return skip_steps(frappe.parse_json(steps))
+
+
+@frappe.whitelist(methods=["POST"])
+def reset_getting_started_steps(steps: list[str]):
+	from connect.partner.getting_started import reset_steps
+
+	return reset_steps(frappe.parse_json(steps))
 
 
 @frappe.whitelist()
