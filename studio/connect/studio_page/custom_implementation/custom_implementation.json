@@ -262,162 +262,6 @@
               {
                "children": [
                 {
-                 "componentId": "ph-apps",
-                 "componentName": "MultiSelect",
-                 "componentProps": {
-                  "hideSearch": true,
-                  "modelValue": {
-                   "$type": "variable",
-                   "name": "appsDraft"
-                  },
-                  "open": {
-                   "$type": "variable",
-                   "name": "appsOpen"
-                  },
-                  "options": "{{ appOptions }}"
-                 },
-                 "componentSlots": {
-                  "footer": {
-                   "parentBlockId": "ph-apps",
-                   "slotContent": [
-                    {
-                     "classes": [
-                      "px-2",
-                      "py-1.5",
-                      "text-ink-gray-6"
-                     ],
-                     "componentId": "ph-apps-lock",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-p-sm",
-                      "tag": "p",
-                      "text": "{{ pickerLock }}"
-                     },
-                     "componentSlots": {},
-                     "visibilityCondition": "pickerLock"
-                    }
-                   ],
-                   "slotId": "ph-apps:footer",
-                   "slotName": "footer"
-                  },
-                  "item-prefix": {
-                   "parentBlockId": "ph-apps",
-                   "slotContent": [
-                    {
-                     "componentId": "ph-apps-item-logo",
-                     "componentName": "Avatar",
-                     "componentProps": {
-                      "image": "{{ appLogoOf(item.value) }}",
-                      "label": "{{ item.label }}",
-                      "shape": "square",
-                      "size": "xs"
-                     },
-                     "componentSlots": {}
-                    }
-                   ],
-                   "slotId": "ph-apps:item-prefix",
-                   "slotName": "item-prefix"
-                  },
-                  "trigger": {
-                   "parentBlockId": "ph-apps",
-                   "slotContent": [
-                    {
-                     "baseStyles": {
-                      "backgroundColor": "{{ open ? 'var(--surface-gray-3)' : '' }}"
-                     },
-                     "children": [
-                      {
-                       "componentId": "ph-apps-trigger-label",
-                       "componentName": "TextBlock",
-                       "componentProps": {
-                        "fontSize": "text-base",
-                        "tag": "span",
-                        "text": "{{ appLabel }}"
-                       },
-                       "componentSlots": {}
-                      }
-                     ],
-                     "componentEvents": {
-                      "click": {
-                       "action": "Run Script",
-                       "event": "click",
-                       "script": "setOpen(!open)"
-                      }
-                     },
-                     "componentId": "ph-apps-trigger",
-                     "componentName": "Button",
-                     "componentProps": {
-                      "aria-label": "{{ appLabel }}",
-                      "variant": "ghost"
-                     },
-                     "componentSlots": {
-                      "prefix": {
-                       "parentBlockId": "ph-apps-trigger",
-                       "slotContent": [
-                        {
-                         "baseStyles": {
-                          "alignItems": "center",
-                          "display": "flex",
-                          "flexDirection": "row",
-                          "flexWrap": "nowrap",
-                          "gap": "0px"
-                         },
-                         "classes": [
-                          "fc-logo-stack",
-                          "inline-flex",
-                          "shrink-0",
-                          "items-center"
-                         ],
-                         "componentId": "ph-apps-stack",
-                         "componentName": "Repeater",
-                         "componentProps": {
-                          "data": "{{ appLogos.slice(0, 3) }}",
-                          "dataKey": "label",
-                          "emptyStateMessage": ""
-                         },
-                         "componentSlots": {
-                          "default": {
-                           "parentBlockId": "ph-apps-stack",
-                           "slotContent": [
-                            {
-                             "baseStyles": {
-                              "marginLeft": "{{ dataIndex ? '-2px' : '0px' }}"
-                             },
-                             "classes": [
-                              "relative",
-                              "shadow-[0_0_0_1.5px_var(--surface-base)]",
-                              "[button:hover_&]:shadow-[0_0_0_1.5px_var(--surface-gray-3)]"
-                             ],
-                             "componentId": "ph-apps-logo",
-                             "componentName": "Avatar",
-                             "componentProps": {
-                              "image": "{{ dataItem.image || undefined }}",
-                              "label": "{{ dataItem.label }}",
-                              "shape": "square",
-                              "size": "xs"
-                             },
-                             "componentSlots": {}
-                            }
-                           ],
-                           "slotId": "ph-apps-stack:default",
-                           "slotName": "default"
-                          }
-                         }
-                        }
-                       ],
-                       "slotId": "ph-apps-trigger:prefix",
-                       "slotName": "prefix"
-                      }
-                     }
-                    }
-                   ],
-                   "slotId": "ph-apps:trigger",
-                   "slotName": "trigger"
-                  }
-                 },
-                 "visibilityCondition": "canEdit && appLogos.length"
-                },
-                {
                  "children": [
                   {
                    "baseStyles": {
@@ -495,89 +339,7 @@
                  "componentProps": {},
                  "componentSlots": {},
                  "originalElement": "span",
-                 "visibilityCondition": "!canEdit && appLogos.length"
-                },
-                {
-                 "componentEvents": {
-                  "update:modelValue": {
-                   "action": "Run Script",
-                   "event": "update:modelValue",
-                   "script": "setTerm('budget', eventArgs[0])"
-                  }
-                 },
-                 "componentId": "ph-budget",
-                 "componentName": "Select",
-                 "componentProps": {
-                  "align": "start",
-                  "modelValue": "{{ termValue('budget') }}",
-                  "options": "{{ budgetChoices }}",
-                  "side": "bottom",
-                  "variant": "ghost"
-                 },
-                 "componentSlots": {
-                  "footer": {
-                   "parentBlockId": "ph-budget",
-                   "slotContent": [
-                    {
-                     "classes": [
-                      "px-2",
-                      "py-1.5",
-                      "text-ink-gray-6"
-                     ],
-                     "componentId": "ph-budget-lock",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-p-sm",
-                      "tag": "p",
-                      "text": "{{ pickerLock }}"
-                     },
-                     "componentSlots": {},
-                     "visibilityCondition": "pickerLock"
-                    }
-                   ],
-                   "slotId": "ph-budget:footer",
-                   "slotName": "footer"
-                  },
-                  "prefix": {
-                   "parentBlockId": "ph-budget",
-                   "slotContent": [
-                    {
-                     "children": [],
-                     "classes": [
-                      "lucide-wallet",
-                      "size-4",
-                      "text-ink-gray-6"
-                     ],
-                     "componentId": "ph-budget-icon",
-                     "componentName": "Container",
-                     "componentProps": {},
-                     "componentSlots": {},
-                     "originalElement": "span"
-                    }
-                   ],
-                   "slotId": "ph-budget:prefix",
-                   "slotName": "prefix"
-                  },
-                  "suffix": {
-                   "parentBlockId": "ph-budget",
-                   "slotContent": [
-                    {
-                     "children": [],
-                     "classes": [
-                      "hidden"
-                     ],
-                     "componentId": "ph-budget-no-chevron",
-                     "componentName": "Container",
-                     "componentProps": {},
-                     "componentSlots": {},
-                     "originalElement": "span"
-                    }
-                   ],
-                   "slotId": "ph-budget:suffix",
-                   "slotName": "suffix"
-                  }
-                 },
-                 "visibilityCondition": "canEdit && termValue('budget')"
+                 "visibilityCondition": "appLogos.length"
                 },
                 {
                  "children": [
@@ -619,89 +381,7 @@
                  "componentProps": {},
                  "componentSlots": {},
                  "originalElement": "span",
-                 "visibilityCondition": "!canEdit && termValue('budget')"
-                },
-                {
-                 "componentEvents": {
-                  "update:modelValue": {
-                   "action": "Run Script",
-                   "event": "update:modelValue",
-                   "script": "setTerm('timeline', eventArgs[0])"
-                  }
-                 },
-                 "componentId": "ph-timeline",
-                 "componentName": "Select",
-                 "componentProps": {
-                  "align": "start",
-                  "modelValue": "{{ termValue('timeline') }}",
-                  "options": "{{ timelineChoices }}",
-                  "side": "bottom",
-                  "variant": "ghost"
-                 },
-                 "componentSlots": {
-                  "footer": {
-                   "parentBlockId": "ph-timeline",
-                   "slotContent": [
-                    {
-                     "classes": [
-                      "px-2",
-                      "py-1.5",
-                      "text-ink-gray-6"
-                     ],
-                     "componentId": "ph-timeline-lock",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-p-sm",
-                      "tag": "p",
-                      "text": "{{ pickerLock }}"
-                     },
-                     "componentSlots": {},
-                     "visibilityCondition": "pickerLock"
-                    }
-                   ],
-                   "slotId": "ph-timeline:footer",
-                   "slotName": "footer"
-                  },
-                  "prefix": {
-                   "parentBlockId": "ph-timeline",
-                   "slotContent": [
-                    {
-                     "children": [],
-                     "classes": [
-                      "lucide-calendar",
-                      "size-4",
-                      "text-ink-gray-6"
-                     ],
-                     "componentId": "ph-timeline-icon",
-                     "componentName": "Container",
-                     "componentProps": {},
-                     "componentSlots": {},
-                     "originalElement": "span"
-                    }
-                   ],
-                   "slotId": "ph-timeline:prefix",
-                   "slotName": "prefix"
-                  },
-                  "suffix": {
-                   "parentBlockId": "ph-timeline",
-                   "slotContent": [
-                    {
-                     "children": [],
-                     "classes": [
-                      "hidden"
-                     ],
-                     "componentId": "ph-timeline-no-chevron",
-                     "componentName": "Container",
-                     "componentProps": {},
-                     "componentSlots": {},
-                     "originalElement": "span"
-                    }
-                   ],
-                   "slotId": "ph-timeline:suffix",
-                   "slotName": "suffix"
-                  }
-                 },
-                 "visibilityCondition": "canEdit && termValue('timeline')"
+                 "visibilityCondition": "termValue('budget')"
                 },
                 {
                  "children": [
@@ -743,7 +423,7 @@
                  "componentProps": {},
                  "componentSlots": {},
                  "originalElement": "span",
-                 "visibilityCondition": "!canEdit && termValue('timeline')"
+                 "visibilityCondition": "termValue('timeline')"
                 },
                 {
                  "children": [
@@ -2770,7 +2450,8 @@
           "flex-1",
           "overflow-y-auto",
           "[scrollbar-color:var(--outline-gray-3)_transparent]",
-          "[scrollbar-width:thin]"
+          "[scrollbar-width:thin]",
+          "[scrollbar-gutter:stable]"
          ],
          "componentId": "ci-scroll",
          "componentName": "Container",
@@ -2857,8 +2538,7 @@
                  "slotId": "tp-open-tip:default",
                  "slotName": "default"
                 }
-               },
-               "visibilityCondition": "threadPartner?.thread"
+               }
               },
               {
                "componentEvents": {
@@ -3206,77 +2886,339 @@
                          "visibilityCondition": "dataItem.kind === 'Requirement'"
                         },
                         {
+                         "baseStyles": {
+                          "backgroundColor": "var(--surface-base)",
+                          "border": "1px solid var(--outline-gray-1)",
+                          "borderRadius": "10px",
+                          "boxSizing": "border-box",
+                          "display": "flex",
+                          "flexDirection": "column",
+                          "gap": "10px",
+                          "maxWidth": "100%",
+                          "opacity": "{{ dataItem.isQuoteReplaced ? '0.6' : '1' }}",
+                          "padding": "14px 16px",
+                          "width": "100%",
+                          "marginTop": "6px"
+                         },
                          "children": [
                           {
+                           "baseStyles": {
+                            "alignItems": "center",
+                            "display": "flex",
+                            "gap": "6px",
+                            "minWidth": "0px"
+                           },
                            "children": [
                             {
-                             "classes": [
-                              "font-semibold",
-                              "tabular-nums",
-                              "text-ink-gray-8"
-                             ],
-                             "componentId": "tm-quote-price",
+                             "baseStyles": {
+                              "color": "var(--ink-gray-6)",
+                              "flexShrink": "0",
+                              "height": "14px",
+                              "width": "14px"
+                             },
+                             "componentId": "tm-quote-icon",
+                             "componentName": "Icon",
+                             "componentProps": {
+                              "icon": "lucide-receipt"
+                             },
+                             "componentSlots": {}
+                            },
+                            {
+                             "baseStyles": {
+                              "color": "var(--ink-gray-6)",
+                              "fontWeight": "500",
+                              "minWidth": "0px",
+                              "overflow": "hidden",
+                              "textOverflow": "ellipsis",
+                              "whiteSpace": "nowrap"
+                             },
+                             "componentId": "tm-quote-kicker",
                              "componentName": "TextBlock",
                              "componentProps": {
-                              "fontSize": "text-base",
+                              "fontSize": "text-sm",
+                              "tag": "span",
+                              "text": "{{ dataItem.quoteLabel }}"
+                             },
+                             "componentSlots": {}
+                            }
+                           ],
+                           "componentId": "tm-quote-label",
+                           "componentName": "container",
+                           "componentProps": {},
+                           "componentSlots": {},
+                           "originalElement": "div"
+                          },
+                          {
+                           "baseStyles": {
+                            "alignItems": "baseline",
+                            "columnGap": "12px",
+                            "display": "flex",
+                            "flexWrap": "wrap",
+                            "rowGap": "0px"
+                           },
+                           "children": [
+                            {
+                             "baseStyles": {
+                              "color": "var(--ink-gray-9, oklch(0.168 0 0))",
+                              "fontWeight": "600",
+                              "lineHeight": "26px"
+                             },
+                             "componentId": "tm-quote-amount",
+                             "componentName": "TextBlock",
+                             "componentProps": {
+                              "fontSize": "text-lg",
                               "tag": "span",
                               "text": "{{ dataItem.price }}"
                              },
                              "componentSlots": {}
                             },
                             {
-                             "classes": [
-                              "text-ink-gray-6"
-                             ],
+                             "baseStyles": {
+                              "color": "var(--ink-gray-6)",
+                              "lineHeight": "20px",
+                              "whiteSpace": "nowrap"
+                             },
                              "componentId": "tm-quote-weeks",
                              "componentName": "TextBlock",
                              "componentProps": {
-                              "fontSize": "text-p-sm",
+                              "fontSize": "text-base",
                               "tag": "span",
                               "text": "{{ dataItem.weeks }}"
                              },
                              "componentSlots": {}
                             }
                            ],
-                           "classes": [
-                            "flex",
-                            "flex-wrap",
-                            "items-baseline",
-                            "gap-x-2"
-                           ],
-                           "componentId": "tm-quote-line",
-                           "componentName": "Container",
+                           "componentId": "tm-quote-head",
+                           "componentName": "container",
                            "componentProps": {},
                            "componentSlots": {},
                            "originalElement": "div"
                           },
                           {
-                           "classes": [
-                            "mt-1.5",
-                            "leading-relaxed",
-                            "text-ink-gray-6"
-                           ],
+                           "baseStyles": {
+                            "color": "var(--ink-gray-6, oklch(0.439 0 0))",
+                            "lineHeight": "22px"
+                           },
                            "componentId": "tm-quote-note",
                            "componentName": "TextBlock",
                            "componentProps": {
-                            "fontSize": "text-p-base",
-                            "tag": "p",
+                            "fontSize": "text-base",
+                            "tag": "span",
                             "text": "{{ dataItem.card?.note }}"
                            },
                            "componentSlots": {},
                            "visibilityCondition": "dataItem.card?.note"
+                          },
+                          {
+                           "baseStyles": {
+                            "alignItems": "center",
+                            "backgroundColor": "var(--surface-gray-1)",
+                            "border": "1px solid var(--outline-gray-2)",
+                            "borderRadius": "8px",
+                            "display": "flex",
+                            "flexDirection": "row",
+                            "gap": "10px",
+                            "padding": "8px 10px",
+                            "width": "100%",
+                            "boxSizing": "border-box",
+                            "maxWidth": "100%"
+                           },
+                           "children": [
+                            {
+                             "baseStyles": {
+                              "alignItems": "center",
+                              "cursor": "pointer",
+                              "display": "flex",
+                              "flex": "1",
+                              "flexDirection": "row",
+                              "gap": "10px",
+                              "minWidth": "0px"
+                             },
+                             "children": [
+                              {
+                               "baseStyles": {
+                                "alignItems": "center",
+                                "backgroundColor": "{{ attachmentIconBg(dataItem.file) }}",
+                                "borderRadius": "6px",
+                                "display": "flex",
+                                "flexShrink": "0",
+                                "height": "32px",
+                                "justifyContent": "center",
+                                "width": "32px"
+                               },
+                               "children": [
+                                {
+                                 "baseStyles": {
+                                  "color": "{{ attachmentIconColor(dataItem.file) }}",
+                                  "height": "16px",
+                                  "width": "16px"
+                                 },
+                                 "componentId": "tm-quote-file-icon",
+                                 "componentName": "Icon",
+                                 "componentProps": {
+                                  "icon": "{{ attachmentIcon(dataItem.file) }}"
+                                 },
+                                 "componentSlots": {}
+                                }
+                               ],
+                               "componentId": "tm-quote-file-icon-box",
+                               "componentName": "container",
+                               "componentProps": {},
+                               "componentSlots": {},
+                               "originalElement": "div"
+                              },
+                              {
+                               "baseStyles": {
+                                "display": "flex",
+                                "flex": "1",
+                                "flexDirection": "column",
+                                "minWidth": "0px",
+                                "textAlign": "left"
+                               },
+                               "children": [
+                                {
+                                 "baseStyles": {
+                                  "color": "var(--ink-gray-9)",
+                                  "fontWeight": "500",
+                                  "overflow": "hidden",
+                                  "textOverflow": "ellipsis",
+                                  "whiteSpace": "nowrap"
+                                 },
+                                 "componentId": "tm-quote-file-name",
+                                 "componentName": "TextBlock",
+                                 "componentProps": {
+                                  "fontSize": "text-sm",
+                                  "tag": "span",
+                                  "text": "{{ dataItem.file.file_name }}"
+                                 },
+                                 "componentSlots": {}
+                                },
+                                {
+                                 "baseStyles": {
+                                  "color": "var(--ink-gray-5)"
+                                 },
+                                 "componentId": "tm-quote-file-size",
+                                 "componentName": "TextBlock",
+                                 "componentProps": {
+                                  "fontSize": "text-xs",
+                                  "tag": "span",
+                                  "text": "{{ formatFileSize(dataItem.file.file_size) }}"
+                                 },
+                                 "componentSlots": {}
+                                }
+                               ],
+                               "componentId": "tm-quote-file-info",
+                               "componentName": "container",
+                               "componentProps": {},
+                               "componentSlots": {},
+                               "originalElement": "div"
+                              }
+                             ],
+                             "componentEvents": {
+                              "click": {
+                               "action": "Run Script",
+                               "event": "click",
+                               "script": "window.open(dataItem.file.attachment, '_blank', 'noopener');"
+                              }
+                             },
+                             "componentId": "tm-quote-file-preview-trigger",
+                             "componentName": "container",
+                             "componentProps": {},
+                             "componentSlots": {},
+                             "originalElement": "div"
+                            },
+                            {
+                             "attributes": {
+                              "aria-label": "Download"
+                             },
+                             "baseStyles": {
+                              "flexShrink": "0"
+                             },
+                             "componentEvents": {
+                              "click": {
+                               "action": "Run Script",
+                               "event": "click",
+                               "script": "eventArgs[0].stopPropagation(); downloadAttachment(dataItem.file.attachment, dataItem.file.file_name);"
+                              }
+                             },
+                             "componentId": "tm-quote-file-download",
+                             "componentName": "Button",
+                             "componentProps": {
+                              "icon": "lucide-download",
+                              "theme": "gray",
+                              "tooltip": "Download",
+                              "variant": "ghost"
+                             },
+                             "componentSlots": {}
+                            }
+                           ],
+                           "componentId": "tm-quote-file-attachment",
+                           "componentName": "container",
+                           "componentProps": {},
+                           "componentSlots": {},
+                           "mobileStyles": {
+                            "maxWidth": "100%",
+                            "width": "calc(100% - 40px)"
+                           },
+                           "originalElement": "div",
+                           "visibilityCondition": "dataItem.file"
+                          },
+                          {
+                           "baseStyles": {
+                            "color": "var(--ink-gray-7)",
+                            "lineHeight": "20px"
+                           },
+                           "componentId": "tm-quote-status",
+                           "componentName": "TextBlock",
+                           "componentProps": {
+                            "fontSize": "text-sm",
+                            "tag": "span",
+                            "text": "{{ dataItem.quoteStatus }}"
+                           },
+                           "componentSlots": {},
+                           "visibilityCondition": "dataItem.quoteStatus"
+                          },
+                          {
+                           "baseStyles": {
+                            "display": "flex",
+                            "flexWrap": "wrap",
+                            "gap": "8px",
+                            "marginTop": "2px"
+                           },
+                           "children": [
+                            {
+                             "componentEvents": {
+                              "click": {
+                               "action": "Run Script",
+                               "event": "click",
+                               "script": "hireFromChat();"
+                              }
+                             },
+                             "componentId": "tm-quote-hire",
+                             "componentName": "Button",
+                             "componentProps": {
+                              "iconLeft": "lucide-handshake",
+                              "label": "{{ dataItem.hireLabel }}",
+                              "variant": "solid"
+                             },
+                             "componentSlots": {}
+                            }
+                           ],
+                           "componentId": "tm-quote-actions",
+                           "componentName": "container",
+                           "componentProps": {},
+                           "componentSlots": {},
+                           "originalElement": "div",
+                           "visibilityCondition": "dataItem.canHire"
                           }
                          ],
-                         "classes": [
-                          "mt-1.5",
-                          "rounded-5",
-                          "p-3",
-                          "shadow-sm"
-                         ],
                          "componentId": "tm-quote",
-                         "componentName": "Container",
+                         "componentName": "container",
                          "componentProps": {},
                          "componentSlots": {},
+                         "mobileStyles": {
+                          "width": "100%"
+                         },
                          "originalElement": "div",
                          "visibilityCondition": "dataItem.kind === 'Quote'"
                         },
@@ -3782,6 +3724,51 @@
                          "componentSlots": {},
                          "originalElement": "div",
                          "visibilityCondition": "dataItem.body"
+                        },
+                        {
+                         "children": [
+                          {
+                           "classes": [
+                            "size-4",
+                            "shrink-0",
+                            "text-ink-gray-5"
+                           ],
+                           "componentId": "to-files-icon",
+                           "componentName": "Icon",
+                           "componentProps": {
+                            "icon": "lucide-paperclip"
+                           },
+                           "componentSlots": {}
+                          },
+                          {
+                           "classes": [
+                            "min-w-0",
+                            "truncate",
+                            "text-left",
+                            "text-ink-gray-7"
+                           ],
+                           "componentId": "to-files-text",
+                           "componentName": "TextBlock",
+                           "componentProps": {
+                            "fontSize": "text-p-sm",
+                            "tag": "span",
+                            "text": "{{ dataItem.files.length === 1 ? dataItem.files[0].file_name : dataItem.files.length + ' files' }}"
+                           },
+                           "componentSlots": {}
+                          }
+                         ],
+                         "classes": [
+                          "mt-1",
+                          "flex",
+                          "items-center",
+                          "gap-1.5"
+                         ],
+                         "componentId": "to-files",
+                         "componentName": "Container",
+                         "componentProps": {},
+                         "componentSlots": {},
+                         "originalElement": "div",
+                         "visibilityCondition": "dataItem.files && dataItem.files.length"
                         }
                        ],
                        "classes": [
@@ -3842,200 +3829,396 @@
               {
                "children": [
                 {
+                 "baseStyles": {
+                  "borderBottom": "1px solid var(--outline-gray-2)",
+                  "padding": "10px 14px"
+                 },
                  "children": [
                   {
                    "children": [
                     {
-                     "classes": [
-                      "size-4",
-                      "shrink-0",
-                      "text-ink-gray-5"
-                     ],
-                     "componentId": "tc-attachment-icon",
-                     "componentName": "Icon",
-                     "componentProps": {
-                      "icon": "lucide-file-text"
+                     "baseStyles": {
+                      "alignItems": "center",
+                      "border": "1px solid var(--outline-gray-2)",
+                      "borderRadius": "8px",
+                      "boxSizing": "border-box",
+                      "display": "flex",
+                      "flexDirection": "row",
+                      "flexShrink": "0",
+                      "gap": "8px",
+                      "minWidth": "0px",
+                      "padding": "8px 10px",
+                      "width": "100%"
                      },
-                     "componentSlots": {}
-                    },
-                    {
                      "children": [
                       {
-                       "classes": [
-                        "block",
-                        "truncate",
-                        "font-medium",
-                        "text-ink-gray-8"
-                       ],
-                       "componentId": "tc-attachment-title",
-                       "componentName": "TextBlock",
-                       "componentProps": {
-                        "fontSize": "text-p-sm",
-                        "tag": "span",
-                        "text": "Your requirements"
+                       "baseStyles": {
+                        "alignItems": "center",
+                        "backgroundColor": "{{ attachmentIconBg(dataItem) }}",
+                        "borderRadius": "6px",
+                        "display": "flex",
+                        "flexShrink": "0",
+                        "height": "32px",
+                        "justifyContent": "center",
+                        "width": "32px"
                        },
-                       "componentSlots": {}
+                       "children": [
+                        {
+                         "baseStyles": {
+                          "color": "{{ attachmentIconColor(dataItem) }}",
+                          "height": "16px",
+                          "width": "16px"
+                         },
+                         "componentId": "tc-file-icon",
+                         "componentName": "Icon",
+                         "componentProps": {
+                          "icon": "{{ attachmentIcon(dataItem) }}"
+                         },
+                         "componentSlots": {}
+                        }
+                       ],
+                       "componentId": "tc-file-icon-box",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "componentSlots": {},
+                       "originalElement": "div"
                       },
                       {
-                       "classes": [
-                        "block",
-                        "truncate",
-                        "text-ink-gray-6"
+                       "baseStyles": {
+                        "display": "flex",
+                        "flex": "1",
+                        "flexDirection": "column",
+                        "minWidth": "0px"
+                       },
+                       "children": [
+                        {
+                         "baseStyles": {
+                          "fontWeight": "500",
+                          "overflow": "hidden",
+                          "textOverflow": "ellipsis",
+                          "whiteSpace": "nowrap"
+                         },
+                         "componentId": "tc-file-name",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-sm",
+                          "tag": "span",
+                          "text": "{{ dataItem.file_name }}"
+                         },
+                         "componentSlots": {}
+                        },
+                        {
+                         "baseStyles": {
+                          "color": "var(--ink-gray-5)"
+                         },
+                         "componentId": "tc-file-size",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-xs",
+                          "tag": "span",
+                          "text": "{{ dataItem.uploading ? 'Uploading...' : formatFileSize(dataItem.file_size) }}"
+                         },
+                         "componentSlots": {}
+                        }
                        ],
-                       "componentId": "tc-attachment-line",
-                       "componentName": "TextBlock",
+                       "componentId": "tc-file-info",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "componentSlots": {},
+                       "originalElement": "div"
+                      },
+                      {
+                       "baseStyles": {
+                        "flexShrink": "0"
+                       },
+                       "componentId": "tc-file-spinner",
+                       "componentName": "Spinner",
                        "componentProps": {
-                        "fontSize": "text-p-xs",
-                        "tag": "span",
-                        "text": "{{ threadDraftLine }}"
+                        "size": "sm",
+                        "theme": "gray"
                        },
                        "componentSlots": {},
-                       "visibilityCondition": "threadDraftLine"
-                      }
-                     ],
-                     "classes": [
-                      "min-w-0",
-                      "flex-1"
-                     ],
-                     "componentId": "tc-attachment-text",
-                     "componentName": "Container",
-                     "componentProps": {},
-                     "componentSlots": {},
-                     "originalElement": "span"
-                    }
-                   ],
-                   "classes": [
-                    "flex",
-                    "min-w-0",
-                    "flex-1",
-                    "cursor-pointer",
-                    "items-center",
-                    "gap-2",
-                    "rounded-3",
-                    "py-1.5",
-                    "pl-2.5",
-                    "pr-2",
-                    "text-left"
-                   ],
-                   "componentEvents": {
-                    "click": {
-                     "action": "Run Script",
-                     "event": "click",
-                     "script": "viewRequirements()"
-                    }
-                   },
-                   "componentId": "tc-attachment-open",
-                   "componentName": "Container",
-                   "componentProps": {},
-                   "componentSlots": {},
-                   "originalElement": "div"
-                  },
-                  {
-                   "componentId": "tc-remove-tip",
-                   "componentName": "Tooltip",
-                   "componentProps": {
-                    "text": "Remove"
-                   },
-                   "componentSlots": {
-                    "default": {
-                     "parentBlockId": "tc-remove-tip",
-                     "slotContent": [
+                       "visibilityCondition": "dataItem.uploading"
+                      },
                       {
+                       "attributes": {
+                        "aria-label": "Remove file"
+                       },
+                       "baseStyles": {
+                        "flexShrink": "0"
+                       },
                        "componentEvents": {
                         "click": {
                          "action": "Run Script",
                          "event": "click",
-                         "script": "detachRequirements()"
+                         "script": "removeThreadFile(dataItem)"
                         }
                        },
-                       "componentId": "tc-remove",
+                       "componentId": "tc-file-remove",
                        "componentName": "Button",
                        "componentProps": {
-                        "aria-label": "Remove requirements",
-                        "icon": "lucide-x",
-                        "size": "sm",
+                        "icon": "lucide-trash-2",
+                        "theme": "red",
+                        "tooltip": "Remove file",
                         "variant": "ghost"
                        },
-                       "componentSlots": {}
+                       "componentSlots": {},
+                       "visibilityCondition": "!dataItem.uploading"
                       }
                      ],
-                     "slotId": "tc-remove-tip:default",
-                     "slotName": "default"
+                     "componentId": "tc-file-card",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "componentSlots": {},
+                     "originalElement": "div"
                     }
-                   }
+                   ],
+                   "componentId": "tc-files-repeater",
+                   "componentName": "Repeater",
+                   "componentProps": {
+                    "data": "{{ threadFiles }}",
+                    "dataKey": "id"
+                   },
+                   "componentSlots": {}
                   }
                  ],
-                 "classes": [
-                  "mb-2",
-                  "flex",
-                  "items-center",
-                  "rounded-3",
-                  "border",
-                  "border-outline-gray-2",
-                  "bg-surface-base",
-                  "pr-1",
-                  "transition-colors",
-                  "hover:bg-surface-gray-1"
-                 ],
-                 "componentId": "tc-attachment",
-                 "componentName": "Container",
+                 "componentId": "tc-files",
+                 "componentName": "container",
                  "componentProps": {},
                  "componentSlots": {},
                  "originalElement": "div",
-                 "visibilityCondition": "threadWithRequirements"
-                },
-                {
-                 "attributes": {
-                  "aria-label": "Message",
-                  "placeholder": "{{ threadPlaceholder }}",
-                  "rows": 1
-                 },
-                 "children": [],
-                 "classes": [
-                  "block",
-                  "max-h-40",
-                  "!min-h-6",
-                  "w-full",
-                  "resize-none",
-                  "overflow-y-auto",
-                  "!rounded-none",
-                  "!border-0",
-                  "!bg-transparent",
-                  "!px-1",
-                  "!py-0",
-                  "!text-p-base",
-                  "text-ink-gray-8",
-                  "placeholder:text-ink-gray-4",
-                  "hover:!bg-transparent",
-                  "focus:!bg-transparent",
-                  "focus:!shadow-none",
-                  "focus:outline-none",
-                  "focus:ring-0",
-                  "[field-sizing:content]"
-                 ],
-                 "componentEvents": {
-                  "input": {
-                   "action": "Run Script",
-                   "event": "input",
-                   "script": "setThreadDraft(eventArgs[0].target.value)"
-                  },
-                  "keydown": {
-                   "action": "Run Script",
-                   "event": "keydown",
-                   "script": "onComposerKey(eventArgs[0])"
-                  }
-                 },
-                 "componentId": "tp-composer",
-                 "componentName": "Container",
-                 "componentProps": {},
-                 "componentSlots": {},
-                 "originalElement": "textarea"
+                 "visibilityCondition": "threadFiles.length"
                 },
                 {
                  "baseStyles": {
-                  "display": "{{ threadCanSend || threadNotSent ? 'flex' : '' }}"
+                  "display": "flex",
+                  "flexDirection": "column",
+                  "padding": "10px 14px 4px 14px"
                  },
                  "children": [
+                  {
+                   "children": [
+                    {
+                     "children": [
+                      {
+                       "classes": [
+                        "size-4",
+                        "shrink-0",
+                        "text-ink-gray-5"
+                       ],
+                       "componentId": "tc-attachment-icon",
+                       "componentName": "Icon",
+                       "componentProps": {
+                        "icon": "lucide-file-text"
+                       },
+                       "componentSlots": {}
+                      },
+                      {
+                       "children": [
+                        {
+                         "classes": [
+                          "block",
+                          "truncate",
+                          "font-medium",
+                          "text-ink-gray-8"
+                         ],
+                         "componentId": "tc-attachment-title",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-p-sm",
+                          "tag": "span",
+                          "text": "Your requirements"
+                         },
+                         "componentSlots": {}
+                        },
+                        {
+                         "classes": [
+                          "block",
+                          "truncate",
+                          "text-ink-gray-6"
+                         ],
+                         "componentId": "tc-attachment-line",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-p-xs",
+                          "tag": "span",
+                          "text": "{{ threadDraftLine }}"
+                         },
+                         "componentSlots": {},
+                         "visibilityCondition": "threadDraftLine"
+                        }
+                       ],
+                       "classes": [
+                        "min-w-0",
+                        "flex-1"
+                       ],
+                       "componentId": "tc-attachment-text",
+                       "componentName": "Container",
+                       "componentProps": {},
+                       "componentSlots": {},
+                       "originalElement": "span"
+                      }
+                     ],
+                     "classes": [
+                      "flex",
+                      "min-w-0",
+                      "flex-1",
+                      "cursor-pointer",
+                      "items-center",
+                      "gap-2",
+                      "rounded-3",
+                      "py-1.5",
+                      "pl-2.5",
+                      "pr-2",
+                      "text-left"
+                     ],
+                     "componentEvents": {
+                      "click": {
+                       "action": "Run Script",
+                       "event": "click",
+                       "script": "viewRequirements()"
+                      }
+                     },
+                     "componentId": "tc-attachment-open",
+                     "componentName": "Container",
+                     "componentProps": {},
+                     "componentSlots": {},
+                     "originalElement": "div"
+                    },
+                    {
+                     "componentId": "tc-remove-tip",
+                     "componentName": "Tooltip",
+                     "componentProps": {
+                      "text": "Remove"
+                     },
+                     "componentSlots": {
+                      "default": {
+                       "parentBlockId": "tc-remove-tip",
+                       "slotContent": [
+                        {
+                         "componentEvents": {
+                          "click": {
+                           "action": "Run Script",
+                           "event": "click",
+                           "script": "detachRequirements()"
+                          }
+                         },
+                         "componentId": "tc-remove",
+                         "componentName": "Button",
+                         "componentProps": {
+                          "aria-label": "Remove requirements",
+                          "icon": "lucide-x",
+                          "size": "sm",
+                          "variant": "ghost"
+                         },
+                         "componentSlots": {}
+                        }
+                       ],
+                       "slotId": "tc-remove-tip:default",
+                       "slotName": "default"
+                      }
+                     }
+                    }
+                   ],
+                   "classes": [
+                    "flex",
+                    "items-center",
+                    "rounded-3",
+                    "border",
+                    "border-outline-gray-2",
+                    "bg-surface-base",
+                    "pr-1",
+                    "transition-colors",
+                    "hover:bg-surface-gray-1",
+                    "mb-1"
+                   ],
+                   "componentId": "tc-attachment",
+                   "componentName": "Container",
+                   "componentProps": {},
+                   "componentSlots": {},
+                   "originalElement": "div",
+                   "visibilityCondition": "threadWithRequirements"
+                  },
+                  {
+                   "attributes": {
+                    "aria-label": "Message",
+                    "placeholder": "{{ threadPlaceholder }}",
+                    "rows": 1
+                   },
+                   "children": [],
+                   "classes": [
+                    "block",
+                    "max-h-40",
+                    "!min-h-6",
+                    "w-full",
+                    "resize-none",
+                    "overflow-y-auto",
+                    "!rounded-none",
+                    "!border-0",
+                    "!bg-transparent",
+                    "!text-p-base",
+                    "text-ink-gray-8",
+                    "placeholder:text-ink-gray-4",
+                    "hover:!bg-transparent",
+                    "focus:!bg-transparent",
+                    "focus:!shadow-none",
+                    "focus:outline-none",
+                    "focus:ring-0",
+                    "[field-sizing:content]",
+                    "!px-2",
+                    "!py-0"
+                   ],
+                   "componentEvents": {
+                    "input": {
+                     "action": "Run Script",
+                     "event": "input",
+                     "script": "setThreadDraft(eventArgs[0].target.value)"
+                    },
+                    "keydown": {
+                     "action": "Run Script",
+                     "event": "keydown",
+                     "script": "onComposerKey(eventArgs[0])"
+                    }
+                   },
+                   "componentId": "tp-composer",
+                   "componentName": "Container",
+                   "componentProps": {},
+                   "componentSlots": {},
+                   "originalElement": "textarea",
+                   "baseStyles": {
+                    "lineHeight": "1.4"
+                   }
+                  }
+                 ],
+                 "componentId": "tc-input-row",
+                 "componentName": "Container",
+                 "componentProps": {},
+                 "componentSlots": {},
+                 "originalElement": "div"
+                },
+                {
+                 "children": [
+                  {
+                   "attributes": {
+                    "aria-label": "Attach a file"
+                   },
+                   "componentEvents": {
+                    "click": {
+                     "action": "Run Script",
+                     "event": "click",
+                     "script": "pickThreadFiles()"
+                    }
+                   },
+                   "componentId": "tc-attach-file",
+                   "componentName": "Button",
+                   "componentProps": {
+                    "icon": "lucide-paperclip",
+                    "theme": "gray",
+                    "tooltip": "Attach a file",
+                    "variant": "ghost"
+                   },
+                   "componentSlots": {}
+                  },
                   {
                    "componentId": "tc-attach-tip",
                    "componentName": "Tooltip",
@@ -4119,36 +4302,39 @@
                   }
                  ],
                  "classes": [
-                  "mt-2",
-                  "hidden",
+                  "flex",
                   "items-center",
-                  "gap-2",
-                  "group-focus-within:flex"
+                  "gap-2"
                  ],
                  "componentId": "tc-toolbar",
                  "componentName": "Container",
                  "componentProps": {},
                  "componentSlots": {},
-                 "originalElement": "div"
+                 "originalElement": "div",
+                 "baseStyles": {
+                  "padding": "4px 6px 6px 14px"
+                 }
                 }
                ],
                "classes": [
-                "group",
-                "rounded-4",
+                "flex",
+                "flex-col",
+                "overflow-hidden",
                 "border",
-                "border-[var(--surface-gray-2)]",
-                "bg-surface-gray-2",
-                "p-2",
-                "transition-colors",
+                "border-outline-gray-2",
+                "bg-surface-base",
+                "transition-[border-color,box-shadow]",
                 "focus-within:border-outline-gray-4",
-                "focus-within:bg-surface-base",
                 "focus-within:shadow-sm"
                ],
                "componentId": "tc-box",
                "componentName": "Container",
                "componentProps": {},
                "componentSlots": {},
-               "originalElement": "div"
+               "originalElement": "div",
+               "baseStyles": {
+                "borderRadius": "10px"
+               }
               }
              ],
              "classes": [
@@ -4491,113 +4677,6 @@
       {
        "children": [
         {
-         "componentId": "apps-confirm-alert",
-         "componentName": "Alert",
-         "componentProps": {
-          "theme": "amber",
-          "title": "{{ appsConfirm?.alert }}"
-         },
-         "componentSlots": {},
-         "visibilityCondition": "appsConfirm?.alert"
-        },
-        {
-         "classes": [
-          "text-pretty",
-          "text-ink-gray-7"
-         ],
-         "componentId": "apps-confirm-text",
-         "componentName": "TextBlock",
-         "componentProps": {
-          "fontSize": "text-p-base",
-          "tag": "p",
-          "text": "{{ appsConfirm?.body }}"
-         },
-         "componentSlots": {}
-        },
-        {
-         "children": [
-          {
-           "componentEvents": {
-            "click": {
-             "action": "Run Script",
-             "event": "click",
-             "script": "appsConfirm.value = null;"
-            }
-           },
-           "componentId": "apps-confirm-cancel",
-           "componentName": "Button",
-           "componentProps": {
-            "label": "Cancel",
-            "size": "sm",
-            "variant": "subtle"
-           },
-           "componentSlots": {}
-          },
-          {
-           "componentEvents": {
-            "click": {
-             "action": "Run Script",
-             "event": "click",
-             "script": "confirmApps();"
-            }
-           },
-           "componentId": "apps-confirm-send",
-           "componentName": "Button",
-           "componentProps": {
-            "label": "Send",
-            "size": "sm",
-            "variant": "solid"
-           },
-           "componentSlots": {}
-          }
-         ],
-         "classes": [
-          "mt-2",
-          "flex",
-          "justify-end",
-          "gap-2"
-         ],
-         "componentId": "apps-confirm-actions",
-         "componentName": "Container",
-         "componentProps": {},
-         "componentSlots": {},
-         "originalElement": "div"
-        }
-       ],
-       "classes": [
-        "flex",
-        "w-full",
-        "flex-col",
-        "gap-4"
-       ],
-       "componentId": "apps-confirm-body",
-       "componentName": "Container",
-       "componentProps": {},
-       "componentSlots": {},
-       "originalElement": "div"
-      }
-     ],
-     "componentEvents": {
-      "update:modelValue": {
-       "action": "Run Script",
-       "event": "update:modelValue",
-       "script": "if (!eventArgs[0]) appsConfirm.value = null"
-      }
-     },
-     "componentId": "apps-confirm-dialog",
-     "componentName": "Dialog",
-     "componentProps": {
-      "modelValue": "{{ !!appsConfirm }}",
-      "size": "md",
-      "title": "{{ appsConfirm?.title }}"
-     },
-     "componentSlots": {}
-    },
-    {
-     "children": [
-      {
-       "children": [
-        {
          "classes": [
           "text-pretty",
           "text-ink-gray-7"
@@ -4719,7 +4798,7 @@
  "frappe_app": "connect",
  "idx": 1,
  "is_standard": 1,
- "modified": "2026-12-04 14:40:00.000000",
+ "modified": "2026-12-08 21:00:00.000000",
  "modified_by": "Administrator",
  "name": "custom_implementation",
  "owner": "Administrator",

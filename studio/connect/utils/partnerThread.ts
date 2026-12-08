@@ -2,7 +2,7 @@
 // the thread Messages shows, not a second inbox. For a partner who doesn't have the project yet,
 // the requirements wait in the composer like an attachment and go out with the note; removing
 // them leaves an ordinary message, for a question first. Every send waits a few seconds on the
-// message itself, with Undo, before it goes.
+// message itself, with Undo, before it goes. Files picked with the paperclip go out after it.
 //
 // The typed text stays out of Vue's reactivity: every ref change re-renders the whole Studio page,
 // which lags typing. Only whether the box is empty is reactive.
@@ -10,6 +10,7 @@
 import { computed, nextTick, ref } from "vue"
 import { moneyFor } from "@app/utils/money"
 import { signedInUser } from "@app/utils/myContext"
+import { sendFiles, useDraftAttachments } from "@app/utils/chatAttachments"
 
 const SEND_HOLD_MS = 5000
 const EVENT_TYPES = ["System"]
@@ -30,6 +31,8 @@ export function usePartnerThread({ call, toast, project, currency, viewerName, i
 	const outbox = ref([])
 	const unfolded = ref(false)
 	const deletingMessage = ref(null)
+	// Uploads need a thread, so a partner not written to yet gets one when a file is picked.
+	const files = useDraftAttachments({ toast, threadFor: () => openThread(partner.value) })
 
 	const isOpen = computed(() => shown.value && !!partner.value)
 	const thread = computed(() => partner.value?.thread || null)
@@ -40,7 +43,9 @@ export function usePartnerThread({ call, toast, project, currency, viewerName, i
 	const draftLine = computed(() => String(project.value?.description || "").trim().split("\n")[0])
 	const pending = computed(() => (partner.value ? pendingFor(partner.value.partner) : []))
 	const placeholder = computed(() => (withRequirements.value ? "Add a note (optional)" : "Type a message..."))
-	const canSend = computed(() => withRequirements.value || hasText.value)
+	const canSend = computed(
+		() => !files.isUploading.value && (withRequirements.value || hasText.value || files.hasReady.value),
+	)
 
 	function pendingFor(name) {
 		return outbox.value.filter((entry) => entry.partner === name)
@@ -68,6 +73,7 @@ export function usePartnerThread({ call, toast, project, currency, viewerName, i
 	}
 
 	function open(row) {
+		files.discard()
 		partner.value = row
 		shown.value = true
 		fillComposer("")
@@ -114,6 +120,7 @@ export function usePartnerThread({ call, toast, project, currency, viewerName, i
 			row: partner.value,
 			kind: withRequirements.value ? "brief" : "text",
 			body: draftText.trim(),
+			files: files.take(),
 		}
 		entry.timer = setTimeout(() => commit(entry), SEND_HOLD_MS)
 		outbox.value = [...outbox.value, entry]
@@ -127,16 +134,19 @@ export function usePartnerThread({ call, toast, project, currency, viewerName, i
 		clearTimeout(entry.timer)
 		outbox.value = outbox.value.filter((item) => item.id !== id)
 		if (entry.kind === "brief") attached.value = true
+		files.restore(entry.files)
 		if (entry.body && !hasText.value) fillComposer(entry.body)
 	}
 
 	function commit(entry) {
 		outbox.value = outbox.value.filter((item) => item.id !== entry.id)
 		const request = entry.kind === "brief" ? sendRequirements(entry) : sendText(entry)
-		request.catch((error) => {
-			toast.error(error?.messages?.[0] || "Couldn't send that. Try again.")
-			if (partner.value?.partner === entry.partner && entry.body && !hasText.value) fillComposer(entry.body)
-		})
+		request
+			.then((threadName) => sendFiles(call, threadName, entry.files).then(() => showThread(entry.partner, threadName)))
+			.catch((error) => {
+				toast.error(error?.messages?.[0] || "Couldn't send that. Try again.")
+				if (partner.value?.partner === entry.partner && entry.body && !hasText.value) fillComposer(entry.body)
+			})
 	}
 
 	function sendRequirements(entry) {
@@ -147,18 +157,23 @@ export function usePartnerThread({ call, toast, project, currency, viewerName, i
 		}).then((result) => {
 			toast.success(`Requirements sent to ${entry.row.name}`)
 			onSent()
-			showThread(entry.partner, result.thread)
+			return result.thread
 		})
 	}
 
 	function sendText(entry) {
-		const threadName = entry.row.thread
-		const opening = threadName
-			? Promise.resolve(threadName)
-			: call("connect.api.contact.start_partner_thread", { partner: entry.partner }).then((result) => result.thread)
-		return opening.then((name) =>
-			call("connect.api.messages.send_message", { thread: name, content: entry.body }).then(() => showThread(entry.partner, name)),
+		return openThread(entry.row).then((name) =>
+			entry.body ? call("connect.api.messages.send_message", { thread: name, content: entry.body }).then(() => name) : name,
 		)
+	}
+
+	// The partner's thread, opened if they haven't been written to yet.
+	function openThread(row) {
+		if (row.thread) return Promise.resolve(row.thread)
+		return call("connect.api.contact.start_partner_thread", { partner: row.partner }).then((result) => {
+			if (partner.value?.partner === row.partner) partner.value = { ...partner.value, thread: result.thread }
+			return result.thread
+		})
 	}
 
 	function showThread(name, threadName) {
@@ -246,6 +261,27 @@ export function usePartnerThread({ call, toast, project, currency, viewerName, i
 			fileUrl: message.attachment || "",
 			meetingLine: message.message_type === "Meeting" ? card?.title || "Scheduled a call" : "",
 			canDelete: isYou && message.message_type === "Text",
+			...(message.message_type === "Quote" ? quoteFields(message, card) : {}),
+		}
+	}
+
+	// A quote reads as it does on Messages: its project, the file sent with it, where it stands,
+	// and Hire while it is the partner's current quote and the project can still hire.
+	function quoteFields(message, card) {
+		const row = partner.value?.quote
+		const isReplaced = messages.value.some(
+			(other) => other.message_type === "Quote" && other.creation > message.creation && parseCard(other)?.quote === card?.quote,
+		)
+		const isCurrent = !isReplaced && (!card?.quote || card.quote === row?.name)
+		return {
+			quoteLabel: project.value?.project_name ? `Quote · ${project.value.project_name}` : "Quote",
+			quoteStatus: isReplaced ? "Replaced by a newer quote" : (isCurrent && QUOTE_STATUS_LABELS[row?.status]) || "",
+			isQuoteReplaced: isReplaced,
+			canHire: isCurrent && HIREABLE_STATUSES.includes(row?.status) && project.value?.status !== "Hiring",
+			hireLabel: `Hire ${partner.value?.name || "this partner"}`,
+			file: message.attachment
+				? { attachment: message.attachment, file_name: message.file_name, file_type: message.file_type, file_size: message.file_size }
+				: null,
 		}
 	}
 
@@ -274,6 +310,9 @@ export function usePartnerThread({ call, toast, project, currency, viewerName, i
 		draftLine,
 		placeholder,
 		canSend,
+		files: files.files,
+		pickFiles: files.pick,
+		removeFile: files.remove,
 		deletingMessage,
 		open,
 		follow,
@@ -289,6 +328,9 @@ export function usePartnerThread({ call, toast, project, currency, viewerName, i
 		onThreadMessage,
 	}
 }
+
+const QUOTE_STATUS_LABELS = { "Hire Requested": "Hire requested", Hired: "Hired", "Not Interested": "Not taken forward" }
+const HIREABLE_STATUSES = ["Quoted", "Interested"]
 
 function parseCard(message) {
 	if (!["Requirement", "Quote", "Hire Request", "Meeting"].includes(message.message_type)) return null
