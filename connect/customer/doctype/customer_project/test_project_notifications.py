@@ -93,19 +93,19 @@ class TestProjectNotifications(IntegrationTestCase):
 		self.assertEqual(notification["subject"], f"{PARTNER} declined your hire request")
 		self.assertEqual(notification["email_content"], "We're fully booked until March.")
 
-	def test_a_new_quote_shows_a_us_customer_dollars_first(self):
+	def test_a_new_quote_shows_a_us_customer_dollars(self):
 		self.join_company("_Test Notified US Buyer", "United States")
 		self.quote_now()
 
 		notification = self.enqueue.call_args.args[1]
-		self.assertEqual(notification["email_content"], "Warehouse rollout · ≈ $5,422 (₹4,50,000) · 6 weeks")
+		self.assertEqual(notification["email_content"], "Warehouse rollout · $5,422 · 6 weeks")
 
-	def test_a_new_quote_shows_an_indian_customer_rupees_first(self):
+	def test_a_new_quote_shows_an_indian_customer_rupees(self):
 		self.join_company("_Test Notified Indian Buyer", "India")
 		self.quote_now()
 
 		notification = self.enqueue.call_args.args[1]
-		self.assertEqual(notification["email_content"], "Warehouse rollout · ₹4,50,000 (≈ $5,422) · 6 weeks")
+		self.assertEqual(notification["email_content"], "Warehouse rollout · ₹4,50,000 · 6 weeks")
 
 	def join_company(self, company, country):
 		self.addCleanup(frappe.db.rollback)
