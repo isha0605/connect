@@ -54,6 +54,7 @@ class IntegrationTestMyProfile(IntegrationTestCase):
 		partner.tagline = "The live tagline"
 		partner.profile_draft = None
 		partner.set("offices", [])
+		partner.set("team", [])
 		partner.set("features", [])
 		partner.set("success_stories", [])
 		for client in ("Refex", "Motovolt"):
@@ -121,24 +122,50 @@ class IntegrationTestMyProfile(IntegrationTestCase):
 		self.assertEqual(profile["languages"], ["_Test Tamil", "_Test Swahili"])
 		self.assertIn("_Test Swahili", profile["options"]["languages"])
 
-	def test_every_founder_signs_and_the_builder_edits_the_first(self):
+	def set_team(self, *members):
 		partner = frappe.get_doc("Partner", PARTNER)
-		partner.set(
-			"team",
-			[
-				{"member_name": "Asha Rao", "is_founder": 1},
-				{"member_name": "Ravi Iyer", "is_founder": 1},
-				{"member_name": "Meena Das", "is_founder": 0},
-			],
-		)
+		partner.set("team", list(members))
 		partner.save(ignore_permissions=True)
+
+	def team_names(self):
+		team = frappe.get_doc("Partner", PARTNER).team
+		return [(row.member_name, row.is_founder) for row in team]
+
+	def test_admin_adds_edits_and_removes_founders(self):
+		self.set_team(
+			{"member_name": "Asha Rao", "is_founder": 1, "bio": "Twenty years in IT."},
+			{"member_name": "Ravi Iyer", "is_founder": 1},
+			{"member_name": "Meena Das", "is_founder": 0},
+		)
 		frappe.set_user(ADMIN)
 
-		update_my_partner_profile(founder={"member_name": "Asha R."})
+		founders = get_my_profile()["founders"]
+		founders[0]["member_name"] = "Asha R."
+		update_my_partner_profile(founders=[founders[0], {"member_name": "Kiran Shah", "designation": "CTO"}])
 
+		self.assertEqual(self.team_names(), [("Asha R.", 1), ("Kiran Shah", 1), ("Meena Das", 0)])
 		profile = get_my_profile()
-		self.assertEqual(profile["founder"]["member_name"], "Asha R.")
-		self.assertEqual([founder["member_name"] for founder in profile["founders"]], ["Asha R.", "Ravi Iyer"])
+		self.assertEqual(profile["founders"][0]["bio"], "Twenty years in IT.")
+		self.assertEqual(profile["founders"][1]["designation"], "CTO")
+
+	def test_founders_need_a_name_and_stop_at_three(self):
+		frappe.set_user(ADMIN)
+		with self.assertRaises(frappe.MandatoryError):
+			update_my_partner_profile(founders=[{"member_name": " "}])
+
+		four = [{"member_name": name} for name in ("Asha", "Ravi", "Kiran", "Meena")]
+		with self.assertRaises(frappe.ValidationError):
+			update_my_partner_profile(founders=four)
+
+		update_my_partner_profile(founders=four[:3])
+		self.assertEqual(len(get_my_profile()["founders"]), 3)
+
+	def test_founders_listed_in_the_desk_past_three_do_not_block_a_save(self):
+		self.set_team(*({"member_name": name, "is_founder": 1} for name in ("Asha", "Ravi", "Kiran", "Meena")))
+		frappe.set_user(ADMIN)
+
+		update_my_partner_profile(tagline="A new tagline", founders=get_my_profile()["founders"])
+		self.assertEqual(frappe.db.get_value("Partner", PARTNER, "tagline"), "A new tagline")
 
 	def test_admin_edits_only_own_partner(self):
 		frappe.set_user(OTHER_ADMIN)
@@ -187,7 +214,7 @@ class IntegrationTestMyProfile(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			update_my_partner_profile(tagline="x" * 81)
 		with self.assertRaises(frappe.ValidationError):
-			update_my_partner_profile(founder={"member_name": "Asha", "bio": "x" * 281})
+			update_my_partner_profile(founders=[{"member_name": "Asha", "bio": "x" * 281}])
 
 		update_my_partner_profile(tagline="x" * 80)
 		self.assertEqual(len(frappe.db.get_value("Partner", PARTNER, "tagline")), 80)
@@ -254,14 +281,14 @@ class IntegrationTestMyProfile(IntegrationTestCase):
 
 	def test_older_text_over_a_limit_does_not_block_other_changes(self):
 		frappe.set_user(ADMIN)
-		update_my_partner_profile(founder={"member_name": "Asha", "bio": "Short bio."})
+		update_my_partner_profile(founders=[{"member_name": "Asha", "bio": "Short bio."}])
 		frappe.db.set_value("Partner Team Member", {"parent": PARTNER, "is_founder": 1}, "bio", "x" * 400)
 
-		update_my_partner_profile(tagline="A new tagline", founder={"member_name": "Asha", "bio": "x" * 400})
+		update_my_partner_profile(tagline="A new tagline", founders=[{"member_name": "Asha", "bio": "x" * 400}])
 		self.assertEqual(frappe.db.get_value("Partner", PARTNER, "tagline"), "A new tagline")
 
 		with self.assertRaises(frappe.ValidationError):
-			update_my_partner_profile(founder={"member_name": "Asha", "bio": "y" * 400})
+			update_my_partner_profile(founders=[{"member_name": "Asha", "bio": "y" * 400}])
 
 
 	def save_listing_section(self, **changes):
@@ -269,7 +296,7 @@ class IntegrationTestMyProfile(IntegrationTestCase):
 		profile = get_my_profile(with_draft=True)
 		fields = ("tagline", "description", "website", "foundation_date", "hourly_rate")
 		payload = {field: profile[field] for field in fields}
-		for field in ("migrations", "industries", "founder", "photos", "offices", "success_stories"):
+		for field in ("migrations", "industries", "founders", "photos", "offices", "success_stories"):
 			payload[field] = frappe.as_json(profile[field])
 		update_my_partner_profile(**{**payload, **changes}, as_draft=1)
 

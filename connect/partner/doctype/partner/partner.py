@@ -1239,6 +1239,8 @@ _TEXT_LIMITS = {
 	"successful_implementation": 300, "origin_story": 800, "short_name": 40,
 }
 _FOUNDER_LIMITS = {"member_name": 60, "designation": 40, "bio": 280}
+# The founders who sign the letter, as the Listing edits them. Staff may list more in the Desk.
+_MAX_FOUNDERS = 3
 _STORY_LIMITS = {"client_name": 40, "headline": 90}
 _OFFICE_LIMITS = {"city": 60, "address": 200}
 _MAX_OFFICES = 5
@@ -1278,8 +1280,6 @@ def get_my_profile(with_draft=False) -> dict:
 		"served_countries": [row.country for row in doc.served_countries],
 		"delivery_options": [row.delivery_mode for row in doc.delivery_options],
 		"languages": [row.language for row in doc.languages],
-		# The builder edits the first founder; the letter signs off with all of them.
-		"founder": {field: founders[0].get(field) for field in _FOUNDER_FIELDS} if founders else {},
 		"founders": [{field: row.get(field) for field in _FOUNDER_FIELDS} for row in founders],
 		"photos": [{"image": row.image, "video": row.video} for row in doc.photos],
 		"offices": [{"city": row.city, "address": row.address} for row in doc.offices],
@@ -1359,7 +1359,7 @@ def update_my_partner_profile(
 	typical_project_size=None, proposal_timeline=None,
 	demo_available=None,
 	migrations=None, business_processes=None, implementation_types=None, languages=None,
-	founder=None, success_stories=None, offices=None, addons=None,
+	founders=None, success_stories=None, offices=None, addons=None,
 	phone=None, team_size=None, journey_blog_url=None,
 	logo=None, logo_icon=None, why_choose_them=None, origin_story=None, photos=None, short_name=None,
 	how_we_work=None, successful_implementation=None, industries=None, delivery_options=None, as_draft=False,
@@ -1383,7 +1383,7 @@ def update_my_partner_profile(
 		how_we_work=how_we_work, successful_implementation=successful_implementation,
 		migrations=migrations, business_processes=business_processes,
 		implementation_types=implementation_types, languages=languages, industries=industries,
-		delivery_options=delivery_options, founder=founder, success_stories=success_stories, offices=offices, photos=photos,
+		delivery_options=delivery_options, founders=founders, success_stories=success_stories, offices=offices, photos=photos,
 		addons=addons,
 	)
 	changes = {key: value for key, value in changes.items() if value is not None}
@@ -1463,22 +1463,28 @@ def _apply_profile_values(doc, values: dict) -> None:
 			if fieldname == "success_stories":
 				keep_cleaned_logos(old_rows, doc.success_stories)
 
-	_apply_founder(doc, _parse_json_arg(values.get("founder"), None))
+	_apply_founders(doc, _parse_json_arg(values.get("founders"), None))
 
 
-def _apply_founder(doc, founder: dict | None) -> None:
-	if not founder:
+def _apply_founders(doc, founders: list | None) -> None:
+	"""Replaces the founder rows of the team with `founders`, in their order. Other team members stay."""
+	if founders is None:
 		return
 
-	team = doc.get("team") or []
-	founder_row = next((row for row in team if row.is_founder), None)
-	if not founder_row and founder.get("member_name"):
-		founder_row = doc.append("team", {"is_founder": 1})
-	if founder_row:
-		founder_row.member_name = founder.get("member_name")
-		founder_row.designation = founder.get("designation")
-		founder_row.bio = founder.get("bio")
-		founder_row.photo = founder.get("photo")
+	current = [row for row in doc.team if row.is_founder]
+	if len(founders) > _MAX_FOUNDERS and len(founders) > len(current):
+		frappe.throw(_("Add up to {0} founders.").format(_MAX_FOUNDERS))
+	if any(not (founder.get("member_name") or "").strip() for founder in founders):
+		frappe.throw(_("Give each founder a name."), frappe.MandatoryError)
+
+	others = [row for row in doc.team if not row.is_founder]
+	doc.set("team", [])
+	for founder in founders:
+		doc.append("team", {"is_founder": 1, **{field: founder.get(field) for field in _FOUNDER_FIELDS}})
+	for row in others:
+		doc.append("team", row)
+	for index, row in enumerate(doc.team, start=1):
+		row.idx = index
 
 
 def _profile_draft(doc) -> dict:
@@ -1503,8 +1509,9 @@ def _profile_values(doc) -> dict:
 	for fieldname, fields in _PROFILE_ROW_FIELDS.items():
 		values[fieldname] = [{field: _plain_value(row, field) for field in fields} for row in doc.get(fieldname)]
 
-	founder = next((row for row in doc.team if row.is_founder), None)
-	values["founder"] = {field: _plain_value(founder, field) for field in _FOUNDER_FIELDS} if founder else {}
+	values["founders"] = [
+		{field: _plain_value(row, field) for field in _FOUNDER_FIELDS} for row in doc.team if row.is_founder
+	]
 	return values
 
 

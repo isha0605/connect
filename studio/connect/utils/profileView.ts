@@ -70,8 +70,17 @@ function loadSignatureFont() {
 }
 
 // profile, stories and isEditing are refs or computeds; selectedStoryIndustry is the page's variable.
-// viewerCurrency, a ref, is the customer's currency: the rate shows in it first.
-export function useProfileView({ profile, stories, isEditing, selectedStoryIndustry, forCustomers = false, viewerCurrency = null }) {
+// viewerCurrency, a ref, is the customer's currency: the rate shows in it first. draft, a ref, is the
+// Listing's edited profile: while editing, the letter signs off with the founders being edited.
+export function useProfileView({
+	profile,
+	stories,
+	isEditing,
+	selectedStoryIndustry,
+	forCustomers = false,
+	viewerCurrency = null,
+	draft = null,
+}) {
 	const photos = computed(() => (profile.value?.photos || []).map((photo, index) => ({ ...photo, index })))
 	const sidePhotos = computed(() => {
 		const more = photos.value.length - GALLERY_TILES
@@ -131,13 +140,14 @@ export function useProfileView({ profile, stories, isEditing, selectedStoryIndus
 		const p = profile.value || {}
 		const text = (p.origin_story || "").trim() || (forCustomers ? DEFAULT_ANSWERS.origin_story : "")
 		const companyName = p.short_name || p.company_name || ""
-		const founders = (p.founders || []).filter((founder) => founder.member_name)
+		const signers = isEditing.value && draft ? draft.value.founders : p.founders
+		const founders = (signers || []).filter((founder) => founder.member_name)
 		return {
 			title: `How ${companyName} came to be`,
 			signoff: {
 				founders: founders.map((founder, index) => ({ ...founder, index })),
 				names: joinNames(founders.map((founder) => founder.member_name)),
-				role: `${founders.length > 1 ? "Founders" : "Founder"} of ${companyName}`,
+				role: founders.length > 1 ? "Founders" : "Founder",
 				hasFounders: founders.length > 0,
 			},
 			paragraphs: text
@@ -146,6 +156,8 @@ export function useProfileView({ profile, stories, isEditing, selectedStoryIndus
 				.filter(Boolean)
 				.map((paragraph, index) => ({ text: paragraph, index })),
 			hasStory: Boolean(text),
+			// The partner's own Listing asks for the story while there's none.
+			invite: `Tell customers how ${companyName} came to be`,
 		}
 	})
 
