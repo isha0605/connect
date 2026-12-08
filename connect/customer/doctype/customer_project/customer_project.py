@@ -173,7 +173,7 @@ def start_project_with_partner(
 	customer = get_customer_for_user(frappe.session.user)
 	if not customer:
 		frappe.throw(_("Sign in with your company account to connect with a partner."), frappe.PermissionError)
-	sent = _sent_brief(project, partner) if project else None
+	sent = get_sent_brief(project, partner) if project else None
 	if sent:
 		return sent
 	# Only an approved partner still on Connect takes new work, and their chats go to their
@@ -205,7 +205,7 @@ def _existing_project_to_send(name: str, partner: str) -> CustomerProject:
 	return doc
 
 
-def _sent_brief(name: str, partner: str) -> dict | None:
+def get_sent_brief(name: str, partner: str) -> dict | None:
 	"""The caller's project and their chat with `partner`, at its Requirement card, when the
 	project was already sent to them."""
 	doc = get_own_project(name)
