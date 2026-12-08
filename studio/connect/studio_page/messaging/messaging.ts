@@ -8,7 +8,7 @@ import { usePartnerRegistration } from "@app/utils/partnerRegistration"
 import { useMyContext } from "@app/utils/myContext"
 import { rememberEmpty, wasEmptyLastTime } from "@app/utils/loadingShape"
 import { useQuoteBrochure } from "@app/utils/quoteBrochure"
-import { getFileOpening, openInNewTab } from "@app/utils/messageFiles"
+import { getFileOpening, getPreviewKind } from "@app/utils/messageFiles"
 import { templatesEmptyCopy } from "@app/utils/messageTemplates"
 
 // Raven's FileTypeIcon (apps/web/src/components/common/FileIcons/FileTypeIcon.tsx, size "lg"):
@@ -3037,22 +3037,23 @@ export default function setup(context) {
 	// ---- Opening a file (see utils/messageFiles) ----
 	function openFile(item) {
 		if (!item || !item.attachment) return
-		const opening = getFileOpening(item)
-		if (opening === "viewer") openImage(item)
-		else if (opening === "tab") openInNewTab(item.attachment)
+		if (getFileOpening(item) === "viewer") openFilePreview(item)
 		else downloadFile(item)
 	}
 
-	// The image viewer: a plain fixed overlay (not frappe-ui's Dialog) so it can cover the whole
+	// The file viewer: a plain fixed overlay (not frappe-ui's Dialog) so it can cover the whole
 	// viewport edge-to-edge with no scroller. Dialog wraps content in a margined, capped-width box
 	// with its own scrollable backdrop, neither overridable via props, so Escape is handled here.
 	const showFilePreviewDialog = ref(false)
 	const previewFile = ref(null)
 
-	function openImage(item) {
+	function openFilePreview(item) {
 		previewFile.value = item
 		showFilePreviewDialog.value = true
 	}
+
+	// An image, video, audio or PDF shows in the viewer, so the file opens in the chat and not in a new tab.
+	const hasPreview = computed(() => !!(previewFile.value && getPreviewKind(previewFile.value)))
 
 	function handleFilePreviewKeydown(event: KeyboardEvent) {
 		if (event.key === "Escape" && showFilePreviewDialog.value) {
@@ -3953,9 +3954,10 @@ export default function setup(context) {
 		clusterRowWidth,
 		downloadFile,
 		openFile,
-		openImage,
+		openFilePreview,
 		showFilePreviewDialog,
 		previewFile,
+		hasPreview,
 		composerFocused,
 		mediaSearchQuery,
 		mediaViewMode,
