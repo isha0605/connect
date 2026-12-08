@@ -192,6 +192,16 @@ class TestHiring(IntegrationTestCase):
 		row = next(row for row in list_quotes(self.project.name) if row.name == self.quote.name)
 		self.assertEqual((row.status, row.decline_reason), ("Hire Declined", "We're fully booked until March."))
 
+	def test_the_partner_declines_in_their_own_message(self, enqueue):
+		self.request()
+		self.answer(accept=0, reason="We're fully booked until March.")
+
+		message = frappe.get_last_doc("Connect Message", filters={"thread": self.quote.thread})
+		self.assertEqual((message.message_type, message.sender), ("Text", PARTNER_ADMIN))
+		self.assertEqual(
+			message.content, "I can't take on ERP rollout right now.\nReason: We're fully booked until March."
+		)
+
 	def test_the_customer_is_emailed_why_the_partner_declined(self, enqueue):
 		from connect.customer.doctype.customer_project.project_notifications import send_hire_declined_email
 

@@ -73,46 +73,32 @@ class TestQuoteDecline(IntegrationTestCase):
 		self.assertEqual(quote, ("Over our budget\nTimeline doesn't work", "Too far over our budget"))
 		self.assertIn(PARTNER_ADMIN, self.emailed())
 
-	def last_system_line(self):
-		return frappe.get_all(
-			"Connect Message",
-			filters={"thread": self.thread, "message_type": "System"},
-			fields=["content", "customer_content"],
-			order_by="creation desc",
-			limit=1,
-		)[0]
-
-	def test_the_chat_line_is_worded_for_each_side(self):
+	def test_the_decline_is_the_customers_own_message(self):
 		self.decide("Not Interested", ["Timeline doesn't work", "Over our budget"], "Too far over our budget")
 
-		line = self.last_system_line()
+		message = frappe.get_doc("Connect Message", self.last_message_name())
+		self.assertEqual((message.message_type, message.sender), ("Text", BUYER))
 		self.assertEqual(
-			line.content,
-			"Decline Buyer Co has chosen not to move forward with your quote. "
-			"Reason: Over our budget, Timeline doesn't work · Note: Too far over our budget",
+			message.content,
+			"I'm not moving forward with this quote.\n"
+			"Reason: Over our budget, Timeline doesn't work\n"
+			"Note: Too far over our budget",
 		)
-		buyer = frappe.utils.get_fullname(BUYER)
-		self.assertEqual(line.customer_content, f"{buyer} isn't taking this forward · Over our budget, Timeline doesn't work")
 
-	def test_each_side_sees_its_own_preview(self):
-		from connect.api.threads import get_my_threads
+	def test_the_decline_asks_the_partner_for_no_reply(self):
+		from connect.partner.chat_sla import REPLY
 
 		self.decide("Not Interested", ["Over our budget"])
 
-		def preview(user):
-			frappe.set_user(user)
-			return next(t["last_message"] for t in get_my_threads() if t["name"] == self.thread)
+		self.assertFalse(frappe.db.exists(REPLY, {"thread": self.thread, "status": "Due"}))
 
-		self.assertEqual(preview(BUYER), f"{frappe.utils.get_fullname(BUYER)} isn't taking this forward · Over our budget")
-		self.assertIn("has chosen not to move forward", preview(PARTNER_ADMIN))
-
-	def test_restore_tells_both_sides(self):
+	def test_restore_is_the_customers_own_message(self):
 		self.decide("Not Interested", ["Over our budget"])
 		self.decide("Quoted")
 
-		line = self.last_system_line()
-		self.assertEqual(line.content, "Decline Buyer Co is considering your quote again.")
-		self.assertEqual(line.customer_content, f"{frappe.utils.get_fullname(BUYER)} is taking this forward again")
+		message = frappe.get_doc("Connect Message", self.last_message_name())
+		self.assertEqual((message.message_type, message.sender), ("Text", BUYER))
+		self.assertEqual(message.content, "I'm taking this quote forward again.")
 
 	def test_the_lost_lead_shows_the_customers_reasons(self):
 		from connect.customer.doctype.project_quote.leads import get_lead
@@ -166,7 +152,7 @@ class TestQuoteDecline(IntegrationTestCase):
 		with self.assertRaisesRegex(frappe.ValidationError, "why you're not interested"):
 			self.decide("Not Interested", '[{"reason": "Price"}]')
 
-	def test_each_side_is_notified_in_its_own_wording(self):
+	def test_both_sides_are_notified(self):
 		teammate = "decline.teammate@example.test"
 		make_buyer(teammate, "Decline Buyer Co")
 		frappe.get_doc(
@@ -179,9 +165,9 @@ class TestQuoteDecline(IntegrationTestCase):
 		with patch("connect.notifications.enqueue_create_notification") as notify:
 			self.decide("Not Interested", ["Over our budget"])
 
-		subjects = {user: call.args[1]["subject"] for call in notify.call_args_list for user in call.args[0]}
-		self.assertIn("has chosen not to move forward", subjects[PARTNER_ADMIN])
-		self.assertIn("isn't taking this forward", subjects[teammate])
+		notified = {user for call in notify.call_args_list for user in call.args[0]}
+		self.assertIn(PARTNER_ADMIN, notified)
+		self.assertIn(teammate, notified)
 
 	def test_the_customers_preview_is_cut_like_any_other(self):
 		from connect.api.threads import get_my_threads

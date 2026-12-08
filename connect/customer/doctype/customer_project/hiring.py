@@ -211,10 +211,11 @@ def _decline(doc, row, reason: str):
 	row.update({"status": "Hire Declined", "responded_on": now_datetime(), "decline_reason": reason})
 	# As in _accept: respond_to_hire checked the caller is the partner's admin. The project is freed.
 	row.save(ignore_permissions=True)
-	_post_system_message(
-		row.thread,
-		_("{0} declined the hire for {1}: {2}").format(_company_name(row.partner), doc.project_name, reason),
-	)
+	# The partner's reason as their own message, so the customer reads it in the chat.
+	if row.thread:
+		frappe.get_doc("Connect Thread", row.thread).post_text_message(
+			"\n".join([_("I can't take on {0} right now.").format(doc.project_name), _("Reason: {0}").format(reason)])
+		)
 
 
 def _withdraw(doc, message: str, withdrawal: dict | None = None):
