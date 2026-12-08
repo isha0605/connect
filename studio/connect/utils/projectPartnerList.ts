@@ -1,6 +1,6 @@
 // The partners on a project's page, in tabs by where each stands (Pragati's ProjectBids, the boxed
 // list): Quotes, Waiting, Suggested, and Closed for every "no". Suggested lists the partners the
-// project matches that nobody has written to; Contact opens their conversation beside the list.
+// project matches that nobody has written to; Connect opens their conversation beside the list.
 
 import { computed, ref, watch } from "vue"
 import { moneyFor } from "@app/utils/money"
@@ -119,8 +119,8 @@ export function useProjectPartnerList({ project, quotes, suggestions, currency, 
 			menu: [{ label: "Hide", icon: "lucide-eye-off", onClick: () => actions.hide(row, true) }],
 			hasMessage: false,
 		}
-		// "Contact", not "Send requirements": nothing goes until it's sent from the panel.
-		item.primary = { label: "Contact", onClick: () => actions.contact(item) }
+		// "Connect", not "Send requirements": nothing goes until it's sent from the panel.
+		item.primary = { label: "Connect", onClick: () => actions.contact(item) }
 		return item
 	}
 
