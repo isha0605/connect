@@ -81,7 +81,7 @@ export const LIMITS = {
 	"founder.member_name": { limit: 60, label: "Founder name", tab: "founder" },
 	"founder.designation": { limit: 40, label: "Founder role", tab: "founder" },
 	"founder.bio": { limit: 280, label: "Founder bio", tab: "founder" },
-	origin_story: { limit: 800, label: "How we got here", tab: "story" },
+	origin_story: { limit: 800, label: "Founding story", tab: "story" },
 }
 export const STORY_LIMITS = { client_name: 40, headline: 90 }
 // An office's limits and how many a profile lists, as Partner.validate_offices checks them.

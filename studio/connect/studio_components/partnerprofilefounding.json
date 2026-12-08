@@ -13,7 +13,7 @@
      "display": "flex",
      "flexDirection": "column",
      "padding": "64px 48px",
-     "transform": "rotate(-1deg)"
+     "transform": "{{ isEditing ? 'none' : 'rotate(-1deg)' }}"
     },
     "children": [
      {
@@ -69,7 +69,85 @@
          "dataKey": "index",
          "emptyStateMessage": ""
         },
-        "componentSlots": {}
+        "componentSlots": {},
+        "visibilityCondition": "!isEditing"
+       },
+       {
+        "baseStyles": {
+         "display": "flex",
+         "flexDirection": "column",
+         "gap": "8px"
+        },
+        "children": [
+         {
+          "baseStyles": {
+           "resize": "vertical",
+           "scrollbarWidth": "thin"
+          },
+          "componentId": "founding-edit-input",
+          "componentName": "FormControl",
+          "componentProps": {
+           "modelValue": {
+            "$type": "variable",
+            "name": "draft.origin_story"
+           },
+           "rows": 12,
+           "size": "md",
+           "type": "textarea",
+           "variant": "outline",
+           "placeholder": "How did the company start, and why?",
+           "aria-label": "Founding story"
+          },
+          "componentSlots": {}
+         },
+         {
+          "baseStyles": {
+           "display": "flex",
+           "gap": "12px",
+           "justifyContent": "space-between"
+          },
+          "children": [
+           {
+            "baseStyles": {
+             "color": "var(--ink-gray-5)"
+            },
+            "componentId": "founding-edit-hint",
+            "componentName": "TextBlock",
+            "componentProps": {
+             "fontSize": "text-xs",
+             "tag": "p",
+             "text": "Leave a blank line to start a new paragraph."
+            },
+            "componentSlots": {}
+           },
+           {
+            "baseStyles": {
+             "color": "{{ isOver('origin_story') ? 'var(--ink-red-7)' : 'var(--ink-gray-5)' }}",
+             "flexShrink": "0"
+            },
+            "componentId": "founding-edit-count",
+            "componentName": "TextBlock",
+            "componentProps": {
+             "fontSize": "text-xs",
+             "tag": "p",
+             "text": "{{ counter('origin_story') }}"
+            },
+            "componentSlots": {}
+           }
+          ],
+          "componentId": "founding-edit-footer",
+          "componentName": "container",
+          "componentProps": {},
+          "componentSlots": {},
+          "originalElement": "div"
+         }
+        ],
+        "componentId": "founding-edit",
+        "componentName": "container",
+        "componentProps": {},
+        "componentSlots": {},
+        "originalElement": "div",
+        "visibilityCondition": "isEditing"
        },
        {
         "baseStyles": {
@@ -190,7 +268,7 @@
      "transform": "none"
     },
     "originalElement": "div",
-    "visibilityCondition": "foundingStory.hasStory"
+    "visibilityCondition": "foundingStory.hasStory || isEditing"
    },
    {
     "baseStyles": {
@@ -222,7 +300,7 @@
     "componentProps": {},
     "componentSlots": {},
     "originalElement": "div",
-    "visibilityCondition": "showEmptyNotes && !foundingStory.hasStory"
+    "visibilityCondition": "showEmptyNotes && !foundingStory.hasStory && !isEditing"
    }
   ],
   "componentId": "pfd-root",
@@ -239,7 +317,7 @@
  "idx": 0,
  "is_disabled": 0,
  "is_standard": 1,
- "modified": "2026-12-08 04:30:00.000000",
+ "modified": "2026-12-08 13:15:14.000000",
  "modified_by": "Administrator",
  "name": "connect/partnerprofilefounding",
  "owner": "Administrator",
