@@ -100,9 +100,24 @@ function show(result) {
 	}
 }
 
+// A step done on the page beside the panel ticks once the partner turns back to the panel: on
+// opening or expanding it, or moving onto it. Each sidebar loads the steps again on its own page.
+let lastLoad = 0
+function refresh() {
+	if (Date.now() - lastLoad < 3000) return
+	lastLoad = Date.now()
+	load()
+}
+
 function openPanel() {
 	open.value = true
 	isMinimized.value = false
+	refresh()
+}
+
+function toggleMinimized() {
+	isMinimized.value = !isMinimized.value
+	if (!isMinimized.value) refresh()
 }
 
 function start(step) {
@@ -178,7 +193,7 @@ onBeforeUnmount(() => {
 		>
 			<span class="lucide-list-checks size-4 text-ink-gray-7" aria-hidden="true" />
 		</Button>
-		<div v-else class="flex flex-col gap-3 rounded-lg bg-surface-elevation-2 px-3 py-2.5 text-base shadow-sm">
+		<div v-else class="flex flex-col gap-3 rounded-5 bg-surface-elevation-2 px-3 py-2.5 text-base shadow-sm">
 			<div class="flex gap-2 text-ink-gray-9">
 				<span class="lucide-list-checks my-0.5 size-4 shrink-0" aria-hidden="true" />
 				<div class="flex flex-col gap-0.5 text-p-sm">
@@ -199,14 +214,15 @@ onBeforeUnmount(() => {
 			v-if="open && steps.length && isNewestSidebar"
 			role="dialog"
 			aria-label="Getting started"
-			class="fixed bottom-0 right-0 z-40 m-5 flex w-80 flex-col gap-2 rounded-lg border border-outline-gray-1 bg-surface-elevation-2 p-3 text-ink-gray-9 shadow-2xl"
+			class="fixed bottom-0 right-0 z-40 m-5 flex w-80 flex-col gap-2 rounded-6 border border-outline-gray-1 bg-surface-elevation-2 p-3 text-ink-gray-9 shadow-2xl"
 			:class="{ 'top-12': !isMinimized }"
 			@keydown.esc="open = false"
+			@pointerenter="refresh"
 		>
 			<header class="flex items-center justify-between px-2 py-1.5">
 				<h2 class="text-base font-medium">{{ isShowingTour ? "Find your way around" : "Getting started" }}</h2>
 				<div class="flex gap-1">
-					<Button variant="ghost" :aria-label="isMinimized ? 'Expand' : 'Minimize'" @click="isMinimized = !isMinimized">
+					<Button variant="ghost" :aria-label="isMinimized ? 'Expand' : 'Minimize'" @click="toggleMinimized">
 						<span :class="[isMinimized ? 'lucide-maximize-2' : 'lucide-minimize-2', 'size-3.5']" aria-hidden="true" />
 					</Button>
 					<Button variant="ghost" aria-label="Close" @click="open = false">
@@ -221,7 +237,7 @@ onBeforeUnmount(() => {
 						v-for="place in TOUR"
 						:key="place.route"
 						type="button"
-						class="flex items-center gap-3 rounded px-2 py-2 text-left hover:bg-surface-gray-1 focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+						class="flex items-center gap-3 px-2 py-2 text-left hover:bg-surface-gray-1 focus-visible:ring-2 focus-visible:ring-outline-gray-3"
 						@click="visit(place.route)"
 					>
 						<span :class="[place.icon, 'size-4 shrink-0 text-ink-gray-6']" aria-hidden="true" />
@@ -234,7 +250,7 @@ onBeforeUnmount(() => {
 
 				<div v-else class="flex min-h-0 flex-1 flex-col">
 					<div class="mb-7 mt-4 flex flex-col items-center gap-1">
-						<img :src="LOGO" alt="" class="mb-4 size-10 shrink-0 rounded" />
+						<img :src="LOGO" alt="" class="mb-4 size-10 shrink-0" />
 						<p class="text-base font-medium">Welcome to Frappe Connect</p>
 						<p class="text-p-base text-ink-gray-7">{{ completed }}/{{ steps.length }} steps completed</p>
 					</div>
@@ -263,11 +279,11 @@ onBeforeUnmount(() => {
 						<li
 							v-for="step in steps"
 							:key="step.name"
-							class="group flex items-center justify-between gap-2 rounded px-2 py-1.5 hover:bg-surface-gray-1"
+							class="group flex items-center justify-between gap-2 px-2 py-1.5 hover:bg-surface-gray-1"
 						>
 							<button
 								type="button"
-								class="flex min-w-0 flex-1 items-center gap-2 rounded text-left focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+								class="flex min-w-0 flex-1 items-center gap-2 text-left focus-visible:ring-2 focus-visible:ring-outline-gray-3"
 								:class="isComplete(step) ? 'cursor-default text-ink-gray-5' : 'text-ink-gray-8'"
 								:title="step.description"
 								:aria-disabled="isComplete(step)"
@@ -309,7 +325,7 @@ onBeforeUnmount(() => {
 				<button
 					v-else
 					type="button"
-					class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-ink-gray-8 hover:bg-surface-gray-1 focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+					class="flex w-full items-center gap-2 px-2 py-1.5 text-ink-gray-8 hover:bg-surface-gray-1 focus-visible:ring-2 focus-visible:ring-outline-gray-3"
 					@click="visit('/resources')"
 				>
 					<span class="lucide-book-open size-4" aria-hidden="true" />
