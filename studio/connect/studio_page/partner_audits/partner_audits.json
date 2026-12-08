@@ -538,7 +538,7 @@
                       "lineHeight": "22px",
                       "padding": "16px 0"
                      },
-                     "componentId": "pa-empty",
+                     "componentId": "pa-list-message",
                      "componentName": "TextBlock",
                      "componentProps": {
                       "tag": "p",
@@ -548,25 +548,18 @@
                      "visibilityCondition": "listMessage"
                     },
                     {
-                     "componentEvents": {
-                      "click": {
-                       "action": "Run Script",
-                       "event": "click",
-                       "script": "resetListFilters()"
-                      }
-                     },
-                     "componentId": "pa-empty-reset",
-                     "componentName": "Button",
+                     "componentId": "pa-empty",
+                     "componentName": "emptystate",
+                     "isStudioComponent": true,
                      "componentProps": {
-                      "label": "Reset filters",
-                      "size": "sm",
-                      "variant": "subtle"
+                      "message": "{{ listEmpty.title }}",
+                      "icon": "{{ listEmpty.icon }}",
+                      "description": "{{ listEmpty.description }}",
+                      "actionLabel": "{{ listEmpty.actionLabel }}",
+                      "action": "{{ listEmpty.action }}"
                      },
                      "componentSlots": {},
-                     "visibilityCondition": "!isLoading && !rows.length && isListFiltered",
-                     "baseStyles": {
-                      "alignSelf": "flex-start"
-                     }
+                     "visibilityCondition": "listEmpty"
                     }
                    ],
                    "componentId": "pa-table",
@@ -1240,43 +1233,18 @@
                        }
                       },
                       {
-                       "baseStyles": {
-                        "color": "var(--ink-gray-5)",
-                        "fontSize": "14px",
-                        "fontWeight": "420",
-                        "letterSpacing": "0.02em",
-                        "lineHeight": "22px",
-                        "padding": "16px 0"
-                       },
                        "componentId": "pa-nc-filtered-empty",
-                       "componentName": "TextBlock",
+                       "componentName": "emptystate",
+                       "isStudioComponent": true,
                        "componentProps": {
-                        "tag": "p",
-                        "text": "No non-conformances match these filters."
+                        "message": "No matching non-conformances",
+                        "icon": "lucide-filter",
+                        "description": "Try other filters.",
+                        "actionLabel": "Reset filters",
+                        "action": "{{ resetNcFilters }}"
                        },
                        "componentSlots": {},
                        "visibilityCondition": "!ncRows.length"
-                      },
-                      {
-                       "componentEvents": {
-                        "click": {
-                         "action": "Run Script",
-                         "event": "click",
-                         "script": "resetNcFilters()"
-                        }
-                       },
-                       "componentId": "pa-nc-empty-reset",
-                       "componentName": "Button",
-                       "componentProps": {
-                        "label": "Reset filters",
-                        "size": "sm",
-                        "variant": "subtle"
-                       },
-                       "componentSlots": {},
-                       "visibilityCondition": "!ncRows.length && isNcFiltered",
-                       "baseStyles": {
-                        "alignSelf": "flex-start"
-                       }
                       }
                      ],
                      "componentId": "pa-nc-table",
@@ -1292,18 +1260,13 @@
                    "visibilityCondition": "hasNcs"
                   },
                   {
-                   "baseStyles": {
-                    "color": "var(--ink-gray-5)",
-                    "fontSize": "14px",
-                    "fontWeight": "420",
-                    "letterSpacing": "0.02em",
-                    "lineHeight": "22px"
-                   },
                    "componentId": "pa-nc-empty",
-                   "componentName": "TextBlock",
+                   "componentName": "emptystate",
+                   "isStudioComponent": true,
                    "componentProps": {
-                    "tag": "p",
-                    "text": "{{ noNcText }}"
+                    "message": "{{ noNcEmpty.title }}",
+                    "icon": "lucide-shield-check",
+                    "description": "{{ noNcEmpty.description }}"
                    },
                    "componentSlots": {},
                    "visibilityCondition": "!hasNcs"
@@ -2308,7 +2271,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-29 21:14:28.000000",
+ "modified": "2026-12-07 22:00:00.000000",
  "modified_by": "Administrator",
  "name": "partner_audits",
  "owner": "Administrator",

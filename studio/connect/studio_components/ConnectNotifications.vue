@@ -1,6 +1,6 @@
 <script setup>
 // Notifications panel for every page with the shared sidebar, laid out like Frappe Central's. The
-// sidebar's Notifications item opens it with a "connect:open-notifications" window event. Rows are the
+// sidebar's Notifications item opens and closes it with a "connect:toggle-notifications" window event. Rows are the
 // user's Notification Log entries, read through the framework's own notification APIs.
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref } from "vue"
 import { Button, Select, Spinner, TabButtons, call, toast } from "frappe-ui"
@@ -127,15 +127,34 @@ function updateBadge() {
 	window.dispatchEvent(new CustomEvent("connect:notifications-read"))
 }
 
-function openPanel() {
+// The sidebar's Notifications item opens and closes the panel, and marks itself expanded while open.
+function togglePanel() {
+	if (open.value) {
+		close()
+		return
+	}
+
 	// The panel docks to the sidebar's right edge, which moves when the sidebar is expanded.
 	left.value = anchor.value?.parentElement?.getBoundingClientRect().right || 0
-	open.value = true
+	setOpen(true)
 	load()
 }
 
 function close() {
-	open.value = false
+	setOpen(false)
+}
+
+function setOpen(value) {
+	open.value = value
+	window.dispatchEvent(new CustomEvent("connect:notifications-toggled", { detail: { open: value } }))
+}
+
+// A click outside closes the panel and still reaches what was clicked. The sidebar item toggles
+// the panel itself, and menus such as the category picker open in a layer outside the panel.
+function onPointerDown(event) {
+	if (!open.value) return
+	const keepOpen = "[data-connect-notifications], [data-connect-notifications-toggle], [data-dismissable-layer]"
+	if (!event.target.closest?.(keepOpen)) close()
 }
 
 function onKeydown(event) {
@@ -143,12 +162,14 @@ function onKeydown(event) {
 }
 
 onMounted(() => {
-	window.addEventListener("connect:open-notifications", openPanel)
+	window.addEventListener("connect:toggle-notifications", togglePanel)
 	window.addEventListener("keydown", onKeydown)
+	document.addEventListener("pointerdown", onPointerDown, true)
 })
 onBeforeUnmount(() => {
-	window.removeEventListener("connect:open-notifications", openPanel)
+	window.removeEventListener("connect:toggle-notifications", togglePanel)
 	window.removeEventListener("keydown", onKeydown)
+	document.removeEventListener("pointerdown", onPointerDown, true)
 })
 </script>
 
@@ -156,9 +177,10 @@ onBeforeUnmount(() => {
 	<span ref="anchor" class="hidden" />
 	<Teleport to="body">
 		<template v-if="open">
-			<div class="fixed inset-0 z-40" @click="close" />
 			<aside
-				class="fixed bottom-0 top-0 z-50 flex w-[430px] max-w-[calc(100vw-48px)] flex-col bg-surface-base shadow-xl [clip-path:inset(0_-3rem_0_0)]"
+				id="connect-notifications-panel"
+				data-connect-notifications
+				class="fixed bottom-0 top-0 z-50 flex w-[430px] max-w-[calc(100vw-48px)] flex-col border-r border-outline-gray-1 bg-surface-base shadow-xl [clip-path:inset(0_-3rem_0_0)]"
 				:style="{ left: `${left}px` }"
 				aria-label="Notifications"
 			>

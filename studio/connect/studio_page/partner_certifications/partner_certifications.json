@@ -489,35 +489,31 @@
                  }
                 },
                 {
-                 "baseStyles": {
-                  "color": "var(--ink-gray-5)",
-                  "fontSize": "14px",
-                  "fontWeight": "420",
-                  "letterSpacing": "0.02em",
-                  "lineHeight": "22px"
-                 },
                  "componentId": "pc-empty",
-                 "componentName": "TextBlock",
+                 "componentName": "emptystate",
+                 "isStudioComponent": true,
                  "componentProps": {
-                  "tag": "p",
-                  "text": "{{ isApplyingOpen ? 'No certificates yet. Link one your team member already has, or apply for a new one.' : 'No certificates yet. Link one your team member already has.' }}"
+                  "message": "No certificates yet",
+                  "icon": "lucide-award",
+                  "description": "{{ isApplyingOpen ? 'Link a certificate a team member already has, or apply for a new one.' : 'Link a certificate a team member already has. It counts toward your partnership.' }}",
+                  "actionLabel": "Link Certificate",
+                  "action": "{{ openLink }}"
                  },
+                 "componentSlots": {},
                  "visibilityCondition": "!hasCertificates"
                 },
                 {
-                 "baseStyles": {
-                  "color": "var(--ink-gray-5)",
-                  "fontSize": "14px",
-                  "fontWeight": "420",
-                  "letterSpacing": "0.02em",
-                  "lineHeight": "22px"
-                 },
                  "componentId": "pc-no-match",
-                 "componentName": "TextBlock",
+                 "componentName": "emptystate",
+                 "isStudioComponent": true,
                  "componentProps": {
-                  "tag": "p",
-                  "text": "No certificates for this course."
+                  "message": "No certificates for this course",
+                  "icon": "lucide-filter",
+                  "description": "Pick another course to see its certificates.",
+                  "actionLabel": "Show all courses",
+                  "action": "{{ showAllCourses }}"
                  },
+                 "componentSlots": {},
                  "visibilityCondition": "hasCertificates && !certificates.length"
                 }
                ],
@@ -1489,7 +1485,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-02 11:52:08.994341",
+ "modified": "2026-12-07 22:00:00.000000",
  "modified_by": "tridots@example.com",
  "name": "partner_certifications",
  "owner": "Administrator",

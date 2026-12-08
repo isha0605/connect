@@ -59,6 +59,11 @@ export default function setup(context) {
 
 	// Which list shows; in the URL, so a notification about a review request opens Past projects.
 	const view = ref(route.query.view === "past" ? "past" : "customers")
+	// A link to Past projects can arrive while this page is open, such as from Getting started.
+	watch(
+		() => route.query.view,
+		(value) => (view.value = value === "past" ? "past" : "customers"),
+	)
 	watch(view, (value) => {
 		const { view: _old, ...query } = route.query
 		router.replace({ query: value === "past" ? { ...query, view: value } : query })

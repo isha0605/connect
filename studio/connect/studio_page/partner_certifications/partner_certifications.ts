@@ -215,6 +215,7 @@ export default function setup(context) {
 		loading,
 		load,
 		courseFilter,
+		showAllCourses: () => (courseFilter.value = ""),
 		courseFilterOptions: [{ label: "All courses", value: "" }, ...COURSES.map((course) => ({ label: course.label, value: course.label }))],
 		certificates,
 		hasCertificates: computed(() => (status.value?.linked_certificates || []).length > 0),

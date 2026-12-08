@@ -222,6 +222,27 @@ def get_my_profile(with_draft=False):
 
 
 @frappe.whitelist()
+def get_my_getting_started():
+	from connect.partner.getting_started import get_my_steps
+
+	return get_my_steps()
+
+
+@frappe.whitelist(methods=["POST"])
+def skip_getting_started_steps(steps: list[str]):
+	from connect.partner.getting_started import skip_steps
+
+	return skip_steps(frappe.parse_json(steps))
+
+
+@frappe.whitelist(methods=["POST"])
+def reset_getting_started_steps(steps: list[str]):
+	from connect.partner.getting_started import reset_steps
+
+	return reset_steps(frappe.parse_json(steps))
+
+
+@frappe.whitelist()
 def get_my_crm_settings():
 	from connect.partner.doctype.partner_crm_settings.partner_crm_settings import get_my_settings
 
