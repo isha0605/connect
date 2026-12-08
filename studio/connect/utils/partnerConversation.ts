@@ -1,7 +1,7 @@
 // The customer's chat with the partner, as a lead and a customer both show it in their Messages
-// tab: the thread's messages and cards, the message box (text, files, templates, a quote, a
-// meeting invite), and the partner's answers on the cards (a brief: Interested opens the quote,
-// Not interested declines it; a hire request: accept or decline). It is where a partner's
+// tab: the thread's messages and cards, the message box (text, files, templates, a meeting
+// invite), the quote dialog, and the partner's answers on the cards (a brief: Send quote or
+// Decline; a hire request: accept or decline). It is where a partner's
 // team writes to a customer, so everything here posts into the customer's thread.
 
 import { computed, onScopeDispose, ref, watch } from "vue"
@@ -20,12 +20,9 @@ import {
 	toFollowUpRows,
 	toTime,
 } from "@app/utils/partnerRecords"
-import { useQuoteBrochure } from "@app/utils/quoteBrochure"
 import { useMyContext } from "@app/utils/myContext"
-import { currencySymbol, exampleQuote, formatMoney } from "@app/utils/money"
+import { formatMoney } from "@app/utils/money"
 
-const MAX_QUOTE_WEEKS = 104
-const QUOTE_NOTE_LIMIT = 300
 const HIRE_STATUS_LABELS = { "Hire Requested": "Waiting for your answer", Hired: "Accepted" }
 
 const escapeHtml = (text) => String(text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -51,17 +48,16 @@ function isOutsideWorkHours(settings) {
 // Every event the server sends a thread's members when its messages change.
 const THREAD_EVENTS = ["connect_new_message", "connect_message_edited", "connect_message_deleted"]
 
-// A file's icon and its colours, by kind. Full "lucide-" names: the Studio build only ships
-// the icons it finds written out.
-const FILE_LOOKS = [
-	{ test: (type) => type.startsWith("image/"), icon: "lucide-image", bg: "var(--surface-green-2)", color: "var(--ink-green-6)" },
-	{ test: (type) => type.includes("wordprocessingml"), icon: "lucide-file-text", bg: "var(--surface-blue-2)", color: "var(--ink-blue-6)" },
-	{ test: (type) => type.includes("presentationml"), icon: "lucide-monitor", bg: "var(--surface-amber-2)", color: "var(--ink-amber-7)" },
-	{ test: (type) => type === "application/pdf", icon: "lucide-file", bg: "var(--surface-red-2)", color: "var(--ink-red-6)" },
+// A file's icon, by kind. Every kind is gray: a colour read as a warning on a quote's scope file.
+// Full "lucide-" names: the Studio build only ships the icons it finds written out.
+const FILE_ICONS = [
+	{ test: (type) => type.startsWith("image/"), icon: "lucide-image" },
+	{ test: (type) => type.includes("wordprocessingml"), icon: "lucide-file-text" },
+	{ test: (type) => type.includes("presentationml"), icon: "lucide-monitor" },
+	{ test: (type) => type === "application/pdf", icon: "lucide-file-text" },
 ]
-const PLAIN_FILE_LOOK = { icon: "lucide-file", bg: "var(--surface-gray-2)", color: "var(--ink-gray-6)" }
-const fileLook = (type) => FILE_LOOKS.find((look) => look.test(type || "")) || PLAIN_FILE_LOOK
-const attachmentIcon = (type) => fileLook(type).icon
+const FILE_TONE = { bg: "var(--surface-gray-2)", color: "var(--ink-gray-6)" }
+const attachmentIcon = (type) => FILE_ICONS.find((kind) => kind.test(type || ""))?.icon || "lucide-file"
 
 function fileSizeLabel(bytes) {
 	if (!bytes && bytes !== 0) return ""
@@ -73,12 +69,11 @@ function fileSizeLabel(bytes) {
 // What a file's card and its preview read. The name goes into an <img alt="…"> written as
 // HTML, and it is whatever the uploader called the file, so it is escaped here.
 function fileCard(message) {
-	const look = fileLook(message.file_type)
 	return {
 		isImage: (message.file_type || "").startsWith("image/"),
-		icon: look.icon,
-		iconBg: look.bg,
-		iconColor: look.color,
+		icon: attachmentIcon(message.file_type),
+		iconBg: FILE_TONE.bg,
+		iconColor: FILE_TONE.color,
 		sizeLabel: fileSizeLabel(message.file_size),
 		safeName: escapeHtml(message.file_name).replace(/"/g, "&quot;"),
 	}
@@ -87,13 +82,6 @@ function fileCard(message) {
 function hireStatusLabel(message) {
 	if (message.status === "Hire Declined") return `Declined: ${message.decline_reason || ""}`
 	return HIRE_STATUS_LABELS[message.status] || "Withdrawn"
-}
-
-function quoteError(amount, weeks, note) {
-	if (!(Number(amount) > 0)) return "Enter an amount above 0."
-	if (!Number.isInteger(Number(weeks)) || weeks < 1 || weeks > MAX_QUOTE_WEEKS) return `Enter whole weeks, 1 to ${MAX_QUOTE_WEEKS}.`
-	if (note.length > QUOTE_NOTE_LIMIT) return `Keep the note to ${QUOTE_NOTE_LIMIT} characters.`
-	return ""
 }
 
 // `record` is the server's lead or customer (name, thread, messages, follow_ups),
@@ -219,7 +207,7 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 		]
 	}
 
-	// ── The message box: text, files, a template, a quote, a meeting invite ──
+	// ── The message box: text, files, a template, a meeting invite ──
 	const messageDraft = ref("")
 	const sending = ref(false)
 	const draftAttachments = ref([])
@@ -229,7 +217,6 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 	function resetDraft() {
 		messageDraft.value = ""
 		draftAttachments.value = []
-		quoteOpen.value = false
 	}
 
 	// A throwaway <input>: Studio has no file-picker block. Each file uploads on its own, ahead
@@ -268,9 +255,6 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 
 	const canSend = computed(() => {
 		if (sending.value || isUploading.value) return false
-		if (quoteOpen.value) {
-			return Number(quoteAmount.value) > 0 && Number(quoteWeeks.value) > 0 && !brochure.isQuoteBrochureUploading.value
-		}
 		return Boolean(messageDraft.value.trim() || draftAttachments.value.length)
 	})
 
@@ -291,7 +275,7 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 		if (!canSend.value) return
 		sending.value = true
 		try {
-			await (quoteOpen.value ? sendQuote() : sendMessage(silent || isSilentByDefault() ? 1 : 0))
+			await sendMessage(silent || isSilentByDefault() ? 1 : 0)
 			await reload()
 		} catch (error) {
 			toast.error(error?.messages?.[0] || "Couldn't send. Try again.")
@@ -332,16 +316,11 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 	}
 	const templates = useMessageTemplates({ call, toast, me, onInsert: fillFromTemplate })
 
-	// ── A quote, written in the message box: amount, timeline, and the text as its note ──
+	// ── A quote, in its own dialog: from a brief's Send quote, or the message box ──
 	// The briefs in this thread the caller may still quote on (none for people outside sales).
 	const quotableBriefs = ref([])
-	const quoteOpen = ref(false)
-	const quoteBrief = ref("")
-	const quoteAmount = ref("")
-	const quoteWeeks = ref("")
-	const brochure = useQuoteBrochure({ call, toast, thread: () => thread.value })
-	// The quote is in the partner's currency, which each brief carries.
-	const quoteCurrency = computed(() => quotableBriefs.value.find((row) => row.name === quoteBrief.value)?.currency)
+	const quoteDialogOpen = ref(false)
+	const quoteDialogBrief = ref(null)
 
 	function loadQuotableBriefs() {
 		quotableBriefs.value = []
@@ -353,38 +332,13 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 	// The record is read again after every change here, which is when a brief stops being quotable.
 	watch(record, loadQuotableBriefs, { immediate: true })
 
-	// A brief already quoted opens with its quote, so the partner changes only what is new.
+	// The message box quotes on the newest brief still open; a card quotes on its own brief.
 	function openQuote(name = "") {
-		const brief = quotableBriefs.value.find((row) => row.name === name) || quotableBriefs.value[0]
+		const briefs = quotableBriefs.value
+		const brief = briefs.find((row) => row.name === name) || briefs[briefs.length - 1]
 		if (!brief) return
-		quoteBrief.value = brief.name
-		quoteAmount.value = brief.amount ? String(brief.amount) : ""
-		quoteWeeks.value = brief.weeks ? String(brief.weeks) : ""
-		brochure.startBrochure(brief)
-		if (brief.note && !messageDraft.value.trim()) messageDraft.value = brief.note
-		quoteOpen.value = true
-	}
-
-	function closeQuote() {
-		quoteOpen.value = false
-		brochure.removeQuoteBrochure()
-	}
-
-	async function sendQuote() {
-		const note = messageDraft.value.trim()
-		const error = quoteError(quoteAmount.value, Number(quoteWeeks.value), note)
-		if (error) throw { messages: [error] }
-		const args = {
-			quote: quoteBrief.value,
-			amount: Number(quoteAmount.value),
-			weeks: Number(quoteWeeks.value),
-			note,
-			brochure: brochure.quoteBrochureUrl.value || undefined,
-		}
-		await call("connect.api.projects.send_quote", args)
-		brochure.brochureSent()
-		resetDraft()
-		toast.success("Quote sent")
+		quoteDialogBrief.value = brief
+		quoteDialogOpen.value = true
 	}
 
 	// ── A meeting invite: a card in the thread the customer accepts or declines ──
@@ -415,12 +369,13 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 
 	// One answer at a time: every card's buttons wait while another is being saved.
 	const answering = ref(false)
+	// `done` is the toast that confirms it; none when a line in the thread already says so.
 	async function answer(method, args, done, failed) {
 		if (answering.value) return false
 		answering.value = true
 		try {
 			await call(method, args)
-			toast.success(done)
+			if (done) toast.success(done)
 			await reload()
 			return true
 		} catch (error) {
@@ -431,19 +386,21 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 		}
 	}
 
-	// ── A brief: Interested opens the quote, Not interested is final ──────────
+	// ── A brief: Send quote opens the dialog, Decline is final ──────────────────
 	const declineBriefOpen = ref(false)
 	const declineBriefQuote = ref("")
+	const declineBriefCompany = ref("")
 
 	function askDeclineBrief(message) {
 		declineBriefQuote.value = message.quote
+		declineBriefCompany.value = message.company_name || "The customer"
 		declineBriefOpen.value = true
 	}
 
 	async function declineBrief({ reasons, note }) {
 		const args = { quote: declineBriefQuote.value, reasons: JSON.stringify(reasons), note }
 		const failed = "Couldn't save your answer. Try again."
-		if (await answer("connect.api.projects.decline_brief", args, "The customer has been told", failed)) {
+		if (await answer("connect.api.projects.decline_brief", args, "", failed)) {
 			declineBriefOpen.value = false
 		}
 	}
@@ -479,8 +436,8 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 		sending,
 		send,
 		onComposerKey,
-		composerPlaceholder: computed(() => (quoteOpen.value ? "Add a note for the customer (optional)…" : "Type a message…")),
-		sendLabel: computed(() => (quoteOpen.value ? "Send quote" : "Send")),
+		composerPlaceholder: "Type a message…",
+		sendLabel: "Send",
 		showFilePreviewDialog,
 		previewFile,
 		hasPreview,
@@ -491,20 +448,12 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 		removeAttachment,
 		...templates,
 		canQuote: computed(() => quotableBriefs.value.length > 0),
-		quoteOpen,
-		quoteBrief,
-		quoteAmount,
-		quoteAmountLabel: computed(() => `Amount (${currencySymbol(quoteCurrency.value)})`),
-		quoteAmountPlaceholder: computed(() => exampleQuote(quoteCurrency.value)),
-		quoteWeeks,
-		quoteBriefOptions: computed(() => quotableBriefs.value.map((brief) => ({ label: brief.project_name, value: brief.name }))),
+		quoteDialogOpen,
+		quoteDialogBrief,
 		openQuote,
 		startQuote: (message) => openQuote(message.quote),
-		closeQuote,
-		hasQuoteBrochure: brochure.hasQuoteBrochure,
-		quoteBrochureLabel: brochure.quoteBrochureLabel,
-		pickQuoteBrochure: brochure.pickQuoteBrochure,
-		removeQuoteBrochure: brochure.removeQuoteBrochure,
+		// The quote, its line and its message are new in the thread.
+		onQuoteSent: reload,
 		meetingOpen,
 		meetingForm,
 		meetingDurations: MEETING_DURATIONS,
@@ -518,6 +467,7 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 		answering,
 		declineBriefOpen,
 		briefDeclineReasons: computed(() => myContext.data?.partner?.brief_decline_reasons || []),
+		declineBriefDescription: computed(() => `${declineBriefCompany.value} sees your reasons, and this lead closes.`),
 		askDeclineBrief,
 		declineBrief,
 		closeDeclineBrief: () => (declineBriefOpen.value = false),

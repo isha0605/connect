@@ -9,13 +9,15 @@ const props = defineProps({
 	// Whether the dialog is open (v-model).
 	modelValue: { type: Boolean, default: false },
 	title: { type: String, default: "Not interested" },
+	// The confirm button's label.
+	confirmLabel: { type: String, default: "Not interested" },
 	// Who is told and what happens, shown above the reasons.
 	description: { type: String, default: "" },
 	// The reasons to pick from, in the order the server lists them.
 	reasons: { type: Array, default: () => [] },
 	noteLabel: { type: String, default: "Note to them (optional)" },
 	notePlaceholder: { type: String, default: "Anything else they should know" },
-	// The server's limit for the note.
+	// The server's limit for the note; 0 for none.
 	noteLimit: { type: Number, default: 300 },
 	loading: { type: Boolean, default: false },
 })
@@ -24,6 +26,7 @@ const emit = defineEmits(["update:modelValue", "confirm"])
 
 const picked = ref([])
 const note = ref("")
+const reasonError = ref("")
 
 watch(
 	() => props.modelValue,
@@ -31,6 +34,7 @@ watch(
 		if (!open) return
 		picked.value = []
 		note.value = ""
+		reasonError.value = ""
 	},
 )
 
@@ -38,11 +42,16 @@ function toggle(reason) {
 	picked.value = picked.value.includes(reason)
 		? picked.value.filter((value) => value !== reason)
 		: [...picked.value, reason]
+	reasonError.value = ""
 }
 
-// The server needs at least one reason: the partner is told why.
+// The server needs at least one reason: the other side is told why.
 function confirm() {
-	if (!picked.value.length || props.loading) return
+	if (props.loading) return
+	if (!picked.value.length) {
+		reasonError.value = "Pick a reason"
+		return
+	}
 	emit("confirm", { reasons: [...picked.value], note: note.value.trim() })
 }
 
@@ -70,27 +79,32 @@ const close = () => emit("update:modelValue", false)
 					{{ reason }}
 				</Button>
 			</div>
+			<!-- A fixed line for the error, so the centered dialog doesn't move when it appears. -->
+			<div class="mt-2 h-5">
+				<!-- The red a field's own error uses, as in the quote dialog; frappe-ui's ErrorMessage uses another. -->
+				<p v-if="reasonError" role="alert" class="whitespace-pre-line text-p-sm text-ink-red-5">{{ reasonError }}</p>
+			</div>
 
 			<!-- One line that grows with what's typed, up to five, then scrolls. The count sits on the
 			     label's line once there's something to count, so it never pushes the buttons down. -->
-			<div class="mt-4">
+			<div class="mt-2">
 				<div class="mb-1.5 flex h-4 items-center justify-between gap-2">
-					<label for="connect-not-interested-note" class="text-xs text-ink-gray-5">{{ noteLabel }}</label>
-					<span v-if="note" class="text-xs tabular-nums text-ink-gray-5">{{ note.length }}/{{ noteLimit }}</span>
+					<label for="connect-not-interested-note" class="text-sm leading-tighter text-ink-gray-6">{{ noteLabel }}</label>
+					<span v-if="note && noteLimit" class="text-xs tabular-nums text-ink-gray-5">{{ note.length }}/{{ noteLimit }}</span>
 				</div>
 				<Textarea
 					id="connect-not-interested-note"
 					v-model="note"
 					class="connect-note"
 					:rows="1"
-					:maxlength="noteLimit"
+					:maxlength="noteLimit || undefined"
 					:placeholder="notePlaceholder"
 				/>
 			</div>
 
 			<div class="mt-6 flex justify-end gap-2">
 				<Button variant="subtle" label="Cancel" @click="close" />
-				<Button variant="solid" label="Not interested" :disabled="!picked.length" :loading="loading" @click="confirm" />
+				<Button variant="solid" :label="confirmLabel" :loading="loading" @click="confirm" />
 			</div>
 		</template>
 	</Dialog>

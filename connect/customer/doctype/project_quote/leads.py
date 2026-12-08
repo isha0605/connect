@@ -26,7 +26,11 @@ from connect.partner.doctype.partner_customer.customer_records import (
 	log_follow_up,
 	notes_of,
 )
-from connect.customer.doctype.project_quote.project_quote import CUSTOMER_DECLINED_LOST_REASON, capitalize_first
+from connect.customer.doctype.project_quote.project_quote import (
+	CUSTOMER_DECLINED_LOST_REASON,
+	DECLINED_LOST_REASON,
+	capitalize_first,
+)
 from connect.partner.doctype.partner_lead.partner_lead import CLOSED_STAGES
 from connect.permissions import _check_can_write, _has_partner_access, _is_partner_admin, _my_partner_with_access
 
@@ -86,7 +90,7 @@ def get_lead(name: str) -> dict:
 			"company_name": row.company_name,
 			"contact": _contact(latest.customer_user),
 			"requirements": [_requirement_row(requirement) for requirement in requirements],
-			**_customer_decline(row, requirements),
+			**_decline(row, requirements),
 			**_crm_owner(row),
 			"crm_stage_note": row.crm_stage_note,
 			"messages": lead_messages(row.thread, partner_side, requirements),
@@ -256,7 +260,7 @@ def _requirements_by_lead(leads: list[str]) -> dict[str, list]:
 		filters={"lead": ["in", leads]},
 		fields=[
 			"name", "lead", "status", "creation", "brief_message", "hire_withdrawn_on",
-			"not_interested_reason", "not_interested_note",
+			"not_interested_reason", "not_interested_note", "partner_declined_reasons", "partner_declined_note",
 			"customer_project as project",
 			"customer_project.project_name as project_name",
 			"customer_project.user as customer_user",
@@ -331,18 +335,19 @@ def _requirement_row(requirement) -> dict:
 	}
 
 
-def _customer_decline(row, requirements: list) -> dict:
-	"""What the customer said when their quote decision lost the lead. The lead's own lost
-	reason only says the customer declined; their reasons are on the requirement."""
-	if row.lost_reason != CUSTOMER_DECLINED_LOST_REASON:
+def _decline(row, requirements: list) -> dict:
+	"""The reasons picked when a decline lost the lead: the customer's on the quote, or the
+	partner's on the brief. The lead's own lost reason only says who declined."""
+	if row.lost_reason == CUSTOMER_DECLINED_LOST_REASON:
+		status, reasons, note = "Not Interested", "not_interested_reason", "not_interested_note"
+	elif row.lost_reason == DECLINED_LOST_REASON:
+		status, reasons, note = "Partner Declined", "partner_declined_reasons", "partner_declined_note"
+	else:
 		return {"declined_reason": "", "declined_note": ""}
-	declined = next((requirement for requirement in requirements if requirement.status == "Not Interested"), None)
+	declined = next((requirement for requirement in requirements if requirement.status == status), None)
 	if not declined:
 		return {"declined_reason": "", "declined_note": ""}
-	return {
-		"declined_reason": reasons_text(declined.not_interested_reason),
-		"declined_note": declined.not_interested_note or "",
-	}
+	return {"declined_reason": reasons_text(declined.get(reasons)), "declined_note": declined.get(note) or ""}
 
 
 def _crm_owner(row) -> dict:
@@ -478,6 +483,7 @@ def _message_body(message) -> dict:
 		return {
 			"kind": "brief",
 			"title": card.get("project_name") or _("A project"),
+			"company_name": card.get("company_name"),
 			"scope": _scope(card),
 			"budget": card.get("budget"),
 			"industry": card.get("industry"),
@@ -543,7 +549,6 @@ def _card_answer(message, briefs: dict, hires: dict) -> dict:
 		return {
 			"quote": requirement.name,
 			"can_answer": requirement.status == "Awaiting",
-			"is_declined": requirement.status == "Partner Declined",
 		}
 	if message.message_type == "Hire Request":
 		return hires.get(message.name) or {}
