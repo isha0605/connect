@@ -361,7 +361,7 @@ async function send() {
 					<button
 						type="button"
 						data-quote-view-brief
-						class="mb-1 flex min-w-0 items-start justify-between gap-3 rounded-4 bg-surface-gray-2 p-4 text-left transition-colors hover:bg-surface-gray-3"
+						class="mb-1 flex min-w-0 items-center justify-between gap-3 rounded-4 bg-surface-gray-2 p-4 text-left transition-colors hover:bg-surface-gray-3"
 						:aria-label="`View ${company}'s brief`"
 						@click="showView('brief')"
 					>
@@ -377,7 +377,7 @@ async function send() {
 							</Tooltip>
 							<span v-if="factsLine" class="truncate text-sm text-ink-gray-6">{{ factsLine }}</span>
 						</span>
-						<span class="lucide-chevron-right mt-px size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
+						<span class="lucide-chevron-right size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
 					</button>
 
 					<!-- frappe-ui's Dialog focuses the first field inside an [autofocus] element on open. -->
