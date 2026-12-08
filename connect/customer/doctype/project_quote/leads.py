@@ -483,7 +483,6 @@ def _message_body(message) -> dict:
 		return {
 			"kind": "brief",
 			"title": card.get("project_name") or _("A project"),
-			"company_name": card.get("company_name"),
 			"scope": _scope(card),
 			"budget": card.get("budget"),
 			"industry": card.get("industry"),

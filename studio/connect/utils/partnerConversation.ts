@@ -389,11 +389,9 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 	// ── A brief: Send quote opens the dialog, Decline is final ──────────────────
 	const declineBriefOpen = ref(false)
 	const declineBriefQuote = ref("")
-	const declineBriefCompany = ref("")
 
 	function askDeclineBrief(message) {
 		declineBriefQuote.value = message.quote
-		declineBriefCompany.value = message.company_name || "The customer"
 		declineBriefOpen.value = true
 	}
 
@@ -467,7 +465,6 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 		answering,
 		declineBriefOpen,
 		briefDeclineReasons: computed(() => myContext.data?.partner?.brief_decline_reasons || []),
-		declineBriefDescription: computed(() => `${declineBriefCompany.value} sees your reasons, and this lead closes.`),
 		askDeclineBrief,
 		declineBrief,
 		closeDeclineBrief: () => (declineBriefOpen.value = false),
