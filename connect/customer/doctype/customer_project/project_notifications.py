@@ -107,17 +107,14 @@ def quote_amount(amount, currency: str) -> str:
 
 
 def quote_amount_for(amount, currency: str, viewer_currency: str | None) -> str:
-	"""A quote's amount for a customer, in their currency first and the other one beside it, as the
-	dashboard shows it: "≈ $4,819 (₹4,00,000)" or "₹4,00,000 (≈ $4,819)". The converted amount is
-	rough, at the company rate."""
-	exact = quote_amount(amount, currency)
-	if not viewer_currency or currency not in OTHER_CURRENCY:
-		return exact
+	"""A quote's amount for a customer, in their own currency, as the dashboard shows it. An amount
+	in the other currency is converted at the company rate. Without a customer currency it is the
+	amount as quoted."""
+	if not viewer_currency or viewer_currency == currency or currency not in OTHER_CURRENCY:
+		return quote_amount(amount, currency)
 
-	other = OTHER_CURRENCY[currency]
-	rate = USD_TO_INR if other == "INR" else 1 / USD_TO_INR
-	rough = "≈ " + quote_amount(round(flt(amount) * rate), other)
-	return f"{exact} ({rough})" if viewer_currency == currency else f"{rough} ({exact})"
+	rate = USD_TO_INR if viewer_currency == "INR" else 1 / USD_TO_INR
+	return quote_amount(round(flt(amount) * rate), viewer_currency)
 
 
 def customer_currency(user: str) -> str | None:
@@ -270,7 +267,7 @@ def send_hired_email(project: str) -> None:
 
 
 def offer_line(row, viewer_currency: str | None = None) -> str:
-	"""A quote as one line: ₹8,75,000 · 8 weeks. A customer's currency adds the other currency."""
+	"""A quote as one line: ₹8,75,000 · 8 weeks, in the customer's currency when one is given."""
 	offer = quote_amount_for(row.amount, row.currency, viewer_currency)
 	return offer + " · " + _("{0} weeks").format(row.timeline_weeks) if row.timeline_weeks else offer
 
