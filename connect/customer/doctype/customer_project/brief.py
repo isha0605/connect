@@ -14,11 +14,13 @@ def send_requirements_update(doc, customer: str, changes: list[str]) -> int:
 	the earlier version is flagged until the partner confirms it or quotes again. Returns how
 	many partners got it."""
 	card = {**requirement_card(doc, customer), "update": True, "changes": changes}
-	line = _("Requirements updated · Changed: {0}").format(", ".join(_(change) for change in changes))
+	changed = ", ".join(_(change) for change in changes)
+	line = _("Requirements updated · Changed: {0}").format(changed)
+	customer_line = _("You updated the requirements · Changed: {0}").format(changed)
 	quotes = get_update_recipients(doc.name)
 	for name in quotes:
 		quote = frappe.get_doc("Project Quote", name)
-		frappe.get_doc("Connect Thread", quote.thread).post_system_message(line)
+		frappe.get_doc("Connect Thread", quote.thread).post_system_message(line, customer_line)
 		quote.brief_message = _post_card(quote.thread, doc.user, card)
 		quote.quoted_before_update = int(bool(quote.amount) and quote.status in QUOTED_STATUSES)
 		# A system step of the customer's edit; update_requirements checked the project is theirs.
@@ -130,20 +132,24 @@ def requirement_rows(doc, company) -> list[dict]:
 	Requirements dialog shows, on the project page and from each card in a chat."""
 	criteria = get_partner_criteria(doc)
 	today = [answer_label("operations", doc.operations), _uses(doc)]
-	size = answer_label("employees", company.company_size) if company else ""
-	industries = company.get_industries() if company else []
 	rows = [
-		(_("Budget"), doc.budget),
-		(_("Go live"), doc.timeline),
 		(_("Apps"), _listed(criteria["apps"])),
+		(_("Budget"), doc.budget),
+		(_("Timeline"), doc.timeline),
 		(_("Today"), ". ".join(filter(None, today))),
-		(_("To fix"), ", ".join(filter(None, (answer_label("problems", p) for p in frappe.parse_json(doc.problems) or [])))),
-		(
-			_("Company"),
-			" · ".join(filter(None, [_listed(industries), size and _("{0} employees").format(size), company and company.country])),
-		),
+		(_("To fix"), "\n".join(_problems(doc))),
+		(_("Company"), _company_line(company)),
 	]
 	return [{"label": label, "text": text} for label, text in rows if text]
+
+
+def _company_line(company) -> str:
+	""""Northwind · Chemical Manufacturing · 11 to 50 people", as Pragati's design reads."""
+	if not company:
+		return ""
+	size = answer_label("employees", company.company_size)
+	people = size and _("{0} people").format(size)
+	return " · ".join(filter(None, [company.customer_name, _listed(company.get_industries()), people]))
 
 
 def _listed(values: list[str], joiner: str | None = None) -> str:
