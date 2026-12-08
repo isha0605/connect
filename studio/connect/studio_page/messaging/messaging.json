@@ -8950,15 +8950,21 @@
            "baseStyles": {
             "display": "flex",
             "justifyContent": "center",
-            "maxWidth": "100%"
+            "maxWidth": "100%",
+            "alignItems": "center",
+            "flex": "1",
+            "minHeight": "0px",
+            "width": "100%"
            },
            "componentId": "file-preview-image",
-           "componentName": "HTML",
+           "componentName": "ChatFilePreview",
            "componentProps": {
-            "html": "<img src=\"{{ previewFile ? previewFile.attachment : '' }}\" alt=\"{{ previewFile ? escapeHtmlAttr(previewFile.file_name) : '' }}\" style=\"display:block;max-width:80%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:8px;\" />"
+            "file": "{{ previewFile }}"
            },
            "componentSlots": {},
-           "visibilityCondition": "previewFile && isImageFile(previewFile)"
+           "visibilityCondition": "hasPreview",
+           "blockName": "ChatFilePreview",
+           "isCustomVueComponent": true
           },
           {
            "baseStyles": {
@@ -8990,7 +8996,7 @@
            "componentProps": {},
            "componentSlots": {},
            "originalElement": "div",
-           "visibilityCondition": "!previewFile || !isImageFile(previewFile)"
+           "visibilityCondition": "!hasPreview"
           },
           {
            "baseStyles": {
@@ -9006,7 +9012,7 @@
             "text": "{{ previewFile ? previewFile.file_name : '' }}"
            },
            "componentSlots": {},
-           "visibilityCondition": "!previewFile || !isImageFile(previewFile)"
+           "visibilityCondition": "!hasPreview"
           },
           {
            "baseStyles": {
@@ -9020,7 +9026,7 @@
             "text": "No preview available"
            },
            "componentSlots": {},
-           "visibilityCondition": "!previewFile || !isImageFile(previewFile)"
+           "visibilityCondition": "!hasPreview"
           },
           {
            "baseStyles": {
@@ -9042,7 +9048,7 @@
             "variant": "solid"
            },
            "componentSlots": {},
-           "visibilityCondition": "!previewFile || !isImageFile(previewFile)"
+           "visibilityCondition": "!hasPreview"
           }
          ],
          "componentId": "file-preview-body",
@@ -15374,7 +15380,7 @@
  "frappe_app": "connect",
  "idx": 1,
  "is_standard": 1,
- "modified": "2026-12-07 19:00:00.000000",
+ "modified": "2026-12-08 14:39:33.000000",
  "modified_by": "tridots@example.com",
  "name": "messaging",
  "owner": "Administrator",

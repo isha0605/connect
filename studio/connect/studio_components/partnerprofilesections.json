@@ -704,6 +704,23 @@
               "componentSlots": {},
               "isCustomVueComponent": true,
               "visibilityCondition": "isEditing"
+             },
+             {
+              "baseStyles": {
+               "color": "var(--ink-gray-5)",
+               "fontSize": "13px",
+               "fontWeight": "420",
+               "letterSpacing": "0.02em",
+               "lineHeight": "20px"
+              },
+              "componentId": "edit-languages-hint",
+              "componentName": "TextBlock",
+              "componentProps": {
+               "tag": "p",
+               "text": "The languages your team can work in with customers."
+              },
+              "componentSlots": {},
+              "visibilityCondition": "isEditing"
              }
             ],
             "componentId": "details-languages",
@@ -1124,6 +1141,23 @@
                 ]
                }
               },
+              "visibilityCondition": "isEditing"
+             },
+             {
+              "baseStyles": {
+               "color": "var(--ink-gray-5)",
+               "fontSize": "13px",
+               "fontWeight": "420",
+               "letterSpacing": "0.02em",
+               "lineHeight": "20px"
+              },
+              "componentId": "edit-rate-hint",
+              "componentName": "TextBlock",
+              "componentProps": {
+               "tag": "p",
+               "text": "Your usual hourly rate for implementation work."
+              },
+              "componentSlots": {},
               "visibilityCondition": "isEditing"
              }
             ],
@@ -1651,6 +1685,23 @@
               },
               "componentSlots": {},
               "isCustomVueComponent": true,
+              "visibilityCondition": "isEditing"
+             },
+             {
+              "baseStyles": {
+               "color": "var(--ink-gray-5)",
+               "fontSize": "13px",
+               "fontWeight": "420",
+               "letterSpacing": "0.02em",
+               "lineHeight": "20px"
+              },
+              "componentId": "edit-migrations-hint",
+              "componentName": "TextBlock",
+              "componentProps": {
+               "tag": "p",
+               "text": "Systems you have moved customers off, such as Tally or SAP."
+              },
+              "componentSlots": {},
               "visibilityCondition": "isEditing"
              }
             ],
@@ -2244,31 +2295,63 @@
              "size": "sm",
              "type": "textarea",
              "variant": "subtle",
-             "aria-label": "Why work with us and who should work with us"
+             "aria-label": "Why work with us and who should work with us",
+             "placeholder": "We help mid-size manufacturers move to ERPNext…"
             },
             "componentSlots": {}
            },
            {
             "baseStyles": {
-             "color": "{{ isOver('why_choose_them') ? 'var(--ink-red-7)' : 'var(--ink-gray-5)' }}",
-             "fontSize": "12px",
-             "letterSpacing": "0.02em",
-             "lineHeight": "16px",
-             "marginTop": "4px",
-             "textAlign": "right",
-             "display": "{{ isOver('why_choose_them') ? 'block' : '' }}"
+             "display": "flex",
+             "gap": "12px",
+             "justifyContent": "space-between",
+             "marginTop": "4px"
             },
-            "componentId": "answer-edit-why-choose-them-count",
-            "componentName": "TextBlock",
-            "componentProps": {
-             "tag": "p",
-             "text": "{{ counter('why_choose_them') }}"
-            },
+            "children": [
+             {
+              "baseStyles": {
+               "color": "var(--ink-gray-5)",
+               "fontSize": "13px",
+               "fontWeight": "420",
+               "letterSpacing": "0.02em",
+               "lineHeight": "20px"
+              },
+              "componentId": "answer-edit-why-choose-them-hint",
+              "componentName": "TextBlock",
+              "componentProps": {
+               "tag": "p",
+               "text": "Say what you do best and which customers you suit, such as by size, industry or country."
+              },
+              "componentSlots": {}
+             },
+             {
+              "baseStyles": {
+               "color": "{{ isOver('why_choose_them') ? 'var(--ink-red-7)' : 'var(--ink-gray-5)' }}",
+               "fontSize": "12px",
+               "letterSpacing": "0.02em",
+               "lineHeight": "16px",
+               "textAlign": "right",
+               "display": "{{ isOver('why_choose_them') ? 'block' : '' }}",
+               "flexShrink": "0"
+              },
+              "componentId": "answer-edit-why-choose-them-count",
+              "componentName": "TextBlock",
+              "componentProps": {
+               "tag": "p",
+               "text": "{{ counter('why_choose_them') }}"
+              },
+              "componentSlots": {},
+              "classes": [
+               "hidden",
+               "group-focus-within:block"
+              ]
+             }
+            ],
+            "componentId": "answer-edit-why-choose-them-foot",
+            "componentName": "container",
+            "componentProps": {},
             "componentSlots": {},
-            "classes": [
-             "hidden",
-             "group-focus-within:block"
-            ]
+            "originalElement": "div"
            }
           ],
           "componentId": "answer-edit-why-choose-them-text-col",
@@ -2387,31 +2470,63 @@
              "size": "sm",
              "type": "textarea",
              "variant": "subtle",
-             "aria-label": "How we'll work together"
+             "aria-label": "How we'll work together",
+             "placeholder": "We start with a two-week discovery…"
             },
             "componentSlots": {}
            },
            {
             "baseStyles": {
-             "color": "{{ isOver('how_we_work') ? 'var(--ink-red-7)' : 'var(--ink-gray-5)' }}",
-             "fontSize": "12px",
-             "letterSpacing": "0.02em",
-             "lineHeight": "16px",
-             "marginTop": "4px",
-             "textAlign": "right",
-             "display": "{{ isOver('how_we_work') ? 'block' : '' }}"
+             "display": "flex",
+             "gap": "12px",
+             "justifyContent": "space-between",
+             "marginTop": "4px"
             },
-            "componentId": "answer-edit-how-we-work-count",
-            "componentName": "TextBlock",
-            "componentProps": {
-             "tag": "p",
-             "text": "{{ counter('how_we_work') }}"
-            },
+            "children": [
+             {
+              "baseStyles": {
+               "color": "var(--ink-gray-5)",
+               "fontSize": "13px",
+               "fontWeight": "420",
+               "letterSpacing": "0.02em",
+               "lineHeight": "20px"
+              },
+              "componentId": "answer-edit-how-we-work-hint",
+              "componentName": "TextBlock",
+              "componentProps": {
+               "tag": "p",
+               "text": "Describe the steps from the first call to go-live, and the support you give after launch."
+              },
+              "componentSlots": {}
+             },
+             {
+              "baseStyles": {
+               "color": "{{ isOver('how_we_work') ? 'var(--ink-red-7)' : 'var(--ink-gray-5)' }}",
+               "fontSize": "12px",
+               "letterSpacing": "0.02em",
+               "lineHeight": "16px",
+               "textAlign": "right",
+               "display": "{{ isOver('how_we_work') ? 'block' : '' }}",
+               "flexShrink": "0"
+              },
+              "componentId": "answer-edit-how-we-work-count",
+              "componentName": "TextBlock",
+              "componentProps": {
+               "tag": "p",
+               "text": "{{ counter('how_we_work') }}"
+              },
+              "componentSlots": {},
+              "classes": [
+               "hidden",
+               "group-focus-within:block"
+              ]
+             }
+            ],
+            "componentId": "answer-edit-how-we-work-foot",
+            "componentName": "container",
+            "componentProps": {},
             "componentSlots": {},
-            "classes": [
-             "hidden",
-             "group-focus-within:block"
-            ]
+            "originalElement": "div"
            }
           ],
           "componentId": "answer-edit-how-we-work-text-col",
@@ -2458,7 +2573,7 @@
  "idx": 0,
  "is_disabled": 0,
  "is_standard": 1,
- "modified": "2026-12-08 13:15:14.000000",
+ "modified": "2026-12-08 16:00:00.000000",
  "modified_by": "Administrator",
  "name": "connect/partnerprofilesections",
  "owner": "Administrator",

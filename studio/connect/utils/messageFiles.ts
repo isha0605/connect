@@ -1,24 +1,28 @@
 // How a file sent in a chat opens when clicked, the same on every page that shows a chat:
-// an image in the page's own viewer, a file the browser shows itself in a new tab, and
-// anything else (a .pptx, .docx, .zip) as a download. A tab can't show those: it would only
-// flash open and save the file under the server's on-disk name. HTML and SVG never open in a
-// tab or the viewer: on Connect's own domain, an uploaded one could run script as the viewer.
+// an image, video, audio or PDF in the page's own viewer, so the chat stays in the same window,
+// and anything else (a .pptx, .docx, .csv, .zip) as a download. HTML and SVG never open in the
+// viewer: on Connect's own domain, an uploaded one could run script as the viewer.
 
-export type FileOpening = "viewer" | "tab" | "download"
+export type FileOpening = "viewer" | "download"
+export type PreviewKind = "image" | "video" | "audio" | "document"
 
-const IMAGE_TYPE = /^image\/(png|jpe?g|gif|webp)$/
-const TAB_TYPE = /^(video\/|audio\/|text\/(plain|csv)$|application\/pdf$)/
-const IMAGE_EXTENSION = /\.(png|jpe?g|gif|webp)$/i
-const TAB_EXTENSION = /\.(pdf|mp4|webm|mov|mp3|wav|ogg|txt|csv)$/i
+type ChatFile = { file_type?: string; file_name?: string; attachment?: string }
 
-/** Decided by the stored MIME type, or by the name for an older message without one. */
-export function getFileOpening(file: { file_type?: string; file_name?: string; attachment?: string }): FileOpening {
+// Each kind by its MIME type, or by the name for an older message without one.
+const PREVIEW_KINDS: { kind: PreviewKind; type: RegExp; extension: RegExp }[] = [
+	{ kind: "image", type: /^image\/(png|jpe?g|gif|webp)$/, extension: /\.(png|jpe?g|gif|webp)$/i },
+	{ kind: "video", type: /^video\/(mp4|webm|quicktime)$/, extension: /\.(mp4|webm|mov)$/i },
+	{ kind: "audio", type: /^audio\//, extension: /\.(mp3|wav|ogg)$/i },
+	{ kind: "document", type: /^(application\/pdf|text\/plain)$/, extension: /\.(pdf|txt)$/i },
+]
+
+/** What the viewer shows for a file (see ChatFilePreview.vue); null for a file it can't show. */
+export function getPreviewKind(file: ChatFile): PreviewKind | null {
 	const name = file.file_name || file.attachment || ""
-	if (file.file_type ? IMAGE_TYPE.test(file.file_type) : IMAGE_EXTENSION.test(name)) return "viewer"
-	if (file.file_type ? TAB_TYPE.test(file.file_type) : TAB_EXTENSION.test(name)) return "tab"
-	return "download"
+	const match = PREVIEW_KINDS.find((row) => (file.file_type ? row.type.test(file.file_type) : row.extension.test(name)))
+	return match ? match.kind : null
 }
 
-export function openInNewTab(url: string) {
-	window.open(url, "_blank", "noopener")
+export function getFileOpening(file: ChatFile): FileOpening {
+	return getPreviewKind(file) ? "viewer" : "download"
 }
