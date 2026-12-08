@@ -549,6 +549,44 @@
                      "visibilityCondition": "dataItem.kind === 'shared'"
                     },
                     {
+                     "componentId": "cd-msg-event",
+                     "componentName": "container",
+                     "originalElement": "div",
+                     "componentProps": {},
+                     "classes": [
+                      "mt-6",
+                      "text-center",
+                      "text-ink-gray-5"
+                     ],
+                     "visibilityCondition": "dataItem.kind === 'event'",
+                     "children": [
+                      {
+                       "componentId": "cd-msg-event-head",
+                       "componentName": "TextBlock",
+                       "classes": [
+                        "text-ink-gray-7"
+                       ],
+                       "componentProps": {
+                        "fontSize": "text-p-sm",
+                        "tag": "span",
+                        "text": "{{ dataItem.eventHead }}"
+                       }
+                      },
+                      {
+                       "componentId": "cd-msg-event-rest",
+                       "componentName": "TextBlock",
+                       "classes": [
+                        "whitespace-pre-wrap"
+                       ],
+                       "componentProps": {
+                        "fontSize": "text-p-sm",
+                        "tag": "span",
+                        "text": "{{ dataItem.eventRest }}"
+                       }
+                      }
+                     ]
+                    },
+                    {
                      "children": [
                       {
                        "classes": [
@@ -1679,7 +1717,7 @@
                      "componentName": "container",
                      "componentProps": {},
                      "originalElement": "div",
-                     "visibilityCondition": "dataItem.kind !== 'shared'"
+                     "visibilityCondition": "dataItem.kind !== 'shared' && dataItem.kind !== 'event'"
                     }
                    ],
                    "componentId": "cd-msg",
@@ -4712,7 +4750,6 @@
          "componentProps": {
           "label": "Meeting link",
           "placeholder": "https://meet.google.com/…",
-          "description": "Paste a Google Meet, Zoom or Teams link.",
           "modelValue": {
            "$type": "variable",
            "name": "meetingForm.link"
@@ -4741,7 +4778,7 @@
          "componentProps": {
           "fontSize": "text-p-sm",
           "tag": "p",
-          "text": "The customer gets the invite in your conversation and by email, with a calendar file."
+          "text": "Sent to the customer in chat and by email, with a calendar invite."
          }
         },
         {
@@ -5924,5 +5961,5 @@
  "resources": [],
  "route": "/customers/:customer_id",
  "studio_app": "connect",
- "modified": "2026-12-08 14:39:33.000000"
+ "modified": "2026-12-08 22:30:00.000000"
 }

@@ -2,6 +2,8 @@
 // partner on Connect (connect.api.partner_customers). Their sites and MRR come from Frappe Cloud,
 // demo data until Connect can read them (is_demo).
 
+import { capitalizeFirst } from "@app/utils/partnerLeads"
+
 // Awaiting approval until the team approves linking the customer's Frappe Cloud account.
 export const AWAITING_APPROVAL = "Awaiting approval"
 
@@ -25,8 +27,8 @@ export const isAwaitingApproval = (customer) => customer.stage === AWAITING_APPR
 // A customer as the server sends it, in the shape the pages read.
 export const toCustomer = (row) => ({
 	id: row.name,
-	name: row.company,
-	contact: row.contact || "",
+	name: capitalizeFirst(row.company),
+	contact: capitalizeFirst(row.contact),
 	email: row.email || "",
 	phone: row.phone || "",
 	industry: row.industry || "",

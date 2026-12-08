@@ -32,14 +32,13 @@ const ownerLabel = (member) => {
 }
 
 // The lead's title is its newest requirement. With several, a badge beside it counts them all.
-export const leadTitle = (lead) => lead.project_name
+export const leadTitle = (lead) => capitalizeFirst(lead.project_name)
 export const requirementBadge = (lead) => (lead.requirement_count > 1 ? String(lead.requirement_count) : "")
 
-// The badge's tooltip names them, newest first: "3 requirements: erp, p2, billing".
-const NAMED = 5
-export function requirementTooltip(lead) {
-	const names = lead.requirement_names || []
-	const shown = names.slice(0, NAMED).join(", ")
-	const rest = names.length > NAMED ? ` and ${names.length - NAMED} more` : ""
-	return `${lead.requirement_count} requirements: ${shown}${rest}`
+// The badge's tooltip: how many requirements this company has shared.
+export const requirementTooltip = (lead) => `${lead.requirement_count} requirements shared`
+
+export function capitalizeFirst(text) {
+	const value = String(text || "")
+	return value.charAt(0).toUpperCase() + value.slice(1)
 }

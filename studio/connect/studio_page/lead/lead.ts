@@ -228,8 +228,21 @@ export default function setup(context) {
 		}
 	}
 
+	// A brief's Requirements button: the card's own version, read only, as the customer sees it.
+	const requirementsOpen = ref(false)
+	const requirementsCard = ref(null)
+	function viewRequirements(message) {
+		requirementsCard.value = message.card
+		requirementsOpen.value = true
+	}
+
+	function viewLatestRequirements() {
+		requirementsCard.value = lead.value?.requirementCard || null
+		requirementsOpen.value = true
+	}
+
 	// ── The panel ───────────────────────────────────────────────────────────
-	const openSections = ref({ lead: true, requirements: true, project: true, company: true })
+	const openSections = ref({ lead: true, project: true, company: true })
 	function toggleSection(key) {
 		openSections.value = { ...openSections.value, [key]: !openSections.value[key] }
 	}
@@ -264,6 +277,10 @@ export default function setup(context) {
 
 	return {
 		myContext: useMyContext(),
+		requirementsOpen,
+		requirementsCard,
+		viewRequirements,
+		viewLatestRequirements,
 		lead,
 		loading,
 		closed,
@@ -283,8 +300,6 @@ export default function setup(context) {
 		canInviteCrmOwner,
 		inviting,
 		inviteCrmOwner,
-		requirementRows: computed(() => lead.value?.requirements || []),
-		requirementsTitle: computed(() => `Requirements (${lead.value?.requirements.length || 0})`),
 		tab,
 		tabs: TABS,
 		sideOpen,
@@ -328,11 +343,8 @@ function toLead(lead) {
 		id: lead.name,
 		title: leadTitle(lead),
 		project: lead.project_name,
-		scope: lead.scope,
-		budget: lead.budget,
-		industry: lead.industry,
 		projectRows: lead.project_rows,
-		askedFor: lead.asked_for,
+		requirementCard: lead.requirement_card,
 		stage: lead.stage,
 		// The customer's own reasons when their decline lost the lead, else the lead's lost reason.
 		lostReason: lead.declined_reason || lead.lost_reason,

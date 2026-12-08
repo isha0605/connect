@@ -1,11 +1,15 @@
 # Copyright (c) 2026, Isha and contributors
 # For license information, please see license.txt
 
+import re
+from difflib import SequenceMatcher
+
 import frappe
 from frappe import _
 from frappe.query_builder import Order
 
 from connect.crm_integration import crm_settings
+from connect.customer.doctype.customer_project.answers import answer_label
 from connect.customer.doctype.customer_project.brief import requirement_card
 from connect.customer.doctype.customer_project.reasons import reasons_text
 from connect.notifications import _message_preview_text
@@ -22,7 +26,7 @@ from connect.partner.doctype.partner_customer.customer_records import (
 	log_follow_up,
 	notes_of,
 )
-from connect.customer.doctype.project_quote.project_quote import CUSTOMER_DECLINED_LOST_REASON
+from connect.customer.doctype.project_quote.project_quote import CUSTOMER_DECLINED_LOST_REASON, capitalize_first
 from connect.partner.doctype.partner_lead.partner_lead import CLOSED_STAGES
 from connect.permissions import _check_can_write, _has_partner_access, _is_partner_admin, _my_partner_with_access
 
@@ -39,6 +43,9 @@ REQUIREMENT_STATUSES = {
 	"Hired": "Hired you",
 	"Hire Declined": "Hire declined",
 }
+
+# A description compared word by word, its spaces kept so it reads back unchanged.
+WORD_OR_SPACE = re.compile(r"\S+|\s+")
 
 
 def my_leads() -> dict:
@@ -348,7 +355,7 @@ def _crm_owner(row) -> dict:
 
 
 def _company(row) -> str:
-	return row.customer_name or row.customer
+	return capitalize_first(row.customer_name or row.customer)
 
 
 def _brief_card(requirement, customer: str) -> dict:
@@ -362,23 +369,23 @@ def _brief_card(requirement, customer: str) -> dict:
 
 
 def _brief_fields(card: dict) -> dict:
+	"""The latest requirements as the side panel's Project rows, in Pragati's order, and the
+	card itself for View requirements."""
 	apps = card.get("apps")
+	size = answer_label("employees", card.get("company_size"))
 	rows = [
-		(_("Budget"), card.get("budget")),
-		(_("Industry"), card.get("industry")),
-		(_("Country"), card.get("country")),
-		(_("Size"), card.get("company_size")),
 		(_("Apps"), ", ".join(apps) if isinstance(apps, list) else apps),
-		(_("Current operations"), card.get("current_situation")),
-		(_("Go live"), card.get("timeline")),
-		(_("Delivery"), card.get("delivery_preference")),
+		(_("Budget"), card.get("budget")),
+		(_("Timeline"), card.get("timeline")),
+		(_("Industry"), card.get("industry")),
+		(_("Size"), size and _("{0} people").format(size)),
 	]
 	return {
 		"scope": _scope(card),
 		"budget": card.get("budget"),
 		"industry": card.get("industry"),
 		"project_rows": [[label, value] for label, value in rows if value],
-		"asked_for": [card["partner_brief"]] if card.get("partner_brief") else [],
+		"requirement_card": card or None,
 	}
 
 
@@ -387,8 +394,10 @@ def _scope(card: dict) -> str:
 
 
 def _contact(user: str) -> dict:
-	contact = frappe.db.get_value("User", user, ["full_name", "email", "mobile_no"], as_dict=True) or {}
-	return {"name": contact.get("full_name"), "email": contact.get("email"), "phone": contact.get("mobile_no")}
+	contact = frappe.db.get_value("User", user, ["full_name", "email", "mobile_no", "phone"], as_dict=True) or {}
+	# Sign-up keeps the number in `phone`; `mobile_no` is only set from the Desk.
+	phone = contact.get("mobile_no") or contact.get("phone")
+	return {"name": capitalize_first(contact.get("full_name")), "email": contact.get("email"), "phone": phone}
 
 
 def lead_messages(thread: str, partner_side: set[str], requirements: list) -> list[dict]:
@@ -408,7 +417,7 @@ def lead_messages(thread: str, partner_side: set[str], requirements: list) -> li
 		order_by="creation asc",
 	)
 	names = _user_names({message.sender for message in messages})
-	return [
+	rows = [
 		{
 			"id": message.name,
 			"from": "you" if message.sender in partner_side else "them",
@@ -420,6 +429,46 @@ def lead_messages(thread: str, partner_side: set[str], requirements: list) -> li
 		}
 		for message in messages
 	]
+	_mark_updates(rows)
+	return rows
+
+
+def _mark_updates(rows: list[dict]):
+	"""Each updated brief shows what changed since the project's card before it: its description's
+	added and removed words, and each row's old value for the Requirements dialog."""
+	previous = {}
+	for row in rows:
+		if row.get("kind") != "brief":
+			continue
+		card = row["card"]
+		before = previous.get(card.get("project"))
+		if card.get("update") and before:
+			row["scope_changes"] = _diff_words(_scope(before), row["scope"])
+			old_rows = {line["label"]: line["text"] for line in before.get("rows") or []}
+			row["card"] = {**card, "previous_rows": old_rows}
+		previous[card.get("project")] = card
+
+
+def _diff_words(old: str, new: str) -> list[dict]:
+	"""`new` against `old`, word by word: runs of kept, added and removed text, in reading order."""
+	before, after = WORD_OR_SPACE.findall(old), WORD_OR_SPACE.findall(new)
+	parts = []
+	for tag, i1, i2, j1, j2 in SequenceMatcher(None, before, after, autojunk=False).get_opcodes():
+		if tag == "equal":
+			_add_part(parts, "".join(after[j1:j2]), "")
+			continue
+		_add_part(parts, "".join(before[i1:i2]), "removed")
+		_add_part(parts, "".join(after[j1:j2]), "added")
+	return parts
+
+
+def _add_part(parts: list[dict], text: str, change: str):
+	if not text.strip() and change:
+		return
+	if parts and parts[-1]["change"] == change:
+		parts[-1]["text"] += text
+	else:
+		parts.append({"text": text, "change": change})
 
 
 def _message_body(message) -> dict:
@@ -432,6 +481,8 @@ def _message_body(message) -> dict:
 			"scope": _scope(card),
 			"budget": card.get("budget"),
 			"industry": card.get("industry"),
+			# The whole card, for the Requirements dialog, as the customer reads it.
+			"card": card,
 		}
 	if message.message_type == "Quote":
 		quote = frappe.parse_json(message.content or "{}") or {}
@@ -479,6 +530,9 @@ def _message_body(message) -> dict:
 		}
 	if message.message_type == "Text":
 		return {"kind": "text", "text": message.content}
+	if message.message_type == "System":
+		# A line between the messages, as Messages shows it: the partner's wording, never the customer's.
+		return {"kind": "event", "text": message.content}
 	return {"kind": "text", "text": _message_preview_text(message)}
 
 

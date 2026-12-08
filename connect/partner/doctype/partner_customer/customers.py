@@ -142,7 +142,7 @@ def _customer_query(partner: str):
 			Record.converted_on, Record.creation, Record.billing_by, Record.linked_on,
 			Customer.customer_name, Customer.country,
 			Project.project_name,
-			Contact.full_name.as_("contact"), Contact.email, Contact.mobile_no.as_("phone"),
+			Contact.full_name.as_("contact"), Contact.email, Contact.mobile_no, Contact.phone,
 			Owner.full_name.as_("assigned_to_name"),
 		)
 		.where(Record.partner == partner)
@@ -198,7 +198,8 @@ def _customer_dict(row, billing: dict) -> dict:
 		"converted_on": row.converted_on,
 		"contact": row.contact,
 		"email": row.email,
-		"phone": row.phone,
+		# Sign-up keeps the number in `phone`; `mobile_no` is only set from the Desk.
+		"phone": row.mobile_no or row.phone,
 		"industry": row.industry,
 		"country": row.country,
 		"billing_by": row.billing_by,

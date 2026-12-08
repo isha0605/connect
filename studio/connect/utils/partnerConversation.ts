@@ -7,6 +7,7 @@
 import { computed, onScopeDispose, ref, watch } from "vue"
 import { setConfig, useFileUpload } from "frappe-ui"
 import { useMessageTemplates } from "@app/utils/messageTemplates"
+import { capitalizeFirst } from "@app/utils/partnerLeads"
 import { getFileOpening, getPreviewKind } from "@app/utils/messageFiles"
 import {
 	MEETING_DURATIONS,
@@ -30,6 +31,8 @@ const HIRE_STATUS_LABELS = { "Hire Requested": "Waiting for your answer", Hired:
 const escapeHtml = (text) => String(text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
 const paragraphs = (text) => escapeHtml(text).split("\n").map((line) => `<p>${line}</p>`).join("")
 const FILE_TYPES = ".pdf,.docx,.pptx,image/*"
+// An updated brief's description: its new words marked green, its removed ones struck through.
+const CHANGE_CLASSES = { added: "rounded-1 bg-surface-green-2 text-ink-green-6", removed: "text-ink-gray-5 line-through" }
 
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
 const minutesOfDay = (hhmm) => {
@@ -121,6 +124,8 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 		const followUps = toFollowUpRows(current.follow_ups || [])
 		return (current.messages || []).map((m) => ({
 			...m,
+			// A name typed in lower case at sign-up still reads as a name.
+			author: capitalizeFirst(m.author),
 			time: clockOrDate(toTime(m.at)),
 			isYou: m.from === "you",
 			// P for the partner's side, C for the customer's: who wrote is plain at a glance.
@@ -129,6 +134,8 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 			// a file, and a quote's brochure
 			...(m.attachment ? fileCard(m) : {}),
 			body: messageBody(m),
+			scopeHtml: m.kind === "brief" ? scopeHtml(m) : "",
+			...(m.kind === "event" ? eventLine(m.text, clockOrDate(toTime(m.at))) : {}),
 			price: m.amount ? formatMoney(m.amount, m.currency) : "",
 			weeksLabel: m.weeks ? `about ${m.weeks} weeks` : "",
 			hireStatus: m.kind === "hire" ? hireStatusLabel(m) : "",
@@ -521,4 +528,25 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 		declineHire,
 		closeDeclineHire: () => (declineHireOpen.value = false),
 	}
+}
+
+// The brief's description as HTML: plain, or with what an update changed (scope_changes). Spaces
+// stay outside the marks, and a word swapped for another keeps a space between the two.
+function scopeHtml(message) {
+	const parts = message.scope_changes || [{ text: message.scope, change: "" }]
+	return parts
+		.map((part, index) => {
+			if (!part.change) return escapeHtml(part.text)
+			const [, lead, body, trail] = part.text.match(/^(\s*)([\s\S]*?)(\s*)$/)
+			const gap = part.change === "removed" && parts[index + 1]?.change === "added" && !trail ? " " : ""
+			return `${lead}<span class="${CHANGE_CLASSES[part.change]}">${escapeHtml(body)}</span>${trail}${gap}`
+		})
+		.join("")
+}
+
+// A system line as Pragati's design reads it: what happened a shade darker, then its details and
+// the time. "Requirements updated · Changed: budget" splits at its first " · ".
+function eventLine(text, time) {
+	const [head, ...rest] = String(text || "").split(" · ")
+	return { eventHead: head, eventRest: [...rest, time].map((part) => ` · ${part}`).join("") }
 }
