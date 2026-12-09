@@ -121,7 +121,7 @@ class IntegrationTestDeclineBrief(IntegrationTestCase):
 
 		mail, html = sent_email(send_partner_declined_email, self.quote)
 		self.assertEqual(mail["recipients"], [BUYER])
-		self.assertEqual(mail["subject"], "_Test Decline Partner isn't taking up Batch tracking")
+		self.assertEqual(mail["subject"], "_Test Decline Partner declined Batch tracking")
 		for part in ("Budget too low", "Our minimum is 10L", "Open your project"):
 			self.assertIn(part, html)
 
