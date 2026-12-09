@@ -332,6 +332,16 @@ class IntegrationTestCRMSync(IntegrationTestCase):
 			body, "<b>Requirement</b><br>Company: Digitalis<br>Apps: HR and Payroll<br>Go live: 30 days"
 		)
 
+	def test_a_synced_brief_links_to_where_the_partner_answers_it(self):
+		self.say(BUYER, frappe.as_json({"company_name": "Digitalis"}), message_type="Requirement")
+		crm = FakeCRM(users=[CONSULTANT_ONE])
+		with patch(
+			"connect.customer.doctype.project_quote.leads.thread_page", return_value="/leads/PL-TEST"
+		) as thread_page:
+			self.sync(crm)
+		thread_page.assert_called_with(self.thread)
+		self.assertIn("/connect/leads/PL-TEST", crm.posted("/api/resource/Communication")[0]["content"])
+
 	def test_a_crm_reply_is_posted_as_the_consultant_who_sent_it(self):
 		self.assertEqual(reply_author(self.thread, self.partner, f"Rahul <{CONSULTANT_ONE}>"), CONSULTANT_ONE)
 
