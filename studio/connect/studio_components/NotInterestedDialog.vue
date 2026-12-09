@@ -18,7 +18,7 @@ const props = defineProps({
 	noteLabel: { type: String, default: "Note to them (optional)" },
 	notePlaceholder: { type: String, default: "Anything else they should know" },
 	// The server's limit for the note; 0 for none.
-	noteLimit: { type: Number, default: 300 },
+	noteLimit: { type: Number, default: 0 },
 	loading: { type: Boolean, default: false },
 	// A label over the reasons, marked required.
 	reasonsLabel: { type: String, default: "" },

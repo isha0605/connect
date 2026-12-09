@@ -64,9 +64,9 @@ class ConnectThread(Document):
 		message.flags.silent = is_silent
 		message.insert(ignore_permissions=True)
 
-	def post_text_message(self, content: str):
+	def post_text_message(self, content: str, is_silent: bool = False):
 		"""A message from the caller, posted for them by an action they took, such as declining a quote.
-		It asks nothing, so it starts no reply clock."""
+		It asks nothing, so it starts no reply clock. A silent message rings no bell."""
 		message = frappe.get_doc({
 			"doctype": "Connect Message",
 			"thread": self.name,
@@ -75,6 +75,7 @@ class ConnectThread(Document):
 			"content": content,
 		})
 		message.flags.starts_no_reply_clock = True
+		message.flags.silent = is_silent
 		# The action's own permission check already ran; a viewer-only member still gets it posted.
 		message.insert(ignore_permissions=True)
 

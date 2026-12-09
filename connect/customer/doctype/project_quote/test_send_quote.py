@@ -149,15 +149,24 @@ class IntegrationTestSendQuote(IntegrationTestCase):
 		self.assertEqual(messages[0].customer_content, f"{PARTNER} sent a quote")
 		self.assertEqual(messages[3].customer_content, f"{PARTNER} updated the quote")
 		self.assertEqual(messages[1].name, card)
-		self.assertEqual(frappe.parse_json(messages[1].content)["note"], "")
+		# The note is in the chat once, as a message; the brief keeps it for emails and the quote list.
+		self.assertNotIn("note", frappe.parse_json(messages[1].content))
+		self.assertEqual(frappe.db.get_value("Project Quote", self.quote, "note"), "")
+
+	def test_the_brief_keeps_the_note(self):
+		self.quote_as(SALES, note="  Includes data migration.  ")
+		self.assertEqual(frappe.db.get_value("Project Quote", self.quote, "note"), "Includes data migration.")
 
 	def test_each_quote_rings_one_bell(self):
 		# The first quote is announced by the project; an update, which keeps the status, by its line.
-		with patch("connect.notifications._notify_by_bell") as bell:
-			self.quote_as(SALES, note="")
-			self.assertEqual([call.args[0].message_type for call in bell.call_args_list], [])
+		# The note is a chat message that rings no bell of its own.
+		project_notice = "connect.customer.doctype.customer_project.project_notifications.notify_customer"
+		with patch("connect.notifications._notify_by_bell") as bell, patch(project_notice) as notice:
+			self.quote_as(SALES, note="Includes data migration.")
+			self.assertEqual((notice.call_count, bell.call_count), (1, 0))
 
-			self.quote_as(SALES, amount=350000, note="")
+			self.quote_as(SALES, amount=350000, note="Now with training.")
+			self.assertEqual(notice.call_count, 1)
 			self.assertEqual([call.args[0].message_type for call in bell.call_args_list], ["System"])
 
 	def test_a_brief_to_quote_carries_its_customer(self):

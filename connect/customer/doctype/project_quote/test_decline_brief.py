@@ -103,6 +103,13 @@ class IntegrationTestDeclineBrief(IntegrationTestCase):
 		self.assertEqual(row.partner_declined_reasons, "Budget too low\nTimeline too short")
 		self.assertEqual(row.partner_declined_note, note.strip())
 
+	def test_a_decline_rings_one_bell(self):
+		# The project notification announces it; the line and the note ring no bell of their own.
+		project_notice = "connect.customer.doctype.customer_project.project_notifications.notify_customer"
+		with patch("connect.notifications._notify_by_bell") as bell, patch(project_notice) as notice:
+			self.decline_as(SALES, reasons=["Budget too low"], note="Our minimum is 10L")
+		self.assertEqual((notice.call_count, bell.call_count), (1, 0))
+
 	def queued_emails(self, action) -> list[str]:
 		with patch("frappe.enqueue") as enqueue:
 			action()
@@ -114,7 +121,7 @@ class IntegrationTestDeclineBrief(IntegrationTestCase):
 
 		mail, html = sent_email(send_partner_declined_email, self.quote)
 		self.assertEqual(mail["recipients"], [BUYER])
-		self.assertEqual(mail["subject"], "_Test Decline Partner isn't taking up Batch tracking")
+		self.assertEqual(mail["subject"], "_Test Decline Partner declined Batch tracking")
 		for part in ("Budget too low", "Our minimum is 10L", "Open your project"):
 			self.assertIn(part, html)
 

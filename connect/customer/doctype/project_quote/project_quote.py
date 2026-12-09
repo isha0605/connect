@@ -126,7 +126,7 @@ class ProjectQuote(Document):
 		# Whoever quotes answers the customer's questions about it, so they join the thread.
 		ensure_partner_member(self.thread, user, user)
 		self._post_quote_line(is_update=bool(self.quote_message))
-		message = post_quote(self, user, amount, weeks, "", brochure_file)
+		message = post_quote(self, user, amount, weeks, note, brochure_file)
 		self._post_note(note)
 		return message
 
@@ -151,16 +151,8 @@ class ProjectQuote(Document):
 		note = (note or "").strip()
 		if not note or not self.thread:
 			return
-		# The caller's access to this partner's briefs was checked by the action that called this.
-		frappe.get_doc(
-			{
-				"doctype": "Connect Message",
-				"thread": self.thread,
-				"sender": frappe.session.user,
-				"message_type": "Text",
-				"content": note,
-			}
-		).insert(ignore_permissions=True)
+		# The action's own line or notification already told the customer, so the note rings no bell.
+		frappe.get_doc("Connect Thread", self.thread).post_text_message(note, is_silent=True)
 
 	def _partner_company(self) -> str:
 		return frappe.db.get_value("Partner", self.partner, "company_name") or self.partner
@@ -245,7 +237,8 @@ class ProjectQuote(Document):
 		person = frappe.utils.get_fullname(frappe.session.user)
 		message = _("{0} declined · {1}").format(person, reasons)
 		customer_message = _("{0} declined · {1}").format(self._partner_company(), reasons)
-		frappe.get_doc("Connect Thread", self.thread).post_system_message(message, customer_message)
+		# The customer's project notification announces the decline, so its line rings no bell.
+		frappe.get_doc("Connect Thread", self.thread).post_system_message(message, customer_message, is_silent=True)
 
 	def _post_customer_decline(self):
 		"""The customer's reasons as their own message, so both sides read them in the chat."""
@@ -336,8 +329,8 @@ class ProjectQuote(Document):
 
 def post_quote(quote, sender: str, amount: float, weeks: int, note: str, brochure=None) -> str:
 	"""Posts the Quote card in the brief's thread as `sender` and records the quote on the brief.
-	A brochure File goes on the card as its attachment. The demo quotes use it too, so both look
-	the same to the customer."""
+	A brochure File goes on the card as its attachment. The note stays on the brief for emails and
+	the quote list; the chat shows it as the sender's own message, not on the card."""
 	# A card, not a typed message; send_quote checked the sender may quote for this partner.
 	message = frappe.get_doc(
 		{
@@ -352,7 +345,6 @@ def post_quote(quote, sender: str, amount: float, weeks: int, note: str, brochur
 					"amount": amount,
 					"currency": quote.currency,
 					"weeks": weeks,
-					"note": note,
 				}
 			),
 			**_brochure_fields(brochure),

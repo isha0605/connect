@@ -56,7 +56,7 @@ def notify_quote_update(quote) -> None:
 	elif quote.status == "Partner Declined":
 		notify_customer(
 			project,
-			_("{0} is not available to take on new clients").format(company_name(quote.partner)),
+			_("{0} declined your brief").format(company_name(quote.partner)),
 			quote.get_partner_decline_text() or project.project_name,
 		)
 		_enqueue_email("send_partner_declined_email", quote=quote.name)
@@ -198,7 +198,7 @@ def send_hire_declined_email(quote: str) -> None:
 
 
 def send_partner_declined_email(quote: str) -> None:
-	"""Background job: tells the customer a partner said Not interested to their brief, and why."""
+	"""Background job: tells the customer a partner declined their brief, and why."""
 	row = frappe.get_doc("Project Quote", quote)
 	if row.status != "Partner Declined":
 		return
@@ -206,10 +206,8 @@ def send_partner_declined_email(quote: str) -> None:
 	partner = company_name(row.partner)
 	send_decision_email(
 		project.user,
-		subject=_("{0} isn't taking up {1}").format(partner, project.project_name),
-		intro=_("{0} said they're not interested in this project. Other partners who got your brief can still quote.").format(
-			partner
-		),
+		subject=_("{0} declined {1}").format(partner, project.project_name),
+		intro=_("{0} declined your brief. Other partners who got it can still quote.").format(partner),
 		rows=[
 			(_("Project"), project.project_name),
 			(_("Reason"), reasons_text(row.partner_declined_reasons)),
