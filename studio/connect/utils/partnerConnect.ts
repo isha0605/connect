@@ -17,6 +17,8 @@ import { useMyContext } from "@app/utils/myContext"
 const CONNECT_QUERY = "connect"
 const CONNECT_NAME_QUERY = "connect_name"
 
+const MESSAGES_ROUTE = "/messaging"
+
 const NO_COMPANY = "Sign in with your company account to connect with a partner."
 
 function isGuest(me) {
@@ -39,17 +41,30 @@ export function partnerConnect(context) {
 	const contactPartner = ref(null)
 	const contactProjects = ref([])
 
+	function showContactDialog(partner, projects) {
+		contactPartner.value = partner
+		contactProjects.value = projects
+		contactDialogOpen.value = true
+	}
+
+	// One project, already sent to this partner: nothing to pick or send, so open their chat
+	// at its Requirement card.
+	function openSentOrContact(partner, projects) {
+		return call("connect.api.projects.get_sent_brief", { project: projects[0].project, partner: partner.name }).then(
+			(sent) => {
+				if (!sent) return showContactDialog(partner, projects)
+				router.push({ path: MESSAGES_ROUTE, query: { thread: sent.thread, message: sent.message } })
+			},
+		)
+	}
+
 	function openContact(partner) {
 		call("connect.api.projects.list_projects")
 			.then((rows) => {
 				const projects = (rows || []).filter(isContactable)
-				if (!projects.length) {
-					dialog.openNewProject(partner)
-					return
-				}
-				contactPartner.value = partner
-				contactProjects.value = projects
-				contactDialogOpen.value = true
+				if (!projects.length) return dialog.openNewProject(partner)
+				if (projects.length === 1) return openSentOrContact(partner, projects)
+				showContactDialog(partner, projects)
 			})
 			.catch(() => toast.error("Couldn't load your projects. Try again."))
 	}

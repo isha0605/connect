@@ -311,12 +311,8 @@ class IntegrationTestEmailCodeSignIn(IntegrationTestCase):
 
 		self.assertEqual(landing_page(email), "/connect/customers")
 
-	def test_a_buyer_lands_on_home_once_it_is_published(self):
-		email = self.known_user()
-		with patch("connect.auth.accounts.home_is_published", return_value=True):
-			self.assertEqual(landing_page(email), "/connect/home")
-		with patch("connect.auth.accounts.home_is_published", return_value=False):
-			self.assertEqual(landing_page(email), "/connect/partner-directory")
+	def test_a_customer_lands_on_the_partner_directory(self):
+		self.assertEqual(landing_page(self.known_user()), "/connect/partner-directory")
 
 	# ---- Consultants ----
 

@@ -197,7 +197,7 @@ def _sync_thread(thread):
 	messages = frappe.get_all(
 		"Connect Message",
 		filters={"thread": thread, **unsynced_message_filters()},
-		fields=["name", "sender", "message_type", "content", "attachment", "file_name", "creation"],
+		fields=["name", "thread", "sender", "message_type", "content", "attachment", "file_name", "creation"],
 		order_by="creation asc",
 	)
 	if not messages:

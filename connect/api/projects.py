@@ -22,6 +22,13 @@ def start_project_with_partner(partner, project=None, answers=None, note=None):
 	return start_project_with_partner(partner, project, answers, note)
 
 
+# Connect with one project: skips the Contact dialog when it already went to this partner.
+@frappe.whitelist()
+def get_sent_brief(project, partner):
+	from connect.customer.doctype.customer_project.customer_project import get_sent_brief
+	return get_sent_brief(project, partner)
+
+
 @frappe.whitelist()
 def get_project(name):
 	from connect.customer.doctype.customer_project.customer_project import get_project

@@ -223,7 +223,7 @@ def enforce_signup_limit():
 def landing_page(user, next_path=None):
 	"""The page asked for, if it's one of ours; else by who they are: a Frappe consultant to
 	Messaging, a partner to their partner home (a partner still applying to Partner Onboarding),
-	anyone else Home."""
+	a customer to the partner directory."""
 	if is_own_path(next_path):
 		return next_path
 	if CONSULTANT_ROLE in frappe.get_roles(user):
@@ -233,12 +233,7 @@ def landing_page(user, next_path=None):
 	membership = get_current_membership(user)
 	if membership:
 		return "/connect" + partner_access(membership)["home_route"]
-	return "/connect/home" if home_is_published() else "/connect/partner-directory"
-
-
-def home_is_published():
-	"""Home is still a draft for now; until it's published, buyers start on the partner directory."""
-	return bool(frappe.db.get_value("Studio Page", {"route": "/home"}, "published"))
+	return "/connect/partner-directory"
 
 
 def is_own_path(path):
