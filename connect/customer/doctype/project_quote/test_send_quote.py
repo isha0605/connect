@@ -120,9 +120,65 @@ class IntegrationTestSendQuote(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_value("Project Quote", self.quote, "status"), "Awaiting")
 
 	def test_a_quote_needs_an_amount_and_a_sensible_timeline(self):
-		for values in ({"amount": 0}, {"weeks": 0}, {"weeks": 105}, {"note": "x" * 301}):
+		for values in ({"amount": 0}, {"weeks": 0}, {"weeks": 105}):
 			self.assertRaises(frappe.ValidationError, self.quote_as, OWNER, **values)
 		self.assertEqual(frappe.db.get_value("Project Quote", self.quote, "status"), "Awaiting")
+
+	def test_the_thread_reads_who_quoted_then_the_card_then_the_note(self):
+		# A note has no length limit: it is a chat message, not part of the card.
+		note = "Includes data migration. " * 20
+		card = self.quote_as(SALES, note=note)
+		self.quote_as(OWNER, amount=350000, note="")
+
+		messages = frappe.get_all(
+			"Connect Message",
+			filters={"thread": self.thread, "message_type": ["in", ("System", "Quote", "Text")]},
+			fields=["name", "message_type", "sender", "content", "customer_content"],
+			order_by="creation asc",
+		)
+		self.assertEqual(
+			[(row.message_type, row.content if row.message_type != "Quote" else "") for row in messages],
+			[
+				("System", f"{frappe.utils.get_fullname(SALES)} sent a quote"),
+				("Quote", ""),
+				("Text", note.strip()),
+				("System", f"{frappe.utils.get_fullname(OWNER)} updated the quote"),
+				("Quote", ""),
+			],
+		)
+		self.assertEqual(messages[0].customer_content, f"{PARTNER} sent a quote")
+		self.assertEqual(messages[3].customer_content, f"{PARTNER} updated the quote")
+		self.assertEqual(messages[1].name, card)
+		# The note is in the chat once, as a message; the brief keeps it for emails and the quote list.
+		self.assertNotIn("note", frappe.parse_json(messages[1].content))
+		self.assertEqual(frappe.db.get_value("Project Quote", self.quote, "note"), "")
+
+	def test_the_brief_keeps_the_note(self):
+		self.quote_as(SALES, note="  Includes data migration.  ")
+		self.assertEqual(frappe.db.get_value("Project Quote", self.quote, "note"), "Includes data migration.")
+
+	def test_each_quote_rings_one_bell(self):
+		# The first quote is announced by the project; an update, which keeps the status, by its line.
+		# The note is a chat message that rings no bell of its own.
+		project_notice = "connect.customer.doctype.customer_project.project_notifications.notify_customer"
+		with patch("connect.notifications._notify_by_bell") as bell, patch(project_notice) as notice:
+			self.quote_as(SALES, note="Includes data migration.")
+			self.assertEqual((notice.call_count, bell.call_count), (1, 0))
+
+			self.quote_as(SALES, amount=350000, note="Now with training.")
+			self.assertEqual(notice.call_count, 1)
+			self.assertEqual([call.args[0].message_type for call in bell.call_args_list], ["System"])
+
+	def test_a_brief_to_quote_carries_its_customer(self):
+		frappe.set_user(SALES)
+		brief = quotable_briefs(self.thread)[0]
+
+		customer = frappe.db.get_value("Customer Team Member", {"user": BUYER}, "customer")
+		self.assertEqual(brief.company_name, frappe.db.get_value("Customer", customer, "customer_name"))
+		self.assertEqual(brief.thread, self.thread)
+		for key in ("country", "industries", "apps", "company_size", "budget", "description"):
+			self.assertIn(key, brief)
+		self.assertIsInstance(brief.industries, list)
 
 	def test_a_quote_carries_its_brochure(self):
 		brochure = self.upload_as(SALES)
