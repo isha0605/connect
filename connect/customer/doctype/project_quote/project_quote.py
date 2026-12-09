@@ -126,7 +126,7 @@ class ProjectQuote(Document):
 		# Whoever quotes answers the customer's questions about it, so they join the thread.
 		ensure_partner_member(self.thread, user, user)
 		self._post_quote_line(is_update=bool(self.quote_message))
-		message = post_quote(self, user, amount, weeks, "", brochure_file)
+		message = post_quote(self, user, amount, weeks, note, brochure_file)
 		self._post_note(note)
 		return message
 
@@ -336,8 +336,8 @@ class ProjectQuote(Document):
 
 def post_quote(quote, sender: str, amount: float, weeks: int, note: str, brochure=None) -> str:
 	"""Posts the Quote card in the brief's thread as `sender` and records the quote on the brief.
-	A brochure File goes on the card as its attachment. The demo quotes use it too, so both look
-	the same to the customer."""
+	A brochure File goes on the card as its attachment. The note stays on the brief for emails and
+	the quote list; the chat shows it as the sender's own message, not on the card."""
 	# A card, not a typed message; send_quote checked the sender may quote for this partner.
 	message = frappe.get_doc(
 		{
@@ -352,7 +352,6 @@ def post_quote(quote, sender: str, amount: float, weeks: int, note: str, brochur
 					"amount": amount,
 					"currency": quote.currency,
 					"weeks": weeks,
-					"note": note,
 				}
 			),
 			**_brochure_fields(brochure),
