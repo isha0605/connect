@@ -2866,751 +2866,105 @@
          "baseStyles": {}
         },
         {
-         "baseStyles": {
-          "scrollbarColor": "var(--outline-gray-3) transparent",
-          "scrollbarWidth": "thin"
-         },
+         "baseStyles": {},
          "children": [
           {
-           "children": [
-            {
-             "componentId": "cd-aside-avatar",
-             "componentName": "Avatar",
-             "componentProps": {
-              "label": "{{ customer.name }}",
-              "shape": "square",
-              "size": "3xl"
-             }
-            },
-            {
-             "children": [
-              {
-               "classes": [
-                "truncate",
-                "font-medium",
-                "text-ink-gray-9"
-               ],
-               "componentId": "cd-aside-name",
-               "componentName": "TextBlock",
-               "componentProps": {
-                "fontSize": "text-3xl",
-                "tag": "p",
-                "text": "{{ customer.name }}"
-               }
-              },
-              {
-               "children": [
-                {
-                 "componentId": "cd-aside-mail",
-                 "componentName": "Button",
-                 "componentProps": {
-                  "aria-label": "{{ emailTooltip }}",
-                  "href": "{{ emailHref }}",
-                  "icon": "lucide-mail",
-                  "tooltip": "{{ emailTooltip }}"
-                 },
-                 "visibilityCondition": "customer.email"
-                },
-                {
-                 "componentEvents": {
-                  "click": {
-                   "action": "Run Script",
-                   "event": "click",
-                   "script": "copyLink()"
-                  }
-                 },
-                 "componentId": "cd-aside-link",
-                 "componentName": "Button",
-                 "componentProps": {
-                  "aria-label": "Copy link",
-                  "icon": "lucide-link",
-                  "tooltip": "Copy link"
-                 }
-                }
-               ],
-               "classes": [
-                "flex",
-                "gap-1.5"
-               ],
-               "componentId": "cd-aside-actions",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div"
-              }
-             ],
-             "classes": [
-              "flex",
-              "min-w-0",
-              "flex-1",
-              "flex-col",
-              "gap-2.5"
-             ],
-             "componentId": "cd-aside-identity",
-             "componentName": "container",
-             "componentProps": {},
-             "originalElement": "div"
-            }
-           ],
-           "classes": [
-            "flex",
-            "items-center",
-            "gap-5",
-            "border-b",
-            "border-outline-gray-1",
-            "p-5"
-           ],
-           "componentId": "cd-aside-head",
-           "componentName": "container",
+           "blockName": "ConnectScrollArea",
+           "componentId": "cd-aside-scroll-sa",
+           "componentName": "ConnectScrollArea",
            "componentProps": {},
-           "originalElement": "div"
-          },
-          {
-           "children": [
-            {
-             "children": [
+           "baseStyles": {
+            "flex": "1",
+            "minHeight": "0px",
+            "minWidth": "0px"
+           },
+           "componentSlots": {
+            "default": {
+             "parentBlockId": "cd-aside-scroll-sa",
+             "slotContent": [
               {
-               "baseStyles": {
-                "transform": "{{ openSections.contact ? 'rotate(90deg)' : 'none' }}"
-               },
-               "classes": [
-                "size-4",
-                "text-ink-gray-5",
-                "transition-transform",
-                "duration-300"
-               ],
-               "componentId": "cd-sec-contact-chevron",
-               "componentName": "Icon",
-               "componentProps": {
-                "icon": "lucide-chevron-right"
-               }
-              },
-              {
-               "classes": [
-                "font-semibold",
-                "text-ink-gray-9"
-               ],
-               "componentId": "cd-sec-contact-title",
-               "componentName": "TextBlock",
-               "componentProps": {
-                "fontSize": "text-base",
-                "tag": "span",
-                "text": "Contact"
-               }
-              }
-             ],
-             "classes": [
-              "flex",
-              "h-8",
-              "w-full",
-              "cursor-pointer",
-              "select-none",
-              "items-center",
-              "gap-2",
-              "rounded",
-              "px-2"
-             ],
-             "componentEvents": {
-              "click": {
-               "action": "Run Script",
-               "event": "click",
-               "script": "toggleSection('contact')"
-              }
-             },
-             "componentId": "cd-sec-contact-head",
-             "componentName": "container",
-             "componentProps": {},
-             "originalElement": "div"
-            },
-            {
-             "children": [
-              {
-               "children": [
-                {
-                 "classes": [
-                  "flex",
-                  "min-h-7",
-                  "w-1/3",
-                  "min-w-20",
-                  "shrink-0",
-                  "items-center",
-                  "break-words",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "cd-f-contact-label",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-sm",
-                  "tag": "span",
-                  "text": "Name"
-                 }
-                },
-                {
-                 "children": [
-                  {
-                   "componentEvents": {
-                    "blur": {
-                     "action": "Run Script",
-                     "event": "blur",
-                     "script": "commit('contact')"
-                    },
-                    "keydown": {
-                     "action": "Run Script",
-                     "event": "keydown",
-                     "script": "eventArgs[0].key === 'Enter' && eventArgs[0].target.blur()"
-                    }
-                   },
-                   "componentId": "cd-f-contact-input",
-                   "componentName": "TextInput",
-                   "componentProps": {
-                    "aria-label": "Name",
-                    "modelValue": {
-                     "$type": "variable",
-                     "name": "draft.contact"
-                    },
-                    "placeholder": "Add name",
-                    "type": "text",
-                    "variant": "ghost"
-                   }
-                  }
-                 ],
-                 "classes": [
-                  "grid",
-                  "min-h-7",
-                  "min-w-0",
-                  "flex-1",
-                  "items-center",
-                  "text-base",
-                  "text-ink-gray-8"
-                 ],
-                 "componentId": "cd-f-contact-value",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                }
-               ],
-               "classes": [
-                "flex",
-                "items-start",
-                "gap-2",
-                "px-3",
-                "leading-5"
-               ],
-               "componentId": "cd-f-contact",
+               "componentId": "cd-aside-scroll",
                "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div"
-              },
-              {
-               "children": [
-                {
-                 "classes": [
-                  "flex",
-                  "min-h-7",
-                  "w-1/3",
-                  "min-w-20",
-                  "shrink-0",
-                  "items-center",
-                  "break-words",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "cd-f-email-label",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-sm",
-                  "tag": "span",
-                  "text": "Email"
-                 }
-                },
-                {
-                 "children": [
-                  {
-                   "componentEvents": {
-                    "blur": {
-                     "action": "Run Script",
-                     "event": "blur",
-                     "script": "commit('email')"
-                    },
-                    "keydown": {
-                     "action": "Run Script",
-                     "event": "keydown",
-                     "script": "eventArgs[0].key === 'Enter' && eventArgs[0].target.blur()"
-                    }
-                   },
-                   "componentId": "cd-f-email-input",
-                   "componentName": "TextInput",
-                   "componentProps": {
-                    "aria-label": "Email",
-                    "modelValue": {
-                     "$type": "variable",
-                     "name": "draft.email"
-                    },
-                    "placeholder": "Add email",
-                    "type": "email",
-                    "variant": "ghost"
-                   }
-                  }
-                 ],
-                 "classes": [
-                  "grid",
-                  "min-h-7",
-                  "min-w-0",
-                  "flex-1",
-                  "items-center",
-                  "text-base",
-                  "text-ink-gray-8"
-                 ],
-                 "componentId": "cd-f-email-value",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                }
-               ],
+               "originalElement": "div",
                "classes": [
-                "flex",
-                "items-start",
-                "gap-2",
-                "px-3",
-                "leading-5"
+                "pb-10"
                ],
-               "componentId": "cd-f-email",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div"
-              },
-              {
-               "children": [
-                {
-                 "classes": [
-                  "flex",
-                  "min-h-7",
-                  "w-1/3",
-                  "min-w-20",
-                  "shrink-0",
-                  "items-center",
-                  "break-words",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "cd-f-phone-label",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-sm",
-                  "tag": "span",
-                  "text": "Phone"
-                 }
-                },
-                {
-                 "children": [
-                  {
-                   "componentEvents": {
-                    "blur": {
-                     "action": "Run Script",
-                     "event": "blur",
-                     "script": "commit('phone')"
-                    },
-                    "keydown": {
-                     "action": "Run Script",
-                     "event": "keydown",
-                     "script": "eventArgs[0].key === 'Enter' && eventArgs[0].target.blur()"
-                    }
-                   },
-                   "componentId": "cd-f-phone-input",
-                   "componentName": "TextInput",
-                   "componentProps": {
-                    "aria-label": "Phone",
-                    "modelValue": {
-                     "$type": "variable",
-                     "name": "draft.phone"
-                    },
-                    "placeholder": "Add phone",
-                    "type": "tel",
-                    "variant": "ghost"
-                   }
-                  }
-                 ],
-                 "classes": [
-                  "grid",
-                  "min-h-7",
-                  "min-w-0",
-                  "flex-1",
-                  "items-center",
-                  "text-base",
-                  "text-ink-gray-8"
-                 ],
-                 "componentId": "cd-f-phone-value",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                }
-               ],
-               "classes": [
-                "flex",
-                "items-start",
-                "gap-2",
-                "px-3",
-                "leading-5"
-               ],
-               "componentId": "cd-f-phone",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div"
-              }
-             ],
-             "classes": [
-              "mt-3",
-              "flex",
-              "flex-col",
-              "gap-2"
-             ],
-             "componentId": "cd-sec-contact-body",
-             "componentName": "container",
-             "componentProps": {},
-             "originalElement": "div",
-             "visibilityCondition": "openSections.contact"
-            }
-           ],
-           "classes": [
-            "border-b",
-            "border-outline-gray-1",
-            "p-3",
-            "last:border-b-0"
-           ],
-           "componentId": "cd-sec-contact",
-           "componentName": "container",
-           "componentProps": {},
-           "originalElement": "div"
-          },
-          {
-           "children": [
-            {
-             "children": [
-              {
-               "baseStyles": {
-                "transform": "{{ openSections.details ? 'rotate(90deg)' : 'none' }}"
-               },
-               "classes": [
-                "size-4",
-                "text-ink-gray-5",
-                "transition-transform",
-                "duration-300"
-               ],
-               "componentId": "cd-sec-details-chevron",
-               "componentName": "Icon",
-               "componentProps": {
-                "icon": "lucide-chevron-right"
-               }
-              },
-              {
-               "classes": [
-                "font-semibold",
-                "text-ink-gray-9"
-               ],
-               "componentId": "cd-sec-details-title",
-               "componentName": "TextBlock",
-               "componentProps": {
-                "fontSize": "text-base",
-                "tag": "span",
-                "text": "Details"
-               }
-              }
-             ],
-             "classes": [
-              "flex",
-              "h-8",
-              "w-full",
-              "cursor-pointer",
-              "select-none",
-              "items-center",
-              "gap-2",
-              "rounded",
-              "px-2"
-             ],
-             "componentEvents": {
-              "click": {
-               "action": "Run Script",
-               "event": "click",
-               "script": "toggleSection('details')"
-              }
-             },
-             "componentId": "cd-sec-details-head",
-             "componentName": "container",
-             "componentProps": {},
-             "originalElement": "div"
-            },
-            {
-             "children": [
-              {
-               "children": [
-                {
-                 "classes": [
-                  "flex",
-                  "min-h-7",
-                  "w-1/3",
-                  "min-w-20",
-                  "shrink-0",
-                  "items-center",
-                  "break-words",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "cd-f-industry-label",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-sm",
-                  "tag": "span",
-                  "text": "Industry"
-                 }
-                },
-                {
-                 "children": [
-                  {
-                   "componentEvents": {
-                    "blur": {
-                     "action": "Run Script",
-                     "event": "blur",
-                     "script": "commit('industry')"
-                    },
-                    "keydown": {
-                     "action": "Run Script",
-                     "event": "keydown",
-                     "script": "eventArgs[0].key === 'Enter' && eventArgs[0].target.blur()"
-                    }
-                   },
-                   "componentId": "cd-f-industry-input",
-                   "componentName": "TextInput",
-                   "componentProps": {
-                    "aria-label": "Industry",
-                    "modelValue": {
-                     "$type": "variable",
-                     "name": "draft.industry"
-                    },
-                    "placeholder": "Add industry",
-                    "type": "text",
-                    "variant": "ghost"
-                   }
-                  }
-                 ],
-                 "classes": [
-                  "grid",
-                  "min-h-7",
-                  "min-w-0",
-                  "flex-1",
-                  "items-center",
-                  "text-base",
-                  "text-ink-gray-8"
-                 ],
-                 "componentId": "cd-f-industry-value",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                }
-               ],
-               "classes": [
-                "flex",
-                "items-start",
-                "gap-2",
-                "px-3",
-                "leading-5"
-               ],
-               "componentId": "cd-f-industry",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div"
-              },
-              {
-               "children": [
-                {
-                 "classes": [
-                  "flex",
-                  "min-h-7",
-                  "w-1/3",
-                  "min-w-20",
-                  "shrink-0",
-                  "items-center",
-                  "break-words",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "cd-f-country-label",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-sm",
-                  "tag": "span",
-                  "text": "Country"
-                 }
-                },
-                {
-                 "children": [
-                  {
-                   "componentEvents": {
-                    "blur": {
-                     "action": "Run Script",
-                     "event": "blur",
-                     "script": "commit('country')"
-                    },
-                    "keydown": {
-                     "action": "Run Script",
-                     "event": "keydown",
-                     "script": "eventArgs[0].key === 'Enter' && eventArgs[0].target.blur()"
-                    }
-                   },
-                   "componentId": "cd-f-country-input",
-                   "componentName": "TextInput",
-                   "componentProps": {
-                    "aria-label": "Country",
-                    "modelValue": {
-                     "$type": "variable",
-                     "name": "draft.country"
-                    },
-                    "placeholder": "Add country",
-                    "type": "text",
-                    "variant": "ghost"
-                   }
-                  }
-                 ],
-                 "classes": [
-                  "grid",
-                  "min-h-7",
-                  "min-w-0",
-                  "flex-1",
-                  "items-center",
-                  "text-base",
-                  "text-ink-gray-8"
-                 ],
-                 "componentId": "cd-f-country-value",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                }
-               ],
-               "classes": [
-                "flex",
-                "items-start",
-                "gap-2",
-                "px-3",
-                "leading-5"
-               ],
-               "componentId": "cd-f-country",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div"
-              },
-              {
-               "children": [
-                {
-                 "classes": [
-                  "flex",
-                  "min-h-7",
-                  "w-1/3",
-                  "min-w-20",
-                  "shrink-0",
-                  "items-center",
-                  "break-words",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "cd-f-source-label",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-sm",
-                  "tag": "span",
-                  "text": "Source"
-                 }
-                },
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "truncate",
-                    "px-2",
-                    "text-ink-gray-8"
-                   ],
-                   "componentId": "cd-f-source-text",
-                   "componentName": "TextBlock",
-                   "componentProps": {
-                    "fontSize": "text-base",
-                    "tag": "span",
-                    "text": "{{ sourceLabel }}"
-                   }
-                  }
-                 ],
-                 "classes": [
-                  "grid",
-                  "min-h-7",
-                  "min-w-0",
-                  "flex-1",
-                  "items-center",
-                  "text-base",
-                  "text-ink-gray-8"
-                 ],
-                 "componentId": "cd-f-source-value",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                }
-               ],
-               "classes": [
-                "flex",
-                "items-start",
-                "gap-2",
-                "px-3",
-                "leading-5"
-               ],
-               "componentId": "cd-f-source",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div"
-              },
-              {
                "children": [
                 {
                  "children": [
                   {
-                   "classes": [
-                    "flex",
-                    "min-h-7",
-                    "w-1/3",
-                    "min-w-20",
-                    "shrink-0",
-                    "items-center",
-                    "break-words",
-                    "text-ink-gray-5"
-                   ],
-                   "componentId": "cd-f-owner-label",
-                   "componentName": "TextBlock",
+                   "componentId": "cd-aside-avatar",
+                   "componentName": "Avatar",
                    "componentProps": {
-                    "fontSize": "text-sm",
-                    "tag": "span",
-                    "text": "Owner"
+                    "label": "{{ customer.name }}",
+                    "shape": "square",
+                    "size": "3xl"
                    }
                   },
                   {
                    "children": [
                     {
+                     "classes": [
+                      "truncate",
+                      "font-medium",
+                      "text-ink-gray-9"
+                     ],
+                     "componentId": "cd-aside-name",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-3xl",
+                      "tag": "p",
+                      "text": "{{ customer.name }}"
+                     }
+                    },
+                    {
                      "children": [
                       {
-                       "componentId": "cd-f-owner-btn",
+                       "componentId": "cd-aside-mail",
                        "componentName": "Button",
                        "componentProps": {
-                        "iconRight": "lucide-chevron-down",
-                        "label": "{{ ownerName }}",
-                        "variant": "ghost"
+                        "aria-label": "{{ emailTooltip }}",
+                        "href": "{{ emailHref }}",
+                        "icon": "lucide-mail",
+                        "tooltip": "{{ emailTooltip }}"
+                       },
+                       "visibilityCondition": "customer.email"
+                      },
+                      {
+                       "componentEvents": {
+                        "click": {
+                         "action": "Run Script",
+                         "event": "click",
+                         "script": "copyLink()"
+                        }
+                       },
+                       "componentId": "cd-aside-link",
+                       "componentName": "Button",
+                       "componentProps": {
+                        "aria-label": "Copy link",
+                        "icon": "lucide-link",
+                        "tooltip": "Copy link"
                        }
                       }
                      ],
-                     "componentId": "cd-f-owner-menu",
-                     "componentName": "Dropdown",
-                     "componentProps": {
-                      "options": "{{ ownerMenu }}"
-                     }
+                     "classes": [
+                      "flex",
+                      "gap-1.5"
+                     ],
+                     "componentId": "cd-aside-actions",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div"
                     }
                    ],
                    "classes": [
-                    "grid",
-                    "min-h-7",
+                    "flex",
                     "min-w-0",
                     "flex-1",
-                    "items-center",
-                    "text-base",
-                    "text-ink-gray-8"
+                    "flex-col",
+                    "gap-2.5"
                    ],
-                   "componentId": "cd-f-owner-value",
+                   "componentId": "cd-aside-identity",
                    "componentName": "container",
                    "componentProps": {},
                    "originalElement": "div"
@@ -3618,360 +2972,1034 @@
                  ],
                  "classes": [
                   "flex",
-                  "items-start",
-                  "gap-2",
-                  "px-3",
-                  "leading-5"
+                  "items-center",
+                  "gap-5",
+                  "border-b",
+                  "border-outline-gray-1",
+                  "p-5"
                  ],
-                 "componentId": "cd-f-owner",
+                 "componentId": "cd-aside-head",
                  "componentName": "container",
                  "componentProps": {},
                  "originalElement": "div"
-                }
-               ],
-               "classes": [
-                "sm:hidden"
-               ],
-               "componentId": "cd-f-owner-phone",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div"
-              }
-             ],
-             "classes": [
-              "mt-3",
-              "flex",
-              "flex-col",
-              "gap-2"
-             ],
-             "componentId": "cd-sec-details-body",
-             "componentName": "container",
-             "componentProps": {},
-             "originalElement": "div",
-             "visibilityCondition": "openSections.details"
-            }
-           ],
-           "classes": [
-            "border-b",
-            "border-outline-gray-1",
-            "p-3",
-            "last:border-b-0"
-           ],
-           "componentId": "cd-sec-details",
-           "componentName": "container",
-           "componentProps": {},
-           "originalElement": "div"
-          },
-          {
-           "children": [
-            {
-             "children": [
-              {
-               "baseStyles": {
-                "transform": "{{ openSections.billing ? 'rotate(90deg)' : 'none' }}"
-               },
-               "classes": [
-                "size-4",
-                "text-ink-gray-5",
-                "transition-transform",
-                "duration-300"
-               ],
-               "componentId": "cd-sec-billing-chevron",
-               "componentName": "Icon",
-               "componentProps": {
-                "icon": "lucide-chevron-right"
-               }
-              },
-              {
-               "classes": [
-                "font-semibold",
-                "text-ink-gray-9"
-               ],
-               "componentId": "cd-sec-billing-title",
-               "componentName": "TextBlock",
-               "componentProps": {
-                "fontSize": "text-base",
-                "tag": "span",
-                "text": "Billing"
-               }
-              },
-              {
-               "classes": [
-                "ml-auto"
-               ],
-               "componentId": "cd-billing-demo-tip",
-               "componentName": "Tooltip",
-               "componentProps": {
-                "text": "Sample numbers until Connect reads them from Frappe Cloud."
-               },
-               "componentSlots": {},
-               "visibilityCondition": "isDemo",
-               "children": [
+                },
                 {
-                 "componentId": "cd-billing-demo",
-                 "componentName": "Badge",
-                 "componentProps": {
-                  "label": "Demo data",
-                  "theme": "amber",
-                  "variant": "subtle"
-                 }
+                 "children": [
+                  {
+                   "children": [
+                    {
+                     "baseStyles": {
+                      "transform": "{{ openSections.contact ? 'rotate(90deg)' : 'none' }}"
+                     },
+                     "classes": [
+                      "size-4",
+                      "text-ink-gray-5",
+                      "transition-transform",
+                      "duration-300"
+                     ],
+                     "componentId": "cd-sec-contact-chevron",
+                     "componentName": "Icon",
+                     "componentProps": {
+                      "icon": "lucide-chevron-right"
+                     }
+                    },
+                    {
+                     "classes": [
+                      "font-semibold",
+                      "text-ink-gray-9"
+                     ],
+                     "componentId": "cd-sec-contact-title",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-base",
+                      "tag": "span",
+                      "text": "Contact"
+                     }
+                    }
+                   ],
+                   "classes": [
+                    "flex",
+                    "h-8",
+                    "w-full",
+                    "cursor-pointer",
+                    "select-none",
+                    "items-center",
+                    "gap-2",
+                    "rounded",
+                    "px-2"
+                   ],
+                   "componentEvents": {
+                    "click": {
+                     "action": "Run Script",
+                     "event": "click",
+                     "script": "toggleSection('contact')"
+                    }
+                   },
+                   "componentId": "cd-sec-contact-head",
+                   "componentName": "container",
+                   "componentProps": {},
+                   "originalElement": "div"
+                  },
+                  {
+                   "children": [
+                    {
+                     "children": [
+                      {
+                       "classes": [
+                        "flex",
+                        "min-h-7",
+                        "w-1/3",
+                        "min-w-20",
+                        "shrink-0",
+                        "items-center",
+                        "break-words",
+                        "text-ink-gray-5"
+                       ],
+                       "componentId": "cd-f-contact-label",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-sm",
+                        "tag": "span",
+                        "text": "Name"
+                       }
+                      },
+                      {
+                       "children": [
+                        {
+                         "componentEvents": {
+                          "blur": {
+                           "action": "Run Script",
+                           "event": "blur",
+                           "script": "commit('contact')"
+                          },
+                          "keydown": {
+                           "action": "Run Script",
+                           "event": "keydown",
+                           "script": "eventArgs[0].key === 'Enter' && eventArgs[0].target.blur()"
+                          }
+                         },
+                         "componentId": "cd-f-contact-input",
+                         "componentName": "TextInput",
+                         "componentProps": {
+                          "aria-label": "Name",
+                          "modelValue": {
+                           "$type": "variable",
+                           "name": "draft.contact"
+                          },
+                          "placeholder": "Add name",
+                          "type": "text",
+                          "variant": "ghost"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "grid",
+                        "min-h-7",
+                        "min-w-0",
+                        "flex-1",
+                        "items-center",
+                        "text-base",
+                        "text-ink-gray-8"
+                       ],
+                       "componentId": "cd-f-contact-value",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "classes": [
+                      "flex",
+                      "items-start",
+                      "gap-2",
+                      "px-3",
+                      "leading-5"
+                     ],
+                     "componentId": "cd-f-contact",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div"
+                    },
+                    {
+                     "children": [
+                      {
+                       "classes": [
+                        "flex",
+                        "min-h-7",
+                        "w-1/3",
+                        "min-w-20",
+                        "shrink-0",
+                        "items-center",
+                        "break-words",
+                        "text-ink-gray-5"
+                       ],
+                       "componentId": "cd-f-email-label",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-sm",
+                        "tag": "span",
+                        "text": "Email"
+                       }
+                      },
+                      {
+                       "children": [
+                        {
+                         "componentEvents": {
+                          "blur": {
+                           "action": "Run Script",
+                           "event": "blur",
+                           "script": "commit('email')"
+                          },
+                          "keydown": {
+                           "action": "Run Script",
+                           "event": "keydown",
+                           "script": "eventArgs[0].key === 'Enter' && eventArgs[0].target.blur()"
+                          }
+                         },
+                         "componentId": "cd-f-email-input",
+                         "componentName": "TextInput",
+                         "componentProps": {
+                          "aria-label": "Email",
+                          "modelValue": {
+                           "$type": "variable",
+                           "name": "draft.email"
+                          },
+                          "placeholder": "Add email",
+                          "type": "email",
+                          "variant": "ghost"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "grid",
+                        "min-h-7",
+                        "min-w-0",
+                        "flex-1",
+                        "items-center",
+                        "text-base",
+                        "text-ink-gray-8"
+                       ],
+                       "componentId": "cd-f-email-value",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "classes": [
+                      "flex",
+                      "items-start",
+                      "gap-2",
+                      "px-3",
+                      "leading-5"
+                     ],
+                     "componentId": "cd-f-email",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div"
+                    },
+                    {
+                     "children": [
+                      {
+                       "classes": [
+                        "flex",
+                        "min-h-7",
+                        "w-1/3",
+                        "min-w-20",
+                        "shrink-0",
+                        "items-center",
+                        "break-words",
+                        "text-ink-gray-5"
+                       ],
+                       "componentId": "cd-f-phone-label",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-sm",
+                        "tag": "span",
+                        "text": "Phone"
+                       }
+                      },
+                      {
+                       "children": [
+                        {
+                         "componentEvents": {
+                          "blur": {
+                           "action": "Run Script",
+                           "event": "blur",
+                           "script": "commit('phone')"
+                          },
+                          "keydown": {
+                           "action": "Run Script",
+                           "event": "keydown",
+                           "script": "eventArgs[0].key === 'Enter' && eventArgs[0].target.blur()"
+                          }
+                         },
+                         "componentId": "cd-f-phone-input",
+                         "componentName": "TextInput",
+                         "componentProps": {
+                          "aria-label": "Phone",
+                          "modelValue": {
+                           "$type": "variable",
+                           "name": "draft.phone"
+                          },
+                          "placeholder": "Add phone",
+                          "type": "tel",
+                          "variant": "ghost"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "grid",
+                        "min-h-7",
+                        "min-w-0",
+                        "flex-1",
+                        "items-center",
+                        "text-base",
+                        "text-ink-gray-8"
+                       ],
+                       "componentId": "cd-f-phone-value",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "classes": [
+                      "flex",
+                      "items-start",
+                      "gap-2",
+                      "px-3",
+                      "leading-5"
+                     ],
+                     "componentId": "cd-f-phone",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div"
+                    }
+                   ],
+                   "classes": [
+                    "mt-3",
+                    "flex",
+                    "flex-col",
+                    "gap-2"
+                   ],
+                   "componentId": "cd-sec-contact-body",
+                   "componentName": "container",
+                   "componentProps": {},
+                   "originalElement": "div",
+                   "visibilityCondition": "openSections.contact"
+                  }
+                 ],
+                 "classes": [
+                  "border-b",
+                  "border-outline-gray-1",
+                  "p-3",
+                  "last:border-b-0"
+                 ],
+                 "componentId": "cd-sec-contact",
+                 "componentName": "container",
+                 "componentProps": {},
+                 "originalElement": "div"
+                },
+                {
+                 "children": [
+                  {
+                   "children": [
+                    {
+                     "baseStyles": {
+                      "transform": "{{ openSections.details ? 'rotate(90deg)' : 'none' }}"
+                     },
+                     "classes": [
+                      "size-4",
+                      "text-ink-gray-5",
+                      "transition-transform",
+                      "duration-300"
+                     ],
+                     "componentId": "cd-sec-details-chevron",
+                     "componentName": "Icon",
+                     "componentProps": {
+                      "icon": "lucide-chevron-right"
+                     }
+                    },
+                    {
+                     "classes": [
+                      "font-semibold",
+                      "text-ink-gray-9"
+                     ],
+                     "componentId": "cd-sec-details-title",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-base",
+                      "tag": "span",
+                      "text": "Details"
+                     }
+                    }
+                   ],
+                   "classes": [
+                    "flex",
+                    "h-8",
+                    "w-full",
+                    "cursor-pointer",
+                    "select-none",
+                    "items-center",
+                    "gap-2",
+                    "rounded",
+                    "px-2"
+                   ],
+                   "componentEvents": {
+                    "click": {
+                     "action": "Run Script",
+                     "event": "click",
+                     "script": "toggleSection('details')"
+                    }
+                   },
+                   "componentId": "cd-sec-details-head",
+                   "componentName": "container",
+                   "componentProps": {},
+                   "originalElement": "div"
+                  },
+                  {
+                   "children": [
+                    {
+                     "children": [
+                      {
+                       "classes": [
+                        "flex",
+                        "min-h-7",
+                        "w-1/3",
+                        "min-w-20",
+                        "shrink-0",
+                        "items-center",
+                        "break-words",
+                        "text-ink-gray-5"
+                       ],
+                       "componentId": "cd-f-industry-label",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-sm",
+                        "tag": "span",
+                        "text": "Industry"
+                       }
+                      },
+                      {
+                       "children": [
+                        {
+                         "componentEvents": {
+                          "blur": {
+                           "action": "Run Script",
+                           "event": "blur",
+                           "script": "commit('industry')"
+                          },
+                          "keydown": {
+                           "action": "Run Script",
+                           "event": "keydown",
+                           "script": "eventArgs[0].key === 'Enter' && eventArgs[0].target.blur()"
+                          }
+                         },
+                         "componentId": "cd-f-industry-input",
+                         "componentName": "TextInput",
+                         "componentProps": {
+                          "aria-label": "Industry",
+                          "modelValue": {
+                           "$type": "variable",
+                           "name": "draft.industry"
+                          },
+                          "placeholder": "Add industry",
+                          "type": "text",
+                          "variant": "ghost"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "grid",
+                        "min-h-7",
+                        "min-w-0",
+                        "flex-1",
+                        "items-center",
+                        "text-base",
+                        "text-ink-gray-8"
+                       ],
+                       "componentId": "cd-f-industry-value",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "classes": [
+                      "flex",
+                      "items-start",
+                      "gap-2",
+                      "px-3",
+                      "leading-5"
+                     ],
+                     "componentId": "cd-f-industry",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div"
+                    },
+                    {
+                     "children": [
+                      {
+                       "classes": [
+                        "flex",
+                        "min-h-7",
+                        "w-1/3",
+                        "min-w-20",
+                        "shrink-0",
+                        "items-center",
+                        "break-words",
+                        "text-ink-gray-5"
+                       ],
+                       "componentId": "cd-f-country-label",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-sm",
+                        "tag": "span",
+                        "text": "Country"
+                       }
+                      },
+                      {
+                       "children": [
+                        {
+                         "componentEvents": {
+                          "blur": {
+                           "action": "Run Script",
+                           "event": "blur",
+                           "script": "commit('country')"
+                          },
+                          "keydown": {
+                           "action": "Run Script",
+                           "event": "keydown",
+                           "script": "eventArgs[0].key === 'Enter' && eventArgs[0].target.blur()"
+                          }
+                         },
+                         "componentId": "cd-f-country-input",
+                         "componentName": "TextInput",
+                         "componentProps": {
+                          "aria-label": "Country",
+                          "modelValue": {
+                           "$type": "variable",
+                           "name": "draft.country"
+                          },
+                          "placeholder": "Add country",
+                          "type": "text",
+                          "variant": "ghost"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "grid",
+                        "min-h-7",
+                        "min-w-0",
+                        "flex-1",
+                        "items-center",
+                        "text-base",
+                        "text-ink-gray-8"
+                       ],
+                       "componentId": "cd-f-country-value",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "classes": [
+                      "flex",
+                      "items-start",
+                      "gap-2",
+                      "px-3",
+                      "leading-5"
+                     ],
+                     "componentId": "cd-f-country",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div"
+                    },
+                    {
+                     "children": [
+                      {
+                       "classes": [
+                        "flex",
+                        "min-h-7",
+                        "w-1/3",
+                        "min-w-20",
+                        "shrink-0",
+                        "items-center",
+                        "break-words",
+                        "text-ink-gray-5"
+                       ],
+                       "componentId": "cd-f-source-label",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-sm",
+                        "tag": "span",
+                        "text": "Source"
+                       }
+                      },
+                      {
+                       "children": [
+                        {
+                         "classes": [
+                          "truncate",
+                          "px-2",
+                          "text-ink-gray-8"
+                         ],
+                         "componentId": "cd-f-source-text",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "{{ sourceLabel }}"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "grid",
+                        "min-h-7",
+                        "min-w-0",
+                        "flex-1",
+                        "items-center",
+                        "text-base",
+                        "text-ink-gray-8"
+                       ],
+                       "componentId": "cd-f-source-value",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "classes": [
+                      "flex",
+                      "items-start",
+                      "gap-2",
+                      "px-3",
+                      "leading-5"
+                     ],
+                     "componentId": "cd-f-source",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div"
+                    },
+                    {
+                     "children": [
+                      {
+                       "children": [
+                        {
+                         "classes": [
+                          "flex",
+                          "min-h-7",
+                          "w-1/3",
+                          "min-w-20",
+                          "shrink-0",
+                          "items-center",
+                          "break-words",
+                          "text-ink-gray-5"
+                         ],
+                         "componentId": "cd-f-owner-label",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-sm",
+                          "tag": "span",
+                          "text": "Owner"
+                         }
+                        },
+                        {
+                         "children": [
+                          {
+                           "children": [
+                            {
+                             "componentId": "cd-f-owner-btn",
+                             "componentName": "Button",
+                             "componentProps": {
+                              "iconRight": "lucide-chevron-down",
+                              "label": "{{ ownerName }}",
+                              "variant": "ghost"
+                             }
+                            }
+                           ],
+                           "componentId": "cd-f-owner-menu",
+                           "componentName": "Dropdown",
+                           "componentProps": {
+                            "options": "{{ ownerMenu }}"
+                           }
+                          }
+                         ],
+                         "classes": [
+                          "grid",
+                          "min-h-7",
+                          "min-w-0",
+                          "flex-1",
+                          "items-center",
+                          "text-base",
+                          "text-ink-gray-8"
+                         ],
+                         "componentId": "cd-f-owner-value",
+                         "componentName": "container",
+                         "componentProps": {},
+                         "originalElement": "div"
+                        }
+                       ],
+                       "classes": [
+                        "flex",
+                        "items-start",
+                        "gap-2",
+                        "px-3",
+                        "leading-5"
+                       ],
+                       "componentId": "cd-f-owner",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "classes": [
+                      "sm:hidden"
+                     ],
+                     "componentId": "cd-f-owner-phone",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div"
+                    }
+                   ],
+                   "classes": [
+                    "mt-3",
+                    "flex",
+                    "flex-col",
+                    "gap-2"
+                   ],
+                   "componentId": "cd-sec-details-body",
+                   "componentName": "container",
+                   "componentProps": {},
+                   "originalElement": "div",
+                   "visibilityCondition": "openSections.details"
+                  }
+                 ],
+                 "classes": [
+                  "border-b",
+                  "border-outline-gray-1",
+                  "p-3",
+                  "last:border-b-0"
+                 ],
+                 "componentId": "cd-sec-details",
+                 "componentName": "container",
+                 "componentProps": {},
+                 "originalElement": "div"
+                },
+                {
+                 "children": [
+                  {
+                   "children": [
+                    {
+                     "baseStyles": {
+                      "transform": "{{ openSections.billing ? 'rotate(90deg)' : 'none' }}"
+                     },
+                     "classes": [
+                      "size-4",
+                      "text-ink-gray-5",
+                      "transition-transform",
+                      "duration-300"
+                     ],
+                     "componentId": "cd-sec-billing-chevron",
+                     "componentName": "Icon",
+                     "componentProps": {
+                      "icon": "lucide-chevron-right"
+                     }
+                    },
+                    {
+                     "classes": [
+                      "font-semibold",
+                      "text-ink-gray-9"
+                     ],
+                     "componentId": "cd-sec-billing-title",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-base",
+                      "tag": "span",
+                      "text": "Billing"
+                     }
+                    },
+                    {
+                     "classes": [
+                      "ml-auto"
+                     ],
+                     "componentId": "cd-billing-demo-tip",
+                     "componentName": "Tooltip",
+                     "componentProps": {
+                      "text": "Sample numbers until Connect reads them from Frappe Cloud."
+                     },
+                     "componentSlots": {},
+                     "visibilityCondition": "isDemo",
+                     "children": [
+                      {
+                       "componentId": "cd-billing-demo",
+                       "componentName": "Badge",
+                       "componentProps": {
+                        "label": "Demo data",
+                        "theme": "amber",
+                        "variant": "subtle"
+                       }
+                      }
+                     ]
+                    }
+                   ],
+                   "classes": [
+                    "flex",
+                    "h-8",
+                    "w-full",
+                    "cursor-pointer",
+                    "select-none",
+                    "items-center",
+                    "gap-2",
+                    "rounded",
+                    "px-2"
+                   ],
+                   "componentEvents": {
+                    "click": {
+                     "action": "Run Script",
+                     "event": "click",
+                     "script": "toggleSection('billing')"
+                    }
+                   },
+                   "componentId": "cd-sec-billing-head",
+                   "componentName": "container",
+                   "componentProps": {},
+                   "originalElement": "div"
+                  },
+                  {
+                   "children": [
+                    {
+                     "children": [
+                      {
+                       "classes": [
+                        "flex",
+                        "min-h-7",
+                        "w-1/3",
+                        "min-w-20",
+                        "shrink-0",
+                        "items-center",
+                        "break-words",
+                        "text-ink-gray-5"
+                       ],
+                       "componentId": "cd-f-mrr-label",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-sm",
+                        "tag": "span",
+                        "text": "MRR"
+                       }
+                      },
+                      {
+                       "children": [
+                        {
+                         "classes": [
+                          "truncate",
+                          "px-2",
+                          "text-ink-gray-8"
+                         ],
+                         "componentId": "cd-f-mrr-text",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "{{ mrrLabel }}"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "grid",
+                        "min-h-7",
+                        "min-w-0",
+                        "flex-1",
+                        "items-center",
+                        "text-base",
+                        "text-ink-gray-8"
+                       ],
+                       "componentId": "cd-f-mrr-value",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "classes": [
+                      "flex",
+                      "items-start",
+                      "gap-2",
+                      "px-3",
+                      "leading-5"
+                     ],
+                     "componentId": "cd-f-mrr",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div"
+                    },
+                    {
+                     "children": [
+                      {
+                       "classes": [
+                        "flex",
+                        "min-h-7",
+                        "w-1/3",
+                        "min-w-20",
+                        "shrink-0",
+                        "items-center",
+                        "break-words",
+                        "text-ink-gray-5"
+                       ],
+                       "componentId": "cd-f-pays-label",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-sm",
+                        "tag": "span",
+                        "text": "Who pays"
+                       }
+                      },
+                      {
+                       "children": [
+                        {
+                         "classes": [
+                          "truncate",
+                          "px-2",
+                          "text-ink-gray-8"
+                         ],
+                         "componentId": "cd-f-pays-text",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "{{ whoPaysLabel }}"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "grid",
+                        "min-h-7",
+                        "min-w-0",
+                        "flex-1",
+                        "items-center",
+                        "text-base",
+                        "text-ink-gray-8"
+                       ],
+                       "componentId": "cd-f-pays-value",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "classes": [
+                      "flex",
+                      "items-start",
+                      "gap-2",
+                      "px-3",
+                      "leading-5"
+                     ],
+                     "componentId": "cd-f-pays",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div"
+                    },
+                    {
+                     "children": [
+                      {
+                       "classes": [
+                        "flex",
+                        "min-h-7",
+                        "w-1/3",
+                        "min-w-20",
+                        "shrink-0",
+                        "items-center",
+                        "break-words",
+                        "text-ink-gray-5"
+                       ],
+                       "componentId": "cd-f-code-label",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-sm",
+                        "tag": "span",
+                        "text": "Linked"
+                       }
+                      },
+                      {
+                       "children": [
+                        {
+                         "classes": [
+                          "truncate",
+                          "px-2",
+                          "text-ink-gray-8"
+                         ],
+                         "componentId": "cd-f-code-text",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "{{ linkedLabel }}"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "grid",
+                        "min-h-7",
+                        "min-w-0",
+                        "flex-1",
+                        "items-center",
+                        "text-base",
+                        "text-ink-gray-8"
+                       ],
+                       "componentId": "cd-f-code-value",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "classes": [
+                      "flex",
+                      "items-start",
+                      "gap-2",
+                      "px-3",
+                      "leading-5"
+                     ],
+                     "componentId": "cd-f-code",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div"
+                    }
+                   ],
+                   "classes": [
+                    "mt-3",
+                    "flex",
+                    "flex-col",
+                    "gap-2"
+                   ],
+                   "componentId": "cd-sec-billing-body",
+                   "componentName": "container",
+                   "componentProps": {},
+                   "originalElement": "div",
+                   "visibilityCondition": "openSections.billing"
+                  }
+                 ],
+                 "classes": [
+                  "border-b",
+                  "border-outline-gray-1",
+                  "p-3",
+                  "last:border-b-0"
+                 ],
+                 "componentId": "cd-sec-billing",
+                 "componentName": "container",
+                 "componentProps": {},
+                 "originalElement": "div"
                 }
                ]
               }
              ],
-             "classes": [
-              "flex",
-              "h-8",
-              "w-full",
-              "cursor-pointer",
-              "select-none",
-              "items-center",
-              "gap-2",
-              "rounded",
-              "px-2"
-             ],
-             "componentEvents": {
-              "click": {
-               "action": "Run Script",
-               "event": "click",
-               "script": "toggleSection('billing')"
-              }
-             },
-             "componentId": "cd-sec-billing-head",
-             "componentName": "container",
-             "componentProps": {},
-             "originalElement": "div"
-            },
-            {
-             "children": [
-              {
-               "children": [
-                {
-                 "classes": [
-                  "flex",
-                  "min-h-7",
-                  "w-1/3",
-                  "min-w-20",
-                  "shrink-0",
-                  "items-center",
-                  "break-words",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "cd-f-mrr-label",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-sm",
-                  "tag": "span",
-                  "text": "MRR"
-                 }
-                },
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "truncate",
-                    "px-2",
-                    "text-ink-gray-8"
-                   ],
-                   "componentId": "cd-f-mrr-text",
-                   "componentName": "TextBlock",
-                   "componentProps": {
-                    "fontSize": "text-base",
-                    "tag": "span",
-                    "text": "{{ mrrLabel }}"
-                   }
-                  }
-                 ],
-                 "classes": [
-                  "grid",
-                  "min-h-7",
-                  "min-w-0",
-                  "flex-1",
-                  "items-center",
-                  "text-base",
-                  "text-ink-gray-8"
-                 ],
-                 "componentId": "cd-f-mrr-value",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                }
-               ],
-               "classes": [
-                "flex",
-                "items-start",
-                "gap-2",
-                "px-3",
-                "leading-5"
-               ],
-               "componentId": "cd-f-mrr",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div"
-              },
-              {
-               "children": [
-                {
-                 "classes": [
-                  "flex",
-                  "min-h-7",
-                  "w-1/3",
-                  "min-w-20",
-                  "shrink-0",
-                  "items-center",
-                  "break-words",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "cd-f-pays-label",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-sm",
-                  "tag": "span",
-                  "text": "Who pays"
-                 }
-                },
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "truncate",
-                    "px-2",
-                    "text-ink-gray-8"
-                   ],
-                   "componentId": "cd-f-pays-text",
-                   "componentName": "TextBlock",
-                   "componentProps": {
-                    "fontSize": "text-base",
-                    "tag": "span",
-                    "text": "{{ whoPaysLabel }}"
-                   }
-                  }
-                 ],
-                 "classes": [
-                  "grid",
-                  "min-h-7",
-                  "min-w-0",
-                  "flex-1",
-                  "items-center",
-                  "text-base",
-                  "text-ink-gray-8"
-                 ],
-                 "componentId": "cd-f-pays-value",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                }
-               ],
-               "classes": [
-                "flex",
-                "items-start",
-                "gap-2",
-                "px-3",
-                "leading-5"
-               ],
-               "componentId": "cd-f-pays",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div"
-              },
-              {
-               "children": [
-                {
-                 "classes": [
-                  "flex",
-                  "min-h-7",
-                  "w-1/3",
-                  "min-w-20",
-                  "shrink-0",
-                  "items-center",
-                  "break-words",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "cd-f-code-label",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-sm",
-                  "tag": "span",
-                  "text": "Linked"
-                 }
-                },
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "truncate",
-                    "px-2",
-                    "text-ink-gray-8"
-                   ],
-                   "componentId": "cd-f-code-text",
-                   "componentName": "TextBlock",
-                   "componentProps": {
-                    "fontSize": "text-base",
-                    "tag": "span",
-                    "text": "{{ linkedLabel }}"
-                   }
-                  }
-                 ],
-                 "classes": [
-                  "grid",
-                  "min-h-7",
-                  "min-w-0",
-                  "flex-1",
-                  "items-center",
-                  "text-base",
-                  "text-ink-gray-8"
-                 ],
-                 "componentId": "cd-f-code-value",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                }
-               ],
-               "classes": [
-                "flex",
-                "items-start",
-                "gap-2",
-                "px-3",
-                "leading-5"
-               ],
-               "componentId": "cd-f-code",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div"
-              }
-             ],
-             "classes": [
-              "mt-3",
-              "flex",
-              "flex-col",
-              "gap-2"
-             ],
-             "componentId": "cd-sec-billing-body",
-             "componentName": "container",
-             "componentProps": {},
-             "originalElement": "div",
-             "visibilityCondition": "openSections.billing"
+             "slotId": "cd-aside-scroll-sa:default",
+             "slotName": "default"
             }
-           ],
-           "classes": [
-            "border-b",
-            "border-outline-gray-1",
-            "p-3",
-            "last:border-b-0"
-           ],
-           "componentId": "cd-sec-billing",
-           "componentName": "container",
-           "componentProps": {},
-           "originalElement": "div"
+           },
+           "isCustomVueComponent": true
           }
          ],
          "classes": [
           "hidden",
           "shrink-0",
+          "flex-col",
           "border-outline-gray-1",
-          "lg:block",
+          "lg:flex",
           "lg:w-[352px]",
-          "lg:overflow-y-auto",
           "lg:border-l"
          ],
          "componentId": "cd-aside",
@@ -5711,5 +5739,5 @@
  "resources": [],
  "route": "/customers/:customer_id",
  "studio_app": "connect",
- "modified": "2026-12-08 23:48:24.410740"
+ "modified": "2026-12-09 16:55:57.000000"
 }
