@@ -219,6 +219,8 @@ export default function setup(context) {
 		courseFilterOptions: [{ label: "All courses", value: "" }, ...COURSES.map((course) => ({ label: course.label, value: course.label }))],
 		certificates,
 		hasCertificates: computed(() => (status.value?.linked_certificates || []).length > 0),
+		// No certificates and no pending links: the page shows only the empty state.
+		isListBlank: computed(() => !!status.value && !(status.value.linked_certificates || []).length && !pendingRequests.value.length),
 		pendingRequests,
 		resending,
 		resend,

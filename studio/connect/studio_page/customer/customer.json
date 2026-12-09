@@ -349,7 +349,10 @@
                 "description": "{{ sitesEmptyText }}"
                },
                "componentSlots": {},
-               "visibilityCondition": "!sites.length"
+               "visibilityCondition": "!sites.length",
+               "classes": [
+                "flex-1"
+               ]
               },
               {
                "baseStyles": {
@@ -449,6 +452,9 @@
               }
              ],
              "classes": [
+              "flex",
+              "min-h-full",
+              "flex-col",
               "px-3",
               "sm:px-10"
              ],
@@ -482,11 +488,14 @@
                "isStudioComponent": true,
                "componentProps": {
                 "icon": "lucide-message-square",
-                "message": "No chat yet",
-                "description": "When this customer messages you on Connect, the chat shows up here."
+                "message": "No messages yet",
+                "description": "Their messages show up here"
                },
                "componentSlots": {},
-               "visibilityCondition": "!hasThread"
+               "visibilityCondition": "!hasThread",
+               "classes": [
+                "flex-1"
+               ]
               },
               {
                "baseStyles": {
@@ -1720,8 +1729,10 @@
               }
              ],
              "classes": [
+              "flex",
+              "min-h-full",
+              "flex-col",
               "px-3",
-              "pb-6",
               "sm:px-10"
              ],
              "componentId": "cd-messages",
@@ -1819,7 +1830,6 @@
                "componentProps": {
                 "message": "No follow-ups yet",
                 "icon": "lucide-phone",
-                "description": "Log calls and meetings with this customer to keep track of what's next.",
                 "actionLabel": "Add follow-up",
                 "action": "{{ startFollowUp }}"
                },
@@ -2021,7 +2031,7 @@
                "componentProps": {
                 "message": "No activity yet",
                 "icon": "lucide-history",
-                "description": "Briefs, changes to this customer and follow-ups you log show up here.",
+                "description": "Changes and follow-ups show up here",
                 "actionLabel": "Add follow-up",
                 "action": "{{ startFollowUp }}"
                },
@@ -2486,8 +2496,8 @@
                "isStudioComponent": true,
                "componentProps": {
                 "message": "No notes yet",
-                "icon": "lucide-sticky-note",
-                "description": "Notes stay with your team. The customer never sees them.",
+                "icon": "lucide-notebook-pen",
+                "description": "Only your team can see notes",
                 "actionLabel": "Add note",
                 "action": "{{ openNote }}"
                },
@@ -5739,5 +5749,5 @@
  "resources": [],
  "route": "/customers/:customer_id",
  "studio_app": "connect",
- "modified": "2026-12-09 16:55:57.000000"
+ "modified": "2026-12-09 17:30:00.000000"
 }

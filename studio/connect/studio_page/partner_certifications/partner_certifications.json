@@ -309,7 +309,8 @@
                  ],
                  "componentId": "pc-head",
                  "componentName": "container",
-                 "originalElement": "div"
+                 "originalElement": "div",
+                 "visibilityCondition": "hasCertificates"
                 },
                 {
                  "baseStyles": {
@@ -487,20 +488,6 @@
                    ]
                   }
                  }
-                },
-                {
-                 "componentId": "pc-empty",
-                 "componentName": "emptystate",
-                 "isStudioComponent": true,
-                 "componentProps": {
-                  "message": "No certificates yet",
-                  "icon": "lucide-award",
-                  "description": "{{ isApplyingOpen ? 'Link a certificate a team member already has, or apply for a new one.' : 'Link a certificate a team member already has. It counts toward your partnership.' }}",
-                  "actionLabel": "Link Certificate",
-                  "action": "{{ openLink }}"
-                 },
-                 "componentSlots": {},
-                 "visibilityCondition": "!hasCertificates"
                 },
                 {
                  "componentId": "pc-no-match",
@@ -931,7 +918,27 @@
          "slotName": "default"
         }
        },
-       "isCustomVueComponent": true
+       "isCustomVueComponent": true,
+       "visibilityCondition": "!isListBlank"
+      },
+      {
+       "componentId": "pc-empty-blank",
+       "componentName": "emptystate",
+       "isStudioComponent": true,
+       "componentProps": {
+        "message": "No certificates yet",
+        "icon": "lucide-award",
+        "description": "Certificates count toward your partnership",
+        "actionLabel": "Link certificate",
+        "action": "{{ openLink }}"
+       },
+       "componentSlots": {},
+       "visibilityCondition": "isListBlank",
+       "baseStyles": {
+        "flex": "1",
+        "minHeight": "0px",
+        "minWidth": "0px"
+       }
       }
      ],
      "componentId": "main",
@@ -1485,7 +1492,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-07 22:00:00.000000",
+ "modified": "2026-12-09 15:47:50.463305",
  "modified_by": "tridots@example.com",
  "name": "partner_certifications",
  "owner": "Administrator",

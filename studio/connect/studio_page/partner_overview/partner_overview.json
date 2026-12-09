@@ -552,7 +552,8 @@
                     "iconLeft": "lucide-link",
                     "label": "Link certificate",
                     "variant": "subtle"
-                   }
+                   },
+                   "visibilityCondition": "!(certificatesLoaded && !certificates.length)"
                   }
                  ],
                  "componentId": "po-consultants-head",
@@ -577,18 +578,21 @@
                 },
                 {
                  "baseStyles": {
-                  "color": "var(--ink-gray-6)",
-                  "fontSize": "13px",
-                  "fontWeight": "420",
-                  "letterSpacing": "0.02em",
-                  "lineHeight": "20px"
+                  "border": "1px solid var(--outline-gray-1)",
+                  "borderRadius": "12px",
+                  "flex": "none"
                  },
                  "componentId": "po-consultants-empty",
-                 "componentName": "TextBlock",
+                 "componentName": "emptystate",
                  "componentProps": {
-                  "tag": "p",
-                  "text": "No certificates yet. Link one a team member already has on Frappe School."
+                  "action": "{{ openLink }}",
+                  "actionLabel": "Link certificate",
+                  "description": "Certificates count toward your partnership",
+                  "icon": "lucide-award",
+                  "message": "No certificates yet"
                  },
+                 "componentSlots": {},
+                 "isStudioComponent": true,
                  "visibilityCondition": "certificatesLoaded && !certificates.length"
                 },
                 {
@@ -1132,7 +1136,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-08 22:39:08.024758",
+ "modified": "2026-12-09 15:57:13.951472",
  "modified_by": "Administrator",
  "name": "partner_overview",
  "owner": "Administrator",
