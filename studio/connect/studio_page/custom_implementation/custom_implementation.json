@@ -898,34 +898,45 @@
                            "componentSlots": {}
                           },
                           {
-                           "componentId": "pr-seal",
+                           "componentId": "pr-seal-tip",
                            "componentName": "Tooltip",
                            "componentProps": {
-                            "text": "{{ dataItem.tier + ' Partner' }}"
+                            "text": "{{ dataItem.tier + ' partner' }}"
                            },
-                           "componentSlots": {
-                            "default": {
-                             "parentBlockId": "pr-seal",
-                             "slotContent": [
-                              {
-                               "baseStyles": {
-                                "display": "flex",
-                                "flexShrink": "0",
-                                "height": "14px",
-                                "width": "14px"
-                               },
-                               "componentId": "pr-seal-svg",
-                               "componentName": "HTML",
-                               "componentProps": {
-                                "html": "{{ tierSeal(dataItem.tier, 14) }}"
-                               },
-                               "componentSlots": {}
+                           "componentSlots": {},
+                           "children": [
+                            {
+                             "componentId": "pr-seal",
+                             "componentName": "Tooltip",
+                             "componentProps": {
+                              "text": "{{ dataItem.tier + ' Partner' }}"
+                             },
+                             "componentSlots": {
+                              "default": {
+                               "parentBlockId": "pr-seal",
+                               "slotContent": [
+                                {
+                                 "baseStyles": {
+                                  "display": "flex",
+                                  "flexShrink": "0",
+                                  "height": "14px",
+                                  "width": "14px"
+                                 },
+                                 "componentId": "pr-seal-svg",
+                                 "componentName": "HTML",
+                                 "componentProps": {
+                                  "html": "{{ tierSeal(dataItem.tier, 14) }}"
+                                 },
+                                 "componentSlots": {}
+                                }
+                               ],
+                               "slotId": "pr-seal:default",
+                               "slotName": "default"
                               }
-                             ],
-                             "slotId": "pr-seal:default",
-                             "slotName": "default"
+                             },
+                             "visibilityCondition": null
                             }
-                           },
+                           ],
                            "visibilityCondition": "['Gold', 'Silver', 'Bronze'].includes(dataItem.tier)"
                           },
                           {
@@ -4765,7 +4776,7 @@
  "frappe_app": "connect",
  "idx": 1,
  "is_standard": 1,
- "modified": "2026-12-09 14:00:00.000000",
+ "modified": "2026-12-09 16:00:00.000000",
  "modified_by": "Administrator",
  "name": "custom_implementation",
  "owner": "Administrator",

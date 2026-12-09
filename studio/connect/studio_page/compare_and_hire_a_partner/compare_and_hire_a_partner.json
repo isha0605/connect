@@ -511,18 +511,29 @@
                                  "componentSlots": {}
                                 },
                                 {
-                                 "baseStyles": {
-                                  "display": "flex",
-                                  "flexShrink": "0",
-                                  "height": "14px",
-                                  "width": "14px"
-                                 },
-                                 "componentId": "cp-tier-seal",
-                                 "componentName": "HTML",
+                                 "componentId": "cp-tier-seal-tip",
+                                 "componentName": "Tooltip",
                                  "componentProps": {
-                                  "html": "{{ tierSeal(dataItem.tier, 14) }}"
+                                  "text": "{{ dataItem.tier + ' partner' }}"
                                  },
                                  "componentSlots": {},
+                                 "children": [
+                                  {
+                                   "baseStyles": {
+                                    "display": "flex",
+                                    "flexShrink": "0",
+                                    "height": "14px",
+                                    "width": "14px"
+                                   },
+                                   "componentId": "cp-tier-seal",
+                                   "componentName": "HTML",
+                                   "componentProps": {
+                                    "html": "{{ tierSeal(dataItem.tier, 14) }}"
+                                   },
+                                   "componentSlots": {},
+                                   "visibilityCondition": null
+                                  }
+                                 ],
                                  "visibilityCondition": "['Gold', 'Silver', 'Bronze'].includes(dataItem.tier)"
                                 },
                                 {
@@ -1221,7 +1232,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-09 11:18:40.399997",
+ "modified": "2026-12-09 16:00:00.000000",
  "modified_by": "Administrator",
  "name": "compare_and_hire_a_partner",
  "owner": "Administrator",

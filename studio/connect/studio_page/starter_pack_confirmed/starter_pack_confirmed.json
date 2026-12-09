@@ -301,18 +301,28 @@
                            },
                            "children": [
                             {
-                             "baseStyles": {
-                              "display": "flex",
-                              "flexShrink": "0",
-                              "height": "14px",
-                              "width": "14px"
-                             },
-                             "componentId": "partner-tier-seal",
-                             "componentName": "HTML",
+                             "componentId": "partner-tier-seal-tip",
+                             "componentName": "Tooltip",
                              "componentProps": {
-                              "html": "{{ partner ? tierSeal(partner.tier, 14) : '' }}"
+                              "text": "{{ (partner ? partner.tier : '') + ' partner' }}"
                              },
-                             "componentSlots": {}
+                             "componentSlots": {},
+                             "children": [
+                              {
+                               "baseStyles": {
+                                "display": "flex",
+                                "flexShrink": "0",
+                                "height": "14px",
+                                "width": "14px"
+                               },
+                               "componentId": "partner-tier-seal",
+                               "componentName": "HTML",
+                               "componentProps": {
+                                "html": "{{ partner ? tierSeal(partner.tier, 14) : '' }}"
+                               },
+                               "componentSlots": {}
+                              }
+                             ]
                             }
                            ],
                            "componentId": "partner-tier-wrap",
@@ -1827,7 +1837,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-09 12:00:00.000000",
+ "modified": "2026-12-09 16:00:00.000000",
  "modified_by": "Administrator",
  "name": "starter_pack_confirmed",
  "owner": "Administrator",

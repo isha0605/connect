@@ -7,5 +7,5 @@ const SEAL_COLORS = { Gold: "#D4A017", Silver: "#A6A6A6", Bronze: "#7A4A28" }
 /** Frappe's partner tier seal as SVG markup, for an HTML block: Gold, Silver or Bronze fill. */
 export function tierSeal(tier: string, size: number): string {
 	const fill = SEAL_COLORS[tier] || SEAL_COLORS.Silver
-	return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 28 28" fill="none" role="img" aria-label="${tier} partner"><title>${tier} partner</title><path d="${SEAL_PATH}" fill="${fill}"></path><path d="${TICK_PATH}" fill="white"></path></svg>`
+	return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 28 28" fill="none" role="img" aria-label="${tier} partner"><path d="${SEAL_PATH}" fill="${fill}"></path><path d="${TICK_PATH}" fill="white"></path></svg>`
 }
