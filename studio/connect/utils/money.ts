@@ -22,6 +22,11 @@ export function currencySymbol(currency = DEFAULT_CURRENCY) {
 	return parts.find((part) => part.type === "currency")?.value || currency
 }
 
+// An amount grouped as the currency writes it, with no symbol: 50,000 or 5,00,000. For a price field.
+export function formatAmount(amount, currency = DEFAULT_CURRENCY) {
+	return new Intl.NumberFormat(localeOf(currency), { maximumFractionDigits: 0 }).format(amount || 0)
+}
+
 export function formatMoney(amount, currency = DEFAULT_CURRENCY) {
 	const format = new Intl.NumberFormat(localeOf(currency), { style: "currency", currency, maximumFractionDigits: 0 })
 	return format.format(amount || 0)

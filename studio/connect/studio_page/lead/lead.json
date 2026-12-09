@@ -302,7 +302,7 @@
                        "componentProps": {
                         "fontSize": "text-p-sm",
                         "tag": "span",
-                        "text": "{{ ' is interested in your quote and shared their contact details · ' + dataItem.time }}"
+                        "text": "{{ ' is interested in your quote and shared their contact details \u00b7 ' + dataItem.time }}"
                        }
                       }
                      ],
@@ -411,7 +411,7 @@
                            "componentProps": {
                             "fontSize": "text-p-sm",
                             "tag": "span",
-                            "text": "·"
+                            "text": "\u00b7"
                            }
                           },
                           {
@@ -546,7 +546,7 @@
                                "componentProps": {},
                                "componentSlots": {},
                                "originalElement": "span",
-                               "visibilityCondition": "dataItem.can_answer || dataItem.is_declined"
+                               "visibilityCondition": "dataItem.can_answer"
                               },
                               {
                                "children": [
@@ -561,7 +561,7 @@
                                  "componentId": "le-msg-brief-interested",
                                  "componentName": "Button",
                                  "componentProps": {
-                                  "label": "Interested",
+                                  "label": "Send quote",
                                   "variant": "solid",
                                   "disabled": "{{ answering }}"
                                  }
@@ -577,7 +577,7 @@
                                  "componentId": "le-msg-brief-decline",
                                  "componentName": "Button",
                                  "componentProps": {
-                                  "label": "Not interested",
+                                  "label": "Decline",
                                   "variant": "subtle",
                                   "disabled": "{{ answering }}"
                                  }
@@ -593,16 +593,6 @@
                                "componentProps": {},
                                "originalElement": "div",
                                "visibilityCondition": "dataItem.can_answer"
-                              },
-                              {
-                               "classes": [],
-                               "componentId": "le-msg-brief-declined",
-                               "componentName": "Badge",
-                               "componentProps": {
-                                "label": "You said not interested",
-                                "theme": "gray"
-                               },
-                               "visibilityCondition": "dataItem.is_declined"
                               }
                              ],
                              "classes": [
@@ -667,7 +657,7 @@
                            "componentProps": {
                             "fontSize": "text-p-sm",
                             "tag": "span",
-                            "text": "·"
+                            "text": "\u00b7"
                            }
                           },
                           {
@@ -2168,7 +2158,7 @@
                          "componentProps": {
                           "fontSize": "text-p-sm",
                           "tag": "span",
-                          "text": "·"
+                          "text": "\u00b7"
                          }
                         },
                         {
@@ -2428,260 +2418,6 @@
                 },
                 {
                  "baseStyles": {
-                  "borderBottom": "1px solid var(--outline-gray-2)",
-                  "display": "flex",
-                  "flexDirection": "column",
-                  "gap": "10px",
-                  "padding": "10px 14px"
-                 },
-                 "children": [
-                  {
-                   "baseStyles": {
-                    "alignItems": "center",
-                    "display": "flex",
-                    "gap": "8px"
-                   },
-                   "children": [
-                    {
-                     "baseStyles": {
-                      "color": "var(--ink-gray-6)",
-                      "height": "16px",
-                      "width": "16px"
-                     },
-                     "componentId": "le-composer-quote-icon",
-                     "componentName": "Icon",
-                     "componentProps": {
-                      "icon": "lucide-banknote"
-                     }
-                    },
-                    {
-                     "baseStyles": {
-                      "color": "var(--ink-gray-8)",
-                      "flex": "1",
-                      "fontWeight": "500"
-                     },
-                     "componentId": "le-composer-quote-title",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-p-sm",
-                      "tag": "p",
-                      "text": "Quote"
-                     }
-                    },
-                    {
-                     "attributes": {
-                      "aria-label": "Back to a message"
-                     },
-                     "componentEvents": {
-                      "click": {
-                       "action": "Run Script",
-                       "event": "click",
-                       "script": "closeQuote()"
-                      }
-                     },
-                     "componentId": "le-composer-quote-close",
-                     "componentName": "Button",
-                     "componentProps": {
-                      "icon": "lucide-x",
-                      "theme": "gray",
-                      "tooltip": "Back to a message",
-                      "variant": "ghost",
-                      "size": "sm"
-                     }
-                    }
-                   ],
-                   "componentId": "le-composer-quote-head",
-                   "componentName": "container",
-                   "componentProps": {},
-                   "originalElement": "div"
-                  },
-                  {
-                   "baseStyles": {
-                    "alignItems": "flex-end",
-                    "display": "flex",
-                    "flexDirection": "row",
-                    "flexWrap": "wrap",
-                    "gap": "12px"
-                   },
-                   "children": [
-                    {
-                     "baseStyles": {
-                      "maxWidth": "100%",
-                      "width": "220px"
-                     },
-                     "componentId": "le-composer-quote-brief",
-                     "componentName": "FormControl",
-                     "componentProps": {
-                      "label": "Requirement",
-                      "modelValue": {
-                       "$type": "variable",
-                       "name": "quoteBrief"
-                      },
-                      "options": "{{ quoteBriefOptions }}",
-                      "type": "select"
-                     },
-                     "visibilityCondition": "quoteBriefOptions.length > 1"
-                    },
-                    {
-                     "baseStyles": {
-                      "maxWidth": "100%",
-                      "width": "180px"
-                     },
-                     "componentId": "le-composer-quote-amount",
-                     "componentName": "FormControl",
-                     "componentProps": {
-                      "label": "{{ quoteAmountLabel }}",
-                      "modelValue": {
-                       "$type": "variable",
-                       "name": "quoteAmount"
-                      },
-                      "placeholder": "{{ quoteAmountPlaceholder }}",
-                      "type": "number"
-                     }
-                    },
-                    {
-                     "baseStyles": {
-                      "maxWidth": "100%",
-                      "width": "180px"
-                     },
-                     "componentId": "le-composer-quote-weeks",
-                     "componentName": "FormControl",
-                     "componentProps": {
-                      "label": "Timeline (weeks)",
-                      "modelValue": {
-                       "$type": "variable",
-                       "name": "quoteWeeks"
-                      },
-                      "placeholder": "6",
-                      "type": "number"
-                     }
-                    }
-                   ],
-                   "componentId": "le-composer-quote-fields",
-                   "componentName": "container",
-                   "componentProps": {},
-                   "originalElement": "div"
-                  },
-                  {
-                   "baseStyles": {
-                    "alignItems": "center",
-                    "display": "flex",
-                    "flexDirection": "row",
-                    "flexWrap": "wrap",
-                    "gap": "8px"
-                   },
-                   "children": [
-                    {
-                     "componentEvents": {
-                      "click": {
-                       "action": "Run Script",
-                       "event": "click",
-                       "script": "pickQuoteBrochure();"
-                      }
-                     },
-                     "componentId": "le-composer-quote-brochure-add",
-                     "componentName": "Button",
-                     "componentProps": {
-                      "iconLeft": "lucide-paperclip",
-                      "label": "Attach brochure",
-                      "variant": "subtle"
-                     },
-                     "visibilityCondition": "!hasQuoteBrochure"
-                    },
-                    {
-                     "baseStyles": {
-                      "color": "var(--ink-gray-5)"
-                     },
-                     "componentId": "le-composer-quote-brochure-hint",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-xs",
-                      "tag": "span",
-                      "text": "Optional. A PDF or an image the customer can open from the quote."
-                     },
-                     "visibilityCondition": "!hasQuoteBrochure"
-                    },
-                    {
-                     "baseStyles": {
-                      "alignItems": "center",
-                      "backgroundColor": "var(--surface-gray-2)",
-                      "borderRadius": "8px",
-                      "display": "flex",
-                      "flexDirection": "row",
-                      "gap": "8px",
-                      "maxWidth": "100%",
-                      "minWidth": "0px",
-                      "padding": "2px 2px 2px 10px"
-                     },
-                     "children": [
-                      {
-                       "baseStyles": {
-                        "color": "var(--ink-gray-6)",
-                        "flexShrink": "0",
-                        "height": "14px",
-                        "width": "14px"
-                       },
-                       "componentId": "le-composer-quote-brochure-icon",
-                       "componentName": "Icon",
-                       "componentProps": {
-                        "icon": "lucide-file-text"
-                       }
-                      },
-                      {
-                       "baseStyles": {
-                        "color": "var(--ink-gray-8)",
-                        "minWidth": "0px",
-                        "overflow": "hidden",
-                        "textOverflow": "ellipsis",
-                        "whiteSpace": "nowrap"
-                       },
-                       "componentId": "le-composer-quote-brochure-name",
-                       "componentName": "TextBlock",
-                       "componentProps": {
-                        "fontSize": "text-sm",
-                        "tag": "span",
-                        "text": "{{ quoteBrochureLabel }}"
-                       }
-                      },
-                      {
-                       "attributes": {
-                        "aria-label": "Remove the brochure"
-                       },
-                       "componentEvents": {
-                        "click": {
-                         "action": "Run Script",
-                         "event": "click",
-                         "script": "removeQuoteBrochure();"
-                        }
-                       },
-                       "componentId": "le-composer-quote-brochure-remove",
-                       "componentName": "Button",
-                       "componentProps": {
-                        "icon": "lucide-x",
-                        "tooltip": "Remove the brochure",
-                        "variant": "ghost"
-                       }
-                      }
-                     ],
-                     "componentId": "le-composer-quote-brochure-file",
-                     "componentName": "container",
-                     "originalElement": "div",
-                     "visibilityCondition": "hasQuoteBrochure"
-                    }
-                   ],
-                   "componentId": "le-composer-quote-brochure",
-                   "componentName": "container",
-                   "originalElement": "div"
-                  }
-                 ],
-                 "componentId": "le-composer-quote",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div",
-                 "visibilityCondition": "quoteOpen"
-                },
-                {
-                 "baseStyles": {
                   "display": "flex",
                   "padding": "10px 14px 4px 14px"
                  },
@@ -2749,8 +2485,7 @@
                       "theme": "gray",
                       "tooltip": "Attach a file",
                       "variant": "ghost"
-                     },
-                     "visibilityCondition": "!quoteOpen"
+                     }
                     },
                     {
                      "attributes": {
@@ -2791,7 +2526,7 @@
                       "tooltip": "Send a quote",
                       "variant": "ghost"
                      },
-                     "visibilityCondition": "canQuote && !quoteOpen"
+                     "visibilityCondition": "canQuote"
                     }
                    ],
                    "componentId": "le-composer-tools",
@@ -2897,761 +2632,195 @@
          },
          "children": [
           {
+           "blockName": "ConnectScrollArea",
+           "componentId": "le-aside-scroll-sa",
+           "componentName": "ConnectScrollArea",
+           "componentProps": {},
            "baseStyles": {
-            "scrollbarColor": "var(--outline-gray-3) transparent",
-            "scrollbarWidth": "thin"
+            "flex": "1",
+            "minHeight": "0px",
+            "minWidth": "0px"
            },
-           "children": [
-            {
-             "children": [
+           "componentSlots": {
+            "default": {
+             "parentBlockId": "le-aside-scroll-sa",
+             "slotContent": [
               {
-               "componentId": "le-aside-avatar",
-               "componentName": "Avatar",
-               "componentProps": {
-                "label": "{{ lead.company.name }}",
-                "shape": "square",
-                "size": "3xl"
-               },
-               "visibilityCondition": "lead.company"
-              },
-              {
+               "baseStyles": {},
                "children": [
-                {
-                 "classes": [
-                  "truncate",
-                  "font-medium",
-                  "text-ink-gray-9"
-                 ],
-                 "componentId": "le-aside-name",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-3xl",
-                  "tag": "p",
-                  "text": "{{ companyLabel }}"
-                 }
-                },
                 {
                  "children": [
                   {
-                   "componentId": "le-aside-mail",
-                   "componentName": "Button",
+                   "componentId": "le-aside-avatar",
+                   "componentName": "Avatar",
                    "componentProps": {
-                    "aria-label": "{{ emailTooltip }}",
-                    "href": "{{ emailHref }}",
-                    "icon": "lucide-mail",
-                    "tooltip": "{{ emailTooltip }}"
+                    "label": "{{ lead.company.name }}",
+                    "shape": "square",
+                    "size": "3xl"
                    },
-                   "visibilityCondition": "emailHref"
-                  },
-                  {
-                   "componentEvents": {
-                    "click": {
-                     "action": "Run Script",
-                     "event": "click",
-                     "script": "copyLink()"
-                    }
-                   },
-                   "componentId": "le-aside-link",
-                   "componentName": "Button",
-                   "componentProps": {
-                    "aria-label": "Copy link",
-                    "icon": "lucide-link",
-                    "tooltip": "Copy link"
-                   }
-                  }
-                 ],
-                 "classes": [
-                  "flex",
-                  "gap-1.5"
-                 ],
-                 "componentId": "le-aside-actions",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                }
-               ],
-               "classes": [
-                "flex",
-                "min-w-0",
-                "flex-1",
-                "flex-col",
-                "gap-2.5"
-               ],
-               "componentId": "le-aside-identity",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div"
-              },
-              {
-               "classes": [
-                "self-start",
-                "lg:hidden"
-               ],
-               "componentEvents": {
-                "click": {
-                 "action": "Run Script",
-                 "event": "click",
-                 "script": "closeSide()"
-                }
-               },
-               "componentId": "le-aside-close",
-               "componentName": "Button",
-               "componentProps": {
-                "aria-label": "Close details",
-                "icon": "lucide-x",
-                "variant": "ghost"
-               }
-              }
-             ],
-             "classes": [
-              "flex",
-              "items-center",
-              "gap-5",
-              "border-b",
-              "border-outline-gray-1",
-              "p-5"
-             ],
-             "componentId": "le-aside-head",
-             "componentName": "container",
-             "componentProps": {},
-             "originalElement": "div"
-            },
-            {
-             "children": [
-              {
-               "children": [
-                {
-                 "baseStyles": {
-                  "transform": "{{ openSections.lead ? 'rotate(90deg)' : 'none' }}"
-                 },
-                 "classes": [
-                  "size-4",
-                  "text-ink-gray-5",
-                  "transition-transform",
-                  "duration-300"
-                 ],
-                 "componentId": "le-sec-lead-chevron",
-                 "componentName": "Icon",
-                 "componentProps": {
-                  "icon": "lucide-chevron-right"
-                 }
-                },
-                {
-                 "classes": [
-                  "font-semibold",
-                  "text-ink-gray-9"
-                 ],
-                 "componentId": "le-sec-lead-title",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-base",
-                  "tag": "span",
-                  "text": "Lead"
-                 }
-                }
-               ],
-               "classes": [
-                "flex",
-                "h-8",
-                "w-full",
-                "cursor-pointer",
-                "select-none",
-                "items-center",
-                "gap-2",
-                "rounded",
-                "px-2"
-               ],
-               "componentEvents": {
-                "click": {
-                 "action": "Run Script",
-                 "event": "click",
-                 "script": "toggleSection('lead')"
-                }
-               },
-               "componentId": "le-sec-lead-head",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div"
-              },
-              {
-               "children": [
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "flex",
-                    "min-h-7",
-                    "w-1/3",
-                    "min-w-20",
-                    "shrink-0",
-                    "items-center",
-                    "break-words",
-                    "text-ink-gray-5"
-                   ],
-                   "componentId": "le-f-stage-label",
-                   "componentName": "TextBlock",
-                   "componentProps": {
-                    "fontSize": "text-sm",
-                    "tag": "span",
-                    "text": "Stage"
-                   }
-                  },
-                  {
-                   "children": [
-                    {
-                     "componentEvents": {
-                      "update:modelValue": {
-                       "action": "Run Script",
-                       "event": "update:modelValue",
-                       "script": "setStage(eventArgs[0])"
-                      }
-                     },
-                     "componentId": "le-f-stage-input",
-                     "componentName": "Select",
-                     "componentProps": {
-                      "modelValue": "{{ lead.stage }}",
-                      "options": "{{ stageOptions }}",
-                      "variant": "ghost"
-                     }
-                    }
-                   ],
-                   "classes": [
-                    "grid",
-                    "min-h-7",
-                    "min-w-0",
-                    "flex-1",
-                    "items-center",
-                    "text-base",
-                    "text-ink-gray-8"
-                   ],
-                   "componentId": "le-f-stage-value",
-                   "componentName": "container",
-                   "componentProps": {},
-                   "originalElement": "div"
-                  }
-                 ],
-                 "classes": [
-                  "flex",
-                  "items-start",
-                  "gap-2",
-                  "px-3",
-                  "leading-5",
-                  "sm:hidden"
-                 ],
-                 "componentId": "le-f-stage",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                },
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "flex",
-                    "min-h-7",
-                    "w-1/3",
-                    "min-w-20",
-                    "shrink-0",
-                    "items-center",
-                    "break-words",
-                    "text-ink-gray-5"
-                   ],
-                   "componentId": "le-f-owner-label",
-                   "componentName": "TextBlock",
-                   "componentProps": {
-                    "fontSize": "text-sm",
-                    "tag": "span",
-                    "text": "Assigned to"
-                   }
-                  },
-                  {
-                   "children": [
-                    {
-                     "componentEvents": {
-                      "update:modelValue": {
-                       "action": "Run Script",
-                       "event": "update:modelValue",
-                       "script": "setOwner(eventArgs[0])"
-                      }
-                     },
-                     "componentId": "le-f-owner-input",
-                     "componentName": "Select",
-                     "componentProps": {
-                      "modelValue": "{{ ownerValue }}",
-                      "options": "{{ ownerOptions }}",
-                      "variant": "ghost"
-                     }
-                    }
-                   ],
-                   "classes": [
-                    "grid",
-                    "min-h-7",
-                    "min-w-0",
-                    "flex-1",
-                    "items-center",
-                    "text-base",
-                    "text-ink-gray-8"
-                   ],
-                   "componentId": "le-f-owner-value",
-                   "componentName": "container",
-                   "componentProps": {},
-                   "originalElement": "div"
-                  }
-                 ],
-                 "classes": [
-                  "flex",
-                  "items-start",
-                  "gap-2",
-                  "px-3",
-                  "leading-5",
-                  "sm:hidden"
-                 ],
-                 "componentId": "le-f-owner",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div",
-                 "visibilityCondition": "!closed"
-                },
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "flex",
-                    "min-h-7",
-                    "w-1/3",
-                    "min-w-20",
-                    "shrink-0",
-                    "items-center",
-                    "break-words",
-                    "text-ink-gray-5"
-                   ],
-                   "componentId": "le-f-reason-label",
-                   "componentName": "TextBlock",
-                   "componentProps": {
-                    "fontSize": "text-sm",
-                    "tag": "span",
-                    "text": "Reason"
-                   }
+                   "visibilityCondition": "lead.company"
                   },
                   {
                    "children": [
                     {
                      "classes": [
-                      "whitespace-normal",
-                      "[overflow-wrap:anywhere]",
-                      "px-2",
-                      "py-1",
-                      "text-ink-gray-8"
+                      "truncate",
+                      "font-medium",
+                      "text-ink-gray-9"
                      ],
-                     "componentId": "le-f-reason-text",
+                     "componentId": "le-aside-name",
                      "componentName": "TextBlock",
                      "componentProps": {
-                      "fontSize": "text-base",
-                      "tag": "span",
-                      "text": "{{ lead.lostReason }}"
+                      "fontSize": "text-3xl",
+                      "tag": "p",
+                      "text": "{{ companyLabel }}"
+                     }
+                    },
+                    {
+                     "children": [
+                      {
+                       "componentId": "le-aside-mail",
+                       "componentName": "Button",
+                       "componentProps": {
+                        "aria-label": "{{ emailTooltip }}",
+                        "href": "{{ emailHref }}",
+                        "icon": "lucide-mail",
+                        "tooltip": "{{ emailTooltip }}"
+                       },
+                       "visibilityCondition": "emailHref"
+                      },
+                      {
+                       "componentEvents": {
+                        "click": {
+                         "action": "Run Script",
+                         "event": "click",
+                         "script": "copyLink()"
+                        }
+                       },
+                       "componentId": "le-aside-link",
+                       "componentName": "Button",
+                       "componentProps": {
+                        "aria-label": "Copy link",
+                        "icon": "lucide-link",
+                        "tooltip": "Copy link"
+                       }
+                      }
+                     ],
+                     "classes": [
+                      "flex",
+                      "gap-1.5"
+                     ],
+                     "componentId": "le-aside-actions",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div"
+                    }
+                   ],
+                   "classes": [
+                    "flex",
+                    "min-w-0",
+                    "flex-1",
+                    "flex-col",
+                    "gap-2.5"
+                   ],
+                   "componentId": "le-aside-identity",
+                   "componentName": "container",
+                   "componentProps": {},
+                   "originalElement": "div"
+                  },
+                  {
+                   "classes": [
+                    "self-start",
+                    "lg:hidden"
+                   ],
+                   "componentEvents": {
+                    "click": {
+                     "action": "Run Script",
+                     "event": "click",
+                     "script": "closeSide()"
+                    }
+                   },
+                   "componentId": "le-aside-close",
+                   "componentName": "Button",
+                   "componentProps": {
+                    "aria-label": "Close details",
+                    "icon": "lucide-x",
+                    "variant": "ghost"
+                   }
+                  }
+                 ],
+                 "classes": [
+                  "flex",
+                  "items-center",
+                  "gap-5",
+                  "border-b",
+                  "border-outline-gray-1",
+                  "p-5"
+                 ],
+                 "componentId": "le-aside-head",
+                 "componentName": "container",
+                 "componentProps": {},
+                 "originalElement": "div"
+                },
+                {
+                 "children": [
+                  {
+                   "children": [
+                    {
+                     "baseStyles": {
+                      "transform": "{{ openSections.lead ? 'rotate(90deg)' : 'none' }}"
+                     },
+                     "classes": [
+                      "size-4",
+                      "text-ink-gray-5",
+                      "transition-transform",
+                      "duration-300"
+                     ],
+                     "componentId": "le-sec-lead-chevron",
+                     "componentName": "Icon",
+                     "componentProps": {
+                      "icon": "lucide-chevron-right"
                      }
                     },
                     {
                      "classes": [
-                      "whitespace-normal",
-                      "[overflow-wrap:anywhere]",
-                      "px-2",
-                      "pb-1",
-                      "text-ink-gray-6"
+                      "font-semibold",
+                      "text-ink-gray-9"
                      ],
-                     "componentId": "le-f-reason-note",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-sm",
-                      "tag": "span",
-                      "text": "{{ '“' + lead.lostNote + '”' }}"
-                     },
-                     "visibilityCondition": "lead.lostNote"
-                    }
-                   ],
-                   "classes": [
-                    "grid",
-                    "min-h-7",
-                    "min-w-0",
-                    "flex-1",
-                    "items-center",
-                    "text-base",
-                    "text-ink-gray-8"
-                   ],
-                   "componentId": "le-f-reason-value",
-                   "componentName": "container",
-                   "componentProps": {},
-                   "originalElement": "div"
-                  }
-                 ],
-                 "classes": [
-                  "flex",
-                  "items-start",
-                  "gap-2",
-                  "px-3",
-                  "leading-5"
-                 ],
-                 "componentId": "le-f-reason",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div",
-                 "visibilityCondition": "closed && lead.lostReason"
-                },
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "flex",
-                    "min-h-7",
-                    "w-1/3",
-                    "min-w-20",
-                    "shrink-0",
-                    "items-center",
-                    "break-words",
-                    "text-ink-gray-5"
-                   ],
-                   "componentId": "le-f-probability-label",
-                   "componentName": "TextBlock",
-                   "componentProps": {
-                    "fontSize": "text-sm",
-                    "tag": "span",
-                    "text": "Probability"
-                   }
-                  },
-                  {
-                   "children": [
-                    {
-                     "componentEvents": {
-                      "update:modelValue": {
-                       "action": "Run Script",
-                       "event": "update:modelValue",
-                       "script": "setProbability(eventArgs[0])"
-                      }
-                     },
-                     "componentId": "le-f-probability-input",
-                     "componentName": "Select",
-                     "componentProps": {
-                      "modelValue": "{{ lead.probability }}",
-                      "options": "{{ probabilityOptions }}",
-                      "placeholder": "Not set",
-                      "variant": "ghost"
-                     }
-                    }
-                   ],
-                   "classes": [
-                    "grid",
-                    "min-h-7",
-                    "min-w-0",
-                    "flex-1",
-                    "items-center",
-                    "text-base",
-                    "text-ink-gray-8"
-                   ],
-                   "componentId": "le-f-probability-value",
-                   "componentName": "container",
-                   "componentProps": {},
-                   "originalElement": "div"
-                  }
-                 ],
-                 "classes": [
-                  "flex",
-                  "items-start",
-                  "gap-2",
-                  "px-3",
-                  "leading-5"
-                 ],
-                 "componentId": "le-f-probability",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div",
-                 "visibilityCondition": "!closed"
-                },
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "flex",
-                    "min-h-7",
-                    "w-1/3",
-                    "min-w-20",
-                    "shrink-0",
-                    "items-center",
-                    "break-words",
-                    "text-ink-gray-5"
-                   ],
-                   "componentId": "le-f-probability-read-label",
-                   "componentName": "TextBlock",
-                   "componentProps": {
-                    "fontSize": "text-sm",
-                    "tag": "span",
-                    "text": "Probability"
-                   }
-                  },
-                  {
-                   "children": [
-                    {
-                     "classes": [
-                      "truncate",
-                      "px-2",
-                      "text-ink-gray-8"
-                     ],
-                     "componentId": "le-f-probability-read-text",
+                     "componentId": "le-sec-lead-title",
                      "componentName": "TextBlock",
                      "componentProps": {
                       "fontSize": "text-base",
                       "tag": "span",
-                      "text": "{{ lead.probability || '—' }}"
+                      "text": "Lead"
                      }
                     }
                    ],
-                   "classes": [
-                    "grid",
-                    "min-h-7",
-                    "min-w-0",
-                    "flex-1",
-                    "items-center",
-                    "text-base",
-                    "text-ink-gray-8"
-                   ],
-                   "componentId": "le-f-probability-read-value",
-                   "componentName": "container",
-                   "componentProps": {},
-                   "originalElement": "div"
-                  }
-                 ],
-                 "classes": [
-                  "flex",
-                  "items-start",
-                  "gap-2",
-                  "px-3",
-                  "leading-5"
-                 ],
-                 "componentId": "le-f-probability-read",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div",
-                 "visibilityCondition": "closed"
-                },
-                {
-                 "children": [
-                  {
                    "classes": [
                     "flex",
-                    "min-h-7",
-                    "w-1/3",
-                    "min-w-20",
-                    "shrink-0",
+                    "h-8",
+                    "w-full",
+                    "cursor-pointer",
+                    "select-none",
                     "items-center",
-                    "break-words",
-                    "text-ink-gray-5"
-                   ],
-                   "componentId": "le-f-source-label",
-                   "componentName": "TextBlock",
-                   "componentProps": {
-                    "fontSize": "text-sm",
-                    "tag": "span",
-                    "text": "Source"
-                   }
-                  },
-                  {
-                   "children": [
-                    {
-                     "classes": [
-                      "truncate",
-                      "px-2",
-                      "text-ink-gray-8"
-                     ],
-                     "componentId": "le-f-source-text",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-base",
-                      "tag": "span",
-                      "text": "Connect"
-                     }
-                    }
-                   ],
-                   "classes": [
-                    "grid",
-                    "min-h-7",
-                    "min-w-0",
-                    "flex-1",
-                    "items-center",
-                    "text-base",
-                    "text-ink-gray-8"
-                   ],
-                   "componentId": "le-f-source-value",
-                   "componentName": "container",
-                   "componentProps": {},
-                   "originalElement": "div"
-                  }
-                 ],
-                 "classes": [
-                  "flex",
-                  "items-start",
-                  "gap-2",
-                  "px-3",
-                  "leading-5"
-                 ],
-                 "componentId": "le-f-source",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div"
-                },
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "block",
-                    "leading-relaxed",
-                    "text-ink-gray-6"
-                   ],
-                   "componentId": "le-f-crm-note",
-                   "componentName": "TextBlock",
-                   "componentProps": {
-                    "fontSize": "text-p-sm",
-                    "tag": "p",
-                    "text": "{{ crmNote }}"
-                   }
-                  },
-                  {
-                   "classes": [
-                    "self-start"
+                    "gap-2",
+                    "rounded",
+                    "px-2"
                    ],
                    "componentEvents": {
                     "click": {
                      "action": "Run Script",
                      "event": "click",
-                     "script": "inviteCrmOwner()"
+                     "script": "toggleSection('lead')"
                     }
                    },
-                   "componentId": "le-f-crm-invite",
-                   "componentName": "Button",
-                   "componentProps": {
-                    "iconLeft": "lucide-user-plus",
-                    "label": "Invite to team",
-                    "variant": "subtle",
-                    "loading": "{{ inviting }}"
-                   },
-                   "visibilityCondition": "canInviteCrmOwner"
-                  }
-                 ],
-                 "classes": [
-                  "flex",
-                  "flex-col",
-                  "gap-2",
-                  "px-3"
-                 ],
-                 "componentId": "le-f-crm",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div",
-                 "visibilityCondition": "crmNote"
-                }
-               ],
-               "classes": [
-                "mt-3",
-                "flex",
-                "flex-col",
-                "gap-2"
-               ],
-               "componentId": "le-sec-lead-body",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div",
-               "visibilityCondition": "openSections.lead"
-              }
-             ],
-             "classes": [
-              "border-b",
-              "border-outline-gray-1",
-              "p-3",
-              "last:border-b-0"
-             ],
-             "componentId": "le-sec-lead",
-             "componentName": "container",
-             "componentProps": {},
-             "originalElement": "div"
-            },
-            {
-             "children": [
-              {
-               "children": [
-                {
-                 "baseStyles": {
-                  "transform": "{{ openSections.project ? 'rotate(90deg)' : 'none' }}"
-                 },
-                 "classes": [
-                  "size-4",
-                  "text-ink-gray-5",
-                  "transition-transform",
-                  "duration-300"
-                 ],
-                 "componentId": "le-sec-project-chevron",
-                 "componentName": "Icon",
-                 "componentProps": {
-                  "icon": "lucide-chevron-right"
-                 }
-                },
-                {
-                 "classes": [
-                  "font-semibold",
-                  "text-ink-gray-9"
-                 ],
-                 "componentId": "le-sec-project-title",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-base",
-                  "tag": "span",
-                  "text": "Project"
-                 }
-                }
-               ],
-               "classes": [
-                "flex",
-                "h-8",
-                "w-full",
-                "cursor-pointer",
-                "select-none",
-                "items-center",
-                "gap-2",
-                "rounded",
-                "px-2"
-               ],
-               "componentEvents": {
-                "click": {
-                 "action": "Run Script",
-                 "event": "click",
-                 "script": "toggleSection('project')"
-                }
-               },
-               "componentId": "le-sec-project-head",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div"
-              },
-              {
-               "children": [
-                {
-                 "baseStyles": {
-                  "flexWrap": "nowrap",
-                  "gap": "8px"
-                 },
-                 "classes": [
-                  "flex",
-                  "flex-col",
-                  "gap-2"
-                 ],
-                 "componentId": "le-f-project-rows",
-                 "componentName": "Repeater",
-                 "componentProps": {
-                  "data": "{{ lead.projectRows }}",
-                  "dataKey": "index",
-                  "emptyStateMessage": ""
-                 },
-                 "componentSlots": {
-                  "default": {
-                   "parentBlockId": "le-f-project-rows",
-                   "slotContent": [
+                   "componentId": "le-sec-lead-head",
+                   "componentName": "container",
+                   "componentProps": {},
+                   "originalElement": "div"
+                  },
+                  {
+                   "children": [
                     {
                      "children": [
                       {
@@ -3665,30 +2834,30 @@
                         "break-words",
                         "text-ink-gray-5"
                        ],
-                       "componentId": "le-f-project-row-label",
+                       "componentId": "le-f-stage-label",
                        "componentName": "TextBlock",
                        "componentProps": {
                         "fontSize": "text-sm",
                         "tag": "span",
-                        "text": "{{ dataItem[0] }}"
+                        "text": "Stage"
                        }
                       },
                       {
                        "children": [
                         {
-                         "classes": [
-                          "px-2",
-                          "text-ink-gray-8"
-                         ],
-                         "componentId": "le-f-project-row-text",
-                         "componentName": "TextBlock",
-                         "componentProps": {
-                          "fontSize": "text-base",
-                          "tag": "span",
-                          "text": "{{ dataItem[1] }}"
+                         "componentEvents": {
+                          "update:modelValue": {
+                           "action": "Run Script",
+                           "event": "update:modelValue",
+                           "script": "setStage(eventArgs[0])"
+                          }
                          },
-                         "baseStyles": {
-                          "overflowWrap": "anywhere"
+                         "componentId": "le-f-stage-input",
+                         "componentName": "Select",
+                         "componentProps": {
+                          "modelValue": "{{ lead.stage }}",
+                          "options": "{{ stageOptions }}",
+                          "variant": "ghost"
                          }
                         }
                        ],
@@ -3701,7 +2870,161 @@
                         "text-base",
                         "text-ink-gray-8"
                        ],
-                       "componentId": "le-f-project-row-value",
+                       "componentId": "le-f-stage-value",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "classes": [
+                      "flex",
+                      "items-start",
+                      "gap-2",
+                      "px-3",
+                      "leading-5",
+                      "sm:hidden"
+                     ],
+                     "componentId": "le-f-stage",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div"
+                    },
+                    {
+                     "children": [
+                      {
+                       "classes": [
+                        "flex",
+                        "min-h-7",
+                        "w-1/3",
+                        "min-w-20",
+                        "shrink-0",
+                        "items-center",
+                        "break-words",
+                        "text-ink-gray-5"
+                       ],
+                       "componentId": "le-f-owner-label",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-sm",
+                        "tag": "span",
+                        "text": "Assigned to"
+                       }
+                      },
+                      {
+                       "children": [
+                        {
+                         "componentEvents": {
+                          "update:modelValue": {
+                           "action": "Run Script",
+                           "event": "update:modelValue",
+                           "script": "setOwner(eventArgs[0])"
+                          }
+                         },
+                         "componentId": "le-f-owner-input",
+                         "componentName": "Select",
+                         "componentProps": {
+                          "modelValue": "{{ ownerValue }}",
+                          "options": "{{ ownerOptions }}",
+                          "variant": "ghost"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "grid",
+                        "min-h-7",
+                        "min-w-0",
+                        "flex-1",
+                        "items-center",
+                        "text-base",
+                        "text-ink-gray-8"
+                       ],
+                       "componentId": "le-f-owner-value",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "classes": [
+                      "flex",
+                      "items-start",
+                      "gap-2",
+                      "px-3",
+                      "leading-5",
+                      "sm:hidden"
+                     ],
+                     "componentId": "le-f-owner",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div",
+                     "visibilityCondition": "!closed"
+                    },
+                    {
+                     "children": [
+                      {
+                       "classes": [
+                        "flex",
+                        "min-h-7",
+                        "w-1/3",
+                        "min-w-20",
+                        "shrink-0",
+                        "items-center",
+                        "break-words",
+                        "text-ink-gray-5"
+                       ],
+                       "componentId": "le-f-reason-label",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-sm",
+                        "tag": "span",
+                        "text": "Reason"
+                       }
+                      },
+                      {
+                       "children": [
+                        {
+                         "classes": [
+                          "whitespace-normal",
+                          "[overflow-wrap:anywhere]",
+                          "px-2",
+                          "py-1",
+                          "text-ink-gray-8"
+                         ],
+                         "componentId": "le-f-reason-text",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "{{ lead.lostReason }}"
+                         }
+                        },
+                        {
+                         "classes": [
+                          "whitespace-normal",
+                          "[overflow-wrap:anywhere]",
+                          "px-2",
+                          "pb-1",
+                          "text-ink-gray-6"
+                         ],
+                         "componentId": "le-f-reason-note",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-sm",
+                          "tag": "span",
+                          "text": "{{ '\u201c' + lead.lostNote + '\u201d' }}"
+                         },
+                         "visibilityCondition": "lead.lostNote"
+                        }
+                       ],
+                       "classes": [
+                        "grid",
+                        "min-h-7",
+                        "min-w-0",
+                        "flex-1",
+                        "items-center",
+                        "text-base",
+                        "text-ink-gray-8"
+                       ],
+                       "componentId": "le-f-reason-value",
                        "componentName": "container",
                        "componentProps": {},
                        "originalElement": "div"
@@ -3714,265 +3037,439 @@
                       "px-3",
                       "leading-5"
                      ],
-                     "componentId": "le-f-project-row",
+                     "componentId": "le-f-reason",
                      "componentName": "container",
                      "componentProps": {},
-                     "originalElement": "div"
-                    }
-                   ]
-                  }
-                 },
-                 "visibilityCondition": "(lead.projectRows || []).length"
-                },
-                {
-                 "children": [
-                  {
-                   "classes": [
-                    "flex",
-                    "min-h-7",
-                    "w-1/3",
-                    "min-w-20",
-                    "shrink-0",
-                    "items-center",
-                    "break-words",
-                    "text-ink-gray-5"
-                   ],
-                   "componentId": "le-f-viewreq-label",
-                   "componentName": "TextBlock",
-                   "componentProps": {
-                    "fontSize": "text-sm",
-                    "tag": "span",
-                    "text": "Requirements"
-                   },
-                   "componentSlots": {}
-                  },
-                  {
-                   "children": [
+                     "originalElement": "div",
+                     "visibilityCondition": "closed && lead.lostReason"
+                    },
                     {
                      "children": [
                       {
+                       "classes": [
+                        "flex",
+                        "min-h-7",
+                        "w-1/3",
+                        "min-w-20",
+                        "shrink-0",
+                        "items-center",
+                        "break-words",
+                        "text-ink-gray-5"
+                       ],
+                       "componentId": "le-f-probability-label",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-sm",
+                        "tag": "span",
+                        "text": "Probability"
+                       }
+                      },
+                      {
                        "children": [
                         {
-                         "children": [],
-                         "classes": [
-                          "lucide-file-text",
-                          "size-4",
-                          "shrink-0",
-                          "text-ink-gray-5"
-                         ],
-                         "componentId": "le-f-viewreq-icon",
-                         "componentName": "Container",
-                         "componentProps": {},
-                         "componentSlots": {},
-                         "originalElement": "span",
-                         "attributes": {
-                          "aria-hidden": "true"
+                         "componentEvents": {
+                          "update:modelValue": {
+                           "action": "Run Script",
+                           "event": "update:modelValue",
+                           "script": "setProbability(eventArgs[0])"
+                          }
+                         },
+                         "componentId": "le-f-probability-input",
+                         "componentName": "Select",
+                         "componentProps": {
+                          "modelValue": "{{ lead.probability }}",
+                          "options": "{{ probabilityOptions }}",
+                          "placeholder": "Not set",
+                          "variant": "ghost"
                          }
-                        },
+                        }
+                       ],
+                       "classes": [
+                        "grid",
+                        "min-h-7",
+                        "min-w-0",
+                        "flex-1",
+                        "items-center",
+                        "text-base",
+                        "text-ink-gray-8"
+                       ],
+                       "componentId": "le-f-probability-value",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "classes": [
+                      "flex",
+                      "items-start",
+                      "gap-2",
+                      "px-3",
+                      "leading-5"
+                     ],
+                     "componentId": "le-f-probability",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div",
+                     "visibilityCondition": "!closed"
+                    },
+                    {
+                     "children": [
+                      {
+                       "classes": [
+                        "flex",
+                        "min-h-7",
+                        "w-1/3",
+                        "min-w-20",
+                        "shrink-0",
+                        "items-center",
+                        "break-words",
+                        "text-ink-gray-5"
+                       ],
+                       "componentId": "le-f-probability-read-label",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-sm",
+                        "tag": "span",
+                        "text": "Probability"
+                       }
+                      },
+                      {
+                       "children": [
                         {
                          "classes": [
-                          "truncate"
+                          "truncate",
+                          "px-2",
+                          "text-ink-gray-8"
                          ],
-                         "componentId": "le-f-viewreq-text",
+                         "componentId": "le-f-probability-read-text",
                          "componentName": "TextBlock",
                          "componentProps": {
                           "fontSize": "text-base",
                           "tag": "span",
-                          "text": "View requirements"
-                         },
-                         "componentSlots": {}
+                          "text": "{{ lead.probability || '\u2014' }}"
+                         }
                         }
                        ],
                        "classes": [
-                        "inline-flex",
-                        "h-7",
-                        "max-w-full",
+                        "grid",
+                        "min-h-7",
+                        "min-w-0",
+                        "flex-1",
                         "items-center",
-                        "gap-1.5",
-                        "rounded-4",
-                        "px-2",
-                        "text-left",
                         "text-base",
-                        "text-ink-gray-8",
-                        "transition-colors",
-                        "hover:bg-surface-gray-2",
-                        "focus-visible:ring-0",
-                        "focus-visible:focus-ring",
-                        "cursor-pointer"
+                        "text-ink-gray-8"
+                       ],
+                       "componentId": "le-f-probability-read-value",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "classes": [
+                      "flex",
+                      "items-start",
+                      "gap-2",
+                      "px-3",
+                      "leading-5"
+                     ],
+                     "componentId": "le-f-probability-read",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div",
+                     "visibilityCondition": "closed"
+                    },
+                    {
+                     "children": [
+                      {
+                       "classes": [
+                        "flex",
+                        "min-h-7",
+                        "w-1/3",
+                        "min-w-20",
+                        "shrink-0",
+                        "items-center",
+                        "break-words",
+                        "text-ink-gray-5"
+                       ],
+                       "componentId": "le-f-source-label",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-sm",
+                        "tag": "span",
+                        "text": "Source"
+                       }
+                      },
+                      {
+                       "children": [
+                        {
+                         "classes": [
+                          "truncate",
+                          "px-2",
+                          "text-ink-gray-8"
+                         ],
+                         "componentId": "le-f-source-text",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "Connect"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "grid",
+                        "min-h-7",
+                        "min-w-0",
+                        "flex-1",
+                        "items-center",
+                        "text-base",
+                        "text-ink-gray-8"
+                       ],
+                       "componentId": "le-f-source-value",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "classes": [
+                      "flex",
+                      "items-start",
+                      "gap-2",
+                      "px-3",
+                      "leading-5"
+                     ],
+                     "componentId": "le-f-source",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div"
+                    },
+                    {
+                     "children": [
+                      {
+                       "classes": [
+                        "block",
+                        "leading-relaxed",
+                        "text-ink-gray-6"
+                       ],
+                       "componentId": "le-f-crm-note",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-p-sm",
+                        "tag": "p",
+                        "text": "{{ crmNote }}"
+                       }
+                      },
+                      {
+                       "classes": [
+                        "self-start"
                        ],
                        "componentEvents": {
                         "click": {
                          "action": "Run Script",
                          "event": "click",
-                         "script": "viewLatestRequirements()"
-                        },
-                        "keydown": {
-                         "action": "Run Script",
-                         "event": "keydown",
-                         "script": "if (eventArgs[0].key === 'Enter') viewLatestRequirements()"
+                         "script": "inviteCrmOwner()"
                         }
                        },
-                       "attributes": {
-                        "role": "button",
-                        "tabindex": "0"
+                       "componentId": "le-f-crm-invite",
+                       "componentName": "Button",
+                       "componentProps": {
+                        "iconLeft": "lucide-user-plus",
+                        "label": "Invite to team",
+                        "variant": "subtle",
+                        "loading": "{{ inviting }}"
                        },
-                       "componentId": "le-f-viewreq-link",
-                       "componentName": "Container",
-                       "componentProps": {},
-                       "componentSlots": {},
-                       "originalElement": "div",
-                       "baseStyles": {
-                        "display": "inline-flex",
-                        "flexDirection": "row",
-                        "alignItems": "center"
-                       }
+                       "visibilityCondition": "canInviteCrmOwner"
                       }
                      ],
                      "classes": [
-                      "min-w-0"
+                      "flex",
+                      "flex-col",
+                      "gap-2",
+                      "px-3"
                      ],
-                     "componentId": "le-f-viewreq-wrap",
-                     "componentName": "Container",
+                     "componentId": "le-f-crm",
+                     "componentName": "container",
                      "componentProps": {},
-                     "componentSlots": {},
-                     "originalElement": "div"
+                     "originalElement": "div",
+                     "visibilityCondition": "crmNote"
                     }
                    ],
                    "classes": [
-                    "grid",
-                    "min-h-7",
-                    "min-w-0",
-                    "flex-1",
-                    "items-center",
-                    "text-base",
-                    "text-ink-gray-8"
+                    "mt-3",
+                    "flex",
+                    "flex-col",
+                    "gap-2"
                    ],
-                   "componentId": "le-f-viewreq-value",
-                   "componentName": "Container",
+                   "componentId": "le-sec-lead-body",
+                   "componentName": "container",
                    "componentProps": {},
-                   "componentSlots": {},
-                   "originalElement": "div"
+                   "originalElement": "div",
+                   "visibilityCondition": "openSections.lead"
                   }
                  ],
                  "classes": [
-                  "flex",
-                  "items-start",
-                  "gap-2",
-                  "px-3",
-                  "leading-5"
+                  "border-b",
+                  "border-outline-gray-1",
+                  "p-3",
+                  "last:border-b-0"
                  ],
-                 "componentId": "le-f-viewreq",
-                 "componentName": "Container",
+                 "componentId": "le-sec-lead",
+                 "componentName": "container",
                  "componentProps": {},
-                 "componentSlots": {},
-                 "originalElement": "div",
-                 "visibilityCondition": "lead.requirementCard"
-                }
-               ],
-               "classes": [
-                "mt-3",
-                "flex",
-                "flex-col",
-                "gap-2"
-               ],
-               "componentId": "le-sec-project-body",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div",
-               "visibilityCondition": "openSections.project"
-              }
-             ],
-             "classes": [
-              "border-b",
-              "border-outline-gray-1",
-              "p-3",
-              "last:border-b-0"
-             ],
-             "componentId": "le-sec-project",
-             "componentName": "container",
-             "componentProps": {},
-             "originalElement": "div"
-            },
-            {
-             "children": [
-              {
-               "children": [
-                {
-                 "baseStyles": {
-                  "transform": "{{ openSections.company ? 'rotate(90deg)' : 'none' }}"
-                 },
-                 "classes": [
-                  "size-4",
-                  "text-ink-gray-5",
-                  "transition-transform",
-                  "duration-300"
-                 ],
-                 "componentId": "le-sec-company-chevron",
-                 "componentName": "Icon",
-                 "componentProps": {
-                  "icon": "lucide-chevron-right"
-                 }
+                 "originalElement": "div"
                 },
                 {
-                 "classes": [
-                  "font-semibold",
-                  "text-ink-gray-9"
-                 ],
-                 "componentId": "le-sec-company-title",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-base",
-                  "tag": "span",
-                  "text": "Company"
-                 }
-                }
-               ],
-               "classes": [
-                "flex",
-                "h-8",
-                "w-full",
-                "cursor-pointer",
-                "select-none",
-                "items-center",
-                "gap-2",
-                "rounded",
-                "px-2"
-               ],
-               "componentEvents": {
-                "click": {
-                 "action": "Run Script",
-                 "event": "click",
-                 "script": "toggleSection('company')"
-                }
-               },
-               "componentId": "le-sec-company-head",
-               "componentName": "container",
-               "componentProps": {},
-               "originalElement": "div"
-              },
-              {
-               "children": [
-                {
-                 "baseStyles": {
-                  "flexWrap": "nowrap",
-                  "gap": "8px"
-                 },
-                 "classes": [
-                  "flex",
-                  "flex-col",
-                  "gap-2"
-                 ],
-                 "componentId": "le-f-company-rows",
-                 "componentName": "Repeater",
-                 "componentProps": {
-                  "data": "{{ companyRows }}",
-                  "dataKey": "label",
-                  "emptyStateMessage": ""
-                 },
-                 "componentSlots": {
-                  "default": {
-                   "parentBlockId": "le-f-company-rows",
-                   "slotContent": [
+                 "children": [
+                  {
+                   "children": [
+                    {
+                     "baseStyles": {
+                      "transform": "{{ openSections.project ? 'rotate(90deg)' : 'none' }}"
+                     },
+                     "classes": [
+                      "size-4",
+                      "text-ink-gray-5",
+                      "transition-transform",
+                      "duration-300"
+                     ],
+                     "componentId": "le-sec-project-chevron",
+                     "componentName": "Icon",
+                     "componentProps": {
+                      "icon": "lucide-chevron-right"
+                     }
+                    },
+                    {
+                     "classes": [
+                      "font-semibold",
+                      "text-ink-gray-9"
+                     ],
+                     "componentId": "le-sec-project-title",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-base",
+                      "tag": "span",
+                      "text": "Project"
+                     }
+                    }
+                   ],
+                   "classes": [
+                    "flex",
+                    "h-8",
+                    "w-full",
+                    "cursor-pointer",
+                    "select-none",
+                    "items-center",
+                    "gap-2",
+                    "rounded",
+                    "px-2"
+                   ],
+                   "componentEvents": {
+                    "click": {
+                     "action": "Run Script",
+                     "event": "click",
+                     "script": "toggleSection('project')"
+                    }
+                   },
+                   "componentId": "le-sec-project-head",
+                   "componentName": "container",
+                   "componentProps": {},
+                   "originalElement": "div"
+                  },
+                  {
+                   "children": [
+                    {
+                     "baseStyles": {
+                      "flexWrap": "nowrap",
+                      "gap": "8px"
+                     },
+                     "classes": [
+                      "flex",
+                      "flex-col",
+                      "gap-2"
+                     ],
+                     "componentId": "le-f-project-rows",
+                     "componentName": "Repeater",
+                     "componentProps": {
+                      "data": "{{ lead.projectRows }}",
+                      "dataKey": "index",
+                      "emptyStateMessage": ""
+                     },
+                     "componentSlots": {
+                      "default": {
+                       "parentBlockId": "le-f-project-rows",
+                       "slotContent": [
+                        {
+                         "children": [
+                          {
+                           "classes": [
+                            "flex",
+                            "min-h-7",
+                            "w-1/3",
+                            "min-w-20",
+                            "shrink-0",
+                            "items-center",
+                            "break-words",
+                            "text-ink-gray-5"
+                           ],
+                           "componentId": "le-f-project-row-label",
+                           "componentName": "TextBlock",
+                           "componentProps": {
+                            "fontSize": "text-sm",
+                            "tag": "span",
+                            "text": "{{ dataItem[0] }}"
+                           }
+                          },
+                          {
+                           "children": [
+                            {
+                             "classes": [
+                              "px-2",
+                              "text-ink-gray-8"
+                             ],
+                             "componentId": "le-f-project-row-text",
+                             "componentName": "TextBlock",
+                             "componentProps": {
+                              "fontSize": "text-base",
+                              "tag": "span",
+                              "text": "{{ dataItem[1] }}"
+                             },
+                             "baseStyles": {
+                              "overflowWrap": "anywhere"
+                             }
+                            }
+                           ],
+                           "classes": [
+                            "grid",
+                            "min-h-7",
+                            "min-w-0",
+                            "flex-1",
+                            "items-center",
+                            "text-base",
+                            "text-ink-gray-8"
+                           ],
+                           "componentId": "le-f-project-row-value",
+                           "componentName": "container",
+                           "componentProps": {},
+                           "originalElement": "div"
+                          }
+                         ],
+                         "classes": [
+                          "flex",
+                          "items-start",
+                          "gap-2",
+                          "px-3",
+                          "leading-5"
+                         ],
+                         "componentId": "le-f-project-row",
+                         "componentName": "container",
+                         "componentProps": {},
+                         "originalElement": "div"
+                        }
+                       ]
+                      }
+                     },
+                     "visibilityCondition": "(lead.projectRows || []).length"
+                    },
                     {
                      "children": [
                       {
@@ -3986,29 +3483,105 @@
                         "break-words",
                         "text-ink-gray-5"
                        ],
-                       "componentId": "le-f-company-row-label",
+                       "componentId": "le-f-viewreq-label",
                        "componentName": "TextBlock",
                        "componentProps": {
                         "fontSize": "text-sm",
                         "tag": "span",
-                        "text": "{{ dataItem.label }}"
-                       }
+                        "text": "Requirements"
+                       },
+                       "componentSlots": {}
                       },
                       {
                        "children": [
                         {
-                         "classes": [
-                          "break-words",
-                          "px-2",
-                          "text-ink-gray-8"
+                         "children": [
+                          {
+                           "children": [
+                            {
+                             "children": [],
+                             "classes": [
+                              "lucide-file-text",
+                              "size-4",
+                              "shrink-0",
+                              "text-ink-gray-5"
+                             ],
+                             "componentId": "le-f-viewreq-icon",
+                             "componentName": "Container",
+                             "componentProps": {},
+                             "componentSlots": {},
+                             "originalElement": "span",
+                             "attributes": {
+                              "aria-hidden": "true"
+                             }
+                            },
+                            {
+                             "classes": [
+                              "truncate"
+                             ],
+                             "componentId": "le-f-viewreq-text",
+                             "componentName": "TextBlock",
+                             "componentProps": {
+                              "fontSize": "text-base",
+                              "tag": "span",
+                              "text": "View requirements"
+                             },
+                             "componentSlots": {}
+                            }
+                           ],
+                           "classes": [
+                            "inline-flex",
+                            "h-7",
+                            "max-w-full",
+                            "items-center",
+                            "gap-1.5",
+                            "rounded-4",
+                            "px-2",
+                            "text-left",
+                            "text-base",
+                            "text-ink-gray-8",
+                            "transition-colors",
+                            "hover:bg-surface-gray-2",
+                            "focus-visible:ring-0",
+                            "focus-visible:focus-ring",
+                            "cursor-pointer"
+                           ],
+                           "componentEvents": {
+                            "click": {
+                             "action": "Run Script",
+                             "event": "click",
+                             "script": "viewLatestRequirements()"
+                            },
+                            "keydown": {
+                             "action": "Run Script",
+                             "event": "keydown",
+                             "script": "if (eventArgs[0].key === 'Enter') viewLatestRequirements()"
+                            }
+                           },
+                           "attributes": {
+                            "role": "button",
+                            "tabindex": "0"
+                           },
+                           "componentId": "le-f-viewreq-link",
+                           "componentName": "Container",
+                           "componentProps": {},
+                           "componentSlots": {},
+                           "originalElement": "div",
+                           "baseStyles": {
+                            "display": "inline-flex",
+                            "flexDirection": "row",
+                            "alignItems": "center"
+                           }
+                          }
                          ],
-                         "componentId": "le-f-company-row-text",
-                         "componentName": "TextBlock",
-                         "componentProps": {
-                          "fontSize": "text-base",
-                          "tag": "span",
-                          "text": "{{ dataItem.value }}"
-                         }
+                         "classes": [
+                          "min-w-0"
+                         ],
+                         "componentId": "le-f-viewreq-wrap",
+                         "componentName": "Container",
+                         "componentProps": {},
+                         "componentSlots": {},
+                         "originalElement": "div"
                         }
                        ],
                        "classes": [
@@ -4020,9 +3593,10 @@
                         "text-base",
                         "text-ink-gray-8"
                        ],
-                       "componentId": "le-f-company-row-value",
-                       "componentName": "container",
+                       "componentId": "le-f-viewreq-value",
+                       "componentName": "Container",
                        "componentProps": {},
+                       "componentSlots": {},
                        "originalElement": "div"
                       }
                      ],
@@ -4033,67 +3607,244 @@
                       "px-3",
                       "leading-5"
                      ],
-                     "componentId": "le-f-company-row",
-                     "componentName": "container",
+                     "componentId": "le-f-viewreq",
+                     "componentName": "Container",
                      "componentProps": {},
-                     "originalElement": "div"
+                     "componentSlots": {},
+                     "originalElement": "div",
+                     "visibilityCondition": "lead.requirementCard"
                     }
-                   ]
+                   ],
+                   "classes": [
+                    "mt-3",
+                    "flex",
+                    "flex-col",
+                    "gap-2"
+                   ],
+                   "componentId": "le-sec-project-body",
+                   "componentName": "container",
+                   "componentProps": {},
+                   "originalElement": "div",
+                   "visibilityCondition": "openSections.project"
                   }
-                 },
-                 "visibilityCondition": "(companyRows || []).length"
+                 ],
+                 "classes": [
+                  "border-b",
+                  "border-outline-gray-1",
+                  "p-3",
+                  "last:border-b-0"
+                 ],
+                 "componentId": "le-sec-project",
+                 "componentName": "container",
+                 "componentProps": {},
+                 "originalElement": "div"
                 },
                 {
-                 "classes": [
-                  "block",
-                  "px-3",
-                  "leading-relaxed",
-                  "text-ink-gray-6"
+                 "children": [
+                  {
+                   "children": [
+                    {
+                     "baseStyles": {
+                      "transform": "{{ openSections.company ? 'rotate(90deg)' : 'none' }}"
+                     },
+                     "classes": [
+                      "size-4",
+                      "text-ink-gray-5",
+                      "transition-transform",
+                      "duration-300"
+                     ],
+                     "componentId": "le-sec-company-chevron",
+                     "componentName": "Icon",
+                     "componentProps": {
+                      "icon": "lucide-chevron-right"
+                     }
+                    },
+                    {
+                     "classes": [
+                      "font-semibold",
+                      "text-ink-gray-9"
+                     ],
+                     "componentId": "le-sec-company-title",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-base",
+                      "tag": "span",
+                      "text": "Company"
+                     }
+                    }
+                   ],
+                   "classes": [
+                    "flex",
+                    "h-8",
+                    "w-full",
+                    "cursor-pointer",
+                    "select-none",
+                    "items-center",
+                    "gap-2",
+                    "rounded",
+                    "px-2"
+                   ],
+                   "componentEvents": {
+                    "click": {
+                     "action": "Run Script",
+                     "event": "click",
+                     "script": "toggleSection('company')"
+                    }
+                   },
+                   "componentId": "le-sec-company-head",
+                   "componentName": "container",
+                   "componentProps": {},
+                   "originalElement": "div"
+                  },
+                  {
+                   "children": [
+                    {
+                     "baseStyles": {
+                      "flexWrap": "nowrap",
+                      "gap": "8px"
+                     },
+                     "classes": [
+                      "flex",
+                      "flex-col",
+                      "gap-2"
+                     ],
+                     "componentId": "le-f-company-rows",
+                     "componentName": "Repeater",
+                     "componentProps": {
+                      "data": "{{ companyRows }}",
+                      "dataKey": "label",
+                      "emptyStateMessage": ""
+                     },
+                     "componentSlots": {
+                      "default": {
+                       "parentBlockId": "le-f-company-rows",
+                       "slotContent": [
+                        {
+                         "children": [
+                          {
+                           "classes": [
+                            "flex",
+                            "min-h-7",
+                            "w-1/3",
+                            "min-w-20",
+                            "shrink-0",
+                            "items-center",
+                            "break-words",
+                            "text-ink-gray-5"
+                           ],
+                           "componentId": "le-f-company-row-label",
+                           "componentName": "TextBlock",
+                           "componentProps": {
+                            "fontSize": "text-sm",
+                            "tag": "span",
+                            "text": "{{ dataItem.label }}"
+                           }
+                          },
+                          {
+                           "children": [
+                            {
+                             "classes": [
+                              "break-words",
+                              "px-2",
+                              "text-ink-gray-8"
+                             ],
+                             "componentId": "le-f-company-row-text",
+                             "componentName": "TextBlock",
+                             "componentProps": {
+                              "fontSize": "text-base",
+                              "tag": "span",
+                              "text": "{{ dataItem.value }}"
+                             }
+                            }
+                           ],
+                           "classes": [
+                            "grid",
+                            "min-h-7",
+                            "min-w-0",
+                            "flex-1",
+                            "items-center",
+                            "text-base",
+                            "text-ink-gray-8"
+                           ],
+                           "componentId": "le-f-company-row-value",
+                           "componentName": "container",
+                           "componentProps": {},
+                           "originalElement": "div"
+                          }
+                         ],
+                         "classes": [
+                          "flex",
+                          "items-start",
+                          "gap-2",
+                          "px-3",
+                          "leading-5"
+                         ],
+                         "componentId": "le-f-company-row",
+                         "componentName": "container",
+                         "componentProps": {},
+                         "originalElement": "div"
+                        }
+                       ]
+                      }
+                     },
+                     "visibilityCondition": "(companyRows || []).length"
+                    },
+                    {
+                     "classes": [
+                      "block",
+                      "px-3",
+                      "leading-relaxed",
+                      "text-ink-gray-6"
+                     ],
+                     "componentId": "le-f-company-pending",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-p-base",
+                      "tag": "p",
+                      "text": "Their name and contact details appear here if they're interested in your quote."
+                     },
+                     "visibilityCondition": "!companyRows.length"
+                    }
+                   ],
+                   "classes": [
+                    "mt-3",
+                    "flex",
+                    "flex-col",
+                    "gap-2"
+                   ],
+                   "componentId": "le-sec-company-body",
+                   "componentName": "container",
+                   "componentProps": {},
+                   "originalElement": "div",
+                   "visibilityCondition": "openSections.company"
+                  }
                  ],
-                 "componentId": "le-f-company-pending",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-p-base",
-                  "tag": "p",
-                  "text": "Their name and contact details appear here if they're interested in your quote."
-                 },
-                 "visibilityCondition": "!companyRows.length"
+                 "classes": [
+                  "border-b",
+                  "border-outline-gray-1",
+                  "p-3",
+                  "last:border-b-0"
+                 ],
+                 "componentId": "le-sec-company",
+                 "componentName": "container",
+                 "componentProps": {},
+                 "originalElement": "div"
                 }
                ],
                "classes": [
-                "mt-3",
-                "flex",
-                "flex-col",
-                "gap-2"
+                "pb-10"
                ],
-               "componentId": "le-sec-company-body",
+               "componentId": "le-aside-scroll",
                "componentName": "container",
                "componentProps": {},
-               "originalElement": "div",
-               "visibilityCondition": "openSections.company"
+               "originalElement": "div"
               }
              ],
-             "classes": [
-              "border-b",
-              "border-outline-gray-1",
-              "p-3",
-              "last:border-b-0"
-             ],
-             "componentId": "le-sec-company",
-             "componentName": "container",
-             "componentProps": {},
-             "originalElement": "div"
+             "slotId": "le-aside-scroll-sa:default",
+             "slotName": "default"
             }
-           ],
-           "classes": [
-            "min-h-0",
-            "flex-1",
-            "overflow-y-auto"
-           ],
-           "componentId": "le-aside-scroll",
-           "componentName": "container",
-           "componentProps": {},
-           "originalElement": "div"
+           },
+           "isCustomVueComponent": true
           }
          ],
          "classes": [
@@ -4585,7 +4336,7 @@
          "componentName": "FormControl",
          "componentProps": {
           "label": "Meeting link",
-          "placeholder": "https://meet.google.com/…",
+          "placeholder": "https://meet.google.com/\u2026",
           "modelValue": {
            "$type": "variable",
            "name": "meetingForm.link"
@@ -4674,19 +4425,36 @@
      "componentId": "le-decline-brief-dialog",
      "componentName": "NotInterestedDialog",
      "componentProps": {
-      "title": "Not interested in this brief?",
-      "description": "We will let the customer know your reason.",
+      "title": "Decline this brief?",
+      "description": "They'll see your reasons, and the lead closes.",
+      "reasonsLabel": "Reasons",
+      "isDestructive": true,
       "reasons": "{{ briefDeclineReasons }}",
       "notePlaceholder": "Add a note for the customer (optional)",
-      "noteLimit": 300,
+      "noteLimit": 0,
       "modelValue": {
        "$type": "variable",
        "name": "declineBriefOpen"
       },
       "loading": "{{ answering }}",
-      "onConfirm": "{{ declineBrief }}"
+      "onConfirm": "{{ declineBrief }}",
+      "confirmLabel": "Decline"
      },
      "componentSlots": {},
+     "isCustomVueComponent": true
+    },
+    {
+     "blockName": "QuoteDialog",
+     "componentId": "le-quote-dialog",
+     "componentName": "QuoteDialog",
+     "componentProps": {
+      "modelValue": {
+       "$type": "variable",
+       "name": "quoteDialogOpen"
+      },
+      "brief": "{{ quoteDialogBrief }}",
+      "onSent": "{{ onQuoteSent }}"
+     },
      "isCustomVueComponent": true
     },
     {
@@ -5916,5 +5684,5 @@
  "resources": [],
  "route": "/leads/:lead_id",
  "studio_app": "connect",
- "modified": "2026-12-08 22:30:00.000000"
+ "modified": "2026-12-09 16:55:57.000000"
 }

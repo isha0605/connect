@@ -55,346 +55,363 @@
        "originalElement": "div"
       },
       {
+       "blockName": "ConnectScrollArea",
+       "componentId": "pmm-scroll-sa",
+       "componentName": "ConnectScrollArea",
+       "componentProps": {},
        "baseStyles": {
-        "display": "flex",
         "flex": "1",
-        "flexDirection": "column",
         "minHeight": "0px",
-        "overflowY": "auto",
-        "paddingBottom": "48px",
-        "scrollbarGutter": "stable"
+        "minWidth": "0px"
        },
-       "children": [
-        {
-         "baseStyles": {
-          "display": "flex",
-          "flexDirection": "column",
-          "margin": "0 auto",
-          "maxWidth": "800px",
-          "width": "100%",
-          "gap": "8px",
-          "padding": "32px 0 0"
-         },
-         "children": [
-          {
-           "baseStyles": {
-            "color": "var(--ink-gray-9)",
-            "fontWeight": "600"
-           },
-           "componentId": "pmm-title",
-           "componentName": "TextBlock",
-           "componentProps": {
-            "tag": "h1",
-            "text": "Partner Maturity Model",
-            "fontSize": "text-2xl"
-           },
-           "componentSlots": {}
-          },
-          {
-           "baseStyles": {
-            "color": "var(--ink-gray-7)",
-            "maxWidth": "640px"
-           },
-           "componentId": "pmm-lead",
-           "componentName": "TextBlock",
-           "componentProps": {
-            "tag": "p",
-            "text": "Frappe gives every partner Standard Operating Procedures (SOPs) for sales, implementation and support. Frappe audits how closely each partner follows them and sets a maturity level from 1 to 5. A higher level means the partner follows the SOPs more closely.",
-            "fontSize": "text-p-base"
-           },
-           "componentSlots": {}
-          }
-         ],
-         "componentId": "pmm-intro",
-         "componentName": "container",
-         "componentProps": {},
-         "componentSlots": {},
-         "originalElement": "div",
-         "tabletStyles": {
-          "paddingLeft": "16px",
-          "paddingRight": "16px"
-         },
-         "mobileStyles": {
-          "paddingTop": "24px"
-         }
-        },
-        {
-         "baseStyles": {
-          "display": "flex",
-          "flexDirection": "column",
-          "margin": "0 auto",
-          "maxWidth": "800px",
-          "width": "100%",
-          "gap": "12px",
-          "padding": "40px 0 0"
-         },
-         "children": [
-          {
-           "baseStyles": {
-            "color": "var(--ink-gray-9)",
-            "fontWeight": "600"
-           },
-           "componentId": "pmm-levels-heading",
-           "componentName": "TextBlock",
-           "componentProps": {
-            "tag": "h2",
-            "text": "The five levels",
-            "fontSize": "text-lg"
-           },
-           "componentSlots": {}
-          },
+       "componentSlots": {
+        "default": {
+         "parentBlockId": "pmm-scroll-sa",
+         "slotContent": [
           {
            "baseStyles": {
             "display": "flex",
             "flexDirection": "column",
-            "gap": "8px"
+            "paddingBottom": "48px"
            },
-           "componentId": "pmm-levels-list",
-           "componentName": "Repeater",
-           "componentProps": {
-            "data": "{{ levels }}",
-            "dataKey": "self",
-            "emptyStateMessage": ""
-           },
-           "componentSlots": {
-            "default": {
-             "parentBlockId": "pmm-levels-list",
-             "slotContent": [
+           "children": [
+            {
+             "baseStyles": {
+              "display": "flex",
+              "flexDirection": "column",
+              "margin": "0 auto",
+              "maxWidth": "768px",
+              "width": "100%",
+              "gap": "8px",
+              "padding": "32px 0 0"
+             },
+             "children": [
               {
                "baseStyles": {
-                "alignItems": "flex-start",
-                "border": "1px solid var(--outline-gray-2)",
-                "borderRadius": "10px",
-                "display": "flex",
-                "flexDirection": "row",
-                "gap": "16px",
-                "padding": "16px"
+                "color": "var(--ink-gray-9)",
+                "fontWeight": "600"
                },
-               "children": [
-                {
-                 "baseStyles": {
-                  "alignItems": "center",
-                  "backgroundColor": "var(--surface-gray-2)",
-                  "borderRadius": "999px",
-                  "display": "flex",
-                  "flexShrink": "0",
-                  "height": "36px",
-                  "justifyContent": "center",
-                  "width": "36px"
-                 },
-                 "children": [
-                  {
-                   "baseStyles": {
-                    "color": "var(--ink-gray-8)",
-                    "fontWeight": "600"
-                   },
-                   "componentId": "pmm-level-number",
-                   "componentName": "TextBlock",
-                   "componentProps": {
-                    "tag": "span",
-                    "text": "{{ dataItem.level }}",
-                    "fontSize": "text-lg"
-                   },
-                   "componentSlots": {}
-                  }
-                 ],
-                 "componentId": "pmm-level-badge",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "componentSlots": {},
-                 "originalElement": "div"
-                },
-                {
-                 "baseStyles": {
-                  "display": "flex",
-                  "flexDirection": "column",
-                  "gap": "2px",
-                  "minWidth": "0px"
-                 },
-                 "children": [
-                  {
-                   "baseStyles": {
-                    "color": "var(--ink-gray-9)",
-                    "fontWeight": "500"
-                   },
-                   "componentId": "pmm-level-title",
-                   "componentName": "TextBlock",
-                   "componentProps": {
-                    "tag": "h3",
-                    "text": "{{ 'Level ' + dataItem.level }}",
-                    "fontSize": "text-base"
-                   },
-                   "componentSlots": {}
-                  },
-                  {
-                   "baseStyles": {
-                    "color": "var(--ink-gray-6)"
-                   },
-                   "componentId": "pmm-level-description",
-                   "componentName": "TextBlock",
-                   "componentProps": {
-                    "tag": "p",
-                    "text": "{{ dataItem.description }}",
-                    "fontSize": "text-p-sm"
-                   },
-                   "componentSlots": {}
-                  }
-                 ],
-                 "componentId": "pmm-level-text",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "componentSlots": {},
-                 "originalElement": "div"
-                }
-               ],
-               "componentId": "pmm-level",
-               "componentName": "container",
-               "componentProps": {},
-               "componentSlots": {},
-               "originalElement": "div"
+               "componentId": "pmm-title",
+               "componentName": "TextBlock",
+               "componentProps": {
+                "tag": "h1",
+                "text": "Partner Maturity Model",
+                "fontSize": "text-2xl"
+               },
+               "componentSlots": {}
+              },
+              {
+               "baseStyles": {
+                "color": "var(--ink-gray-7)",
+                "maxWidth": "640px"
+               },
+               "componentId": "pmm-lead",
+               "componentName": "TextBlock",
+               "componentProps": {
+                "tag": "p",
+                "text": "Frappe gives every partner Standard Operating Procedures (SOPs) for sales, implementation and support. Frappe audits how closely each partner follows them and sets a maturity level from 1 to 5. A higher level means the partner follows the SOPs more closely.",
+                "fontSize": "text-p-base"
+               },
+               "componentSlots": {}
               }
              ],
-             "slotId": "pmm-levels-list:default",
-             "slotName": "default"
-            }
-           }
-          }
-         ],
-         "componentId": "pmm-levels",
-         "componentName": "container",
-         "componentProps": {},
-         "componentSlots": {},
-         "originalElement": "div",
-         "tabletStyles": {
-          "paddingLeft": "16px",
-          "paddingRight": "16px"
-         }
-        },
-        {
-         "baseStyles": {
-          "display": "flex",
-          "flexDirection": "column",
-          "margin": "0 auto",
-          "maxWidth": "800px",
-          "width": "100%",
-          "padding": "40px 0 0"
-         },
-         "children": [
-          {
-           "baseStyles": {
-            "display": "flex",
-            "flexDirection": "column",
-            "gap": "32px"
-           },
-           "componentId": "pmm-sections-list",
-           "componentName": "Repeater",
-           "componentProps": {
-            "data": "{{ sections }}",
-            "dataKey": "self",
-            "emptyStateMessage": ""
-           },
-           "componentSlots": {
-            "default": {
-             "parentBlockId": "pmm-sections-list",
-             "slotContent": [
+             "componentId": "pmm-intro",
+             "componentName": "container",
+             "componentProps": {},
+             "componentSlots": {},
+             "originalElement": "div",
+             "tabletStyles": {
+              "paddingLeft": "16px",
+              "paddingRight": "16px"
+             },
+             "mobileStyles": {
+              "paddingTop": "24px"
+             }
+            },
+            {
+             "baseStyles": {
+              "display": "flex",
+              "flexDirection": "column",
+              "margin": "0 auto",
+              "maxWidth": "768px",
+              "width": "100%",
+              "gap": "12px",
+              "padding": "40px 0 0"
+             },
+             "children": [
+              {
+               "baseStyles": {
+                "color": "var(--ink-gray-9)",
+                "fontWeight": "600"
+               },
+               "componentId": "pmm-levels-heading",
+               "componentName": "TextBlock",
+               "componentProps": {
+                "tag": "h2",
+                "text": "The five levels",
+                "fontSize": "text-lg"
+               },
+               "componentSlots": {}
+              },
               {
                "baseStyles": {
                 "display": "flex",
                 "flexDirection": "column",
-                "gap": "6px"
+                "gap": "8px"
                },
-               "children": [
-                {
-                 "baseStyles": {
-                  "color": "var(--ink-gray-9)",
-                  "fontWeight": "600"
-                 },
-                 "componentId": "pmm-section-title",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "tag": "h2",
-                  "text": "{{ dataItem.title }}",
-                  "fontSize": "text-lg"
-                 },
-                 "componentSlots": {}
-                },
-                {
-                 "baseStyles": {
-                  "color": "var(--ink-gray-7)",
-                  "maxWidth": "640px"
-                 },
-                 "componentId": "pmm-section-body",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "tag": "p",
-                  "text": "{{ dataItem.body }}",
-                  "fontSize": "text-p-base"
-                 },
-                 "componentSlots": {}
+               "componentId": "pmm-levels-list",
+               "componentName": "Repeater",
+               "componentProps": {
+                "data": "{{ levels }}",
+                "dataKey": "self",
+                "emptyStateMessage": ""
+               },
+               "componentSlots": {
+                "default": {
+                 "parentBlockId": "pmm-levels-list",
+                 "slotContent": [
+                  {
+                   "baseStyles": {
+                    "alignItems": "flex-start",
+                    "border": "1px solid var(--outline-gray-2)",
+                    "borderRadius": "10px",
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "gap": "16px",
+                    "padding": "16px"
+                   },
+                   "children": [
+                    {
+                     "baseStyles": {
+                      "alignItems": "center",
+                      "backgroundColor": "var(--surface-gray-2)",
+                      "borderRadius": "999px",
+                      "display": "flex",
+                      "flexShrink": "0",
+                      "height": "36px",
+                      "justifyContent": "center",
+                      "width": "36px"
+                     },
+                     "children": [
+                      {
+                       "baseStyles": {
+                        "color": "var(--ink-gray-8)",
+                        "fontWeight": "600"
+                       },
+                       "componentId": "pmm-level-number",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "tag": "span",
+                        "text": "{{ dataItem.level }}",
+                        "fontSize": "text-lg"
+                       },
+                       "componentSlots": {}
+                      }
+                     ],
+                     "componentId": "pmm-level-badge",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "componentSlots": {},
+                     "originalElement": "div"
+                    },
+                    {
+                     "baseStyles": {
+                      "display": "flex",
+                      "flexDirection": "column",
+                      "gap": "2px",
+                      "minWidth": "0px"
+                     },
+                     "children": [
+                      {
+                       "baseStyles": {
+                        "color": "var(--ink-gray-9)",
+                        "fontWeight": "500"
+                       },
+                       "componentId": "pmm-level-title",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "tag": "h3",
+                        "text": "{{ 'Level ' + dataItem.level }}",
+                        "fontSize": "text-base"
+                       },
+                       "componentSlots": {}
+                      },
+                      {
+                       "baseStyles": {
+                        "color": "var(--ink-gray-6)"
+                       },
+                       "componentId": "pmm-level-description",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "tag": "p",
+                        "text": "{{ dataItem.description }}",
+                        "fontSize": "text-p-sm"
+                       },
+                       "componentSlots": {}
+                      }
+                     ],
+                     "componentId": "pmm-level-text",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "componentSlots": {},
+                     "originalElement": "div"
+                    }
+                   ],
+                   "componentId": "pmm-level",
+                   "componentName": "container",
+                   "componentProps": {},
+                   "componentSlots": {},
+                   "originalElement": "div"
+                  }
+                 ],
+                 "slotId": "pmm-levels-list:default",
+                 "slotName": "default"
                 }
-               ],
-               "componentId": "pmm-section",
-               "componentName": "container",
-               "componentProps": {},
-               "componentSlots": {},
-               "originalElement": "div"
+               }
               }
              ],
-             "slotId": "pmm-sections-list:default",
-             "slotName": "default"
+             "componentId": "pmm-levels",
+             "componentName": "container",
+             "componentProps": {},
+             "componentSlots": {},
+             "originalElement": "div",
+             "tabletStyles": {
+              "paddingLeft": "16px",
+              "paddingRight": "16px"
+             }
+            },
+            {
+             "baseStyles": {
+              "display": "flex",
+              "flexDirection": "column",
+              "margin": "0 auto",
+              "maxWidth": "768px",
+              "width": "100%",
+              "padding": "40px 0 0"
+             },
+             "children": [
+              {
+               "baseStyles": {
+                "display": "flex",
+                "flexDirection": "column",
+                "gap": "32px"
+               },
+               "componentId": "pmm-sections-list",
+               "componentName": "Repeater",
+               "componentProps": {
+                "data": "{{ sections }}",
+                "dataKey": "self",
+                "emptyStateMessage": ""
+               },
+               "componentSlots": {
+                "default": {
+                 "parentBlockId": "pmm-sections-list",
+                 "slotContent": [
+                  {
+                   "baseStyles": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "6px"
+                   },
+                   "children": [
+                    {
+                     "baseStyles": {
+                      "color": "var(--ink-gray-9)",
+                      "fontWeight": "600"
+                     },
+                     "componentId": "pmm-section-title",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "tag": "h2",
+                      "text": "{{ dataItem.title }}",
+                      "fontSize": "text-lg"
+                     },
+                     "componentSlots": {}
+                    },
+                    {
+                     "baseStyles": {
+                      "color": "var(--ink-gray-7)",
+                      "maxWidth": "640px"
+                     },
+                     "componentId": "pmm-section-body",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "tag": "p",
+                      "text": "{{ dataItem.body }}",
+                      "fontSize": "text-p-base"
+                     },
+                     "componentSlots": {}
+                    }
+                   ],
+                   "componentId": "pmm-section",
+                   "componentName": "container",
+                   "componentProps": {},
+                   "componentSlots": {},
+                   "originalElement": "div"
+                  }
+                 ],
+                 "slotId": "pmm-sections-list:default",
+                 "slotName": "default"
+                }
+               }
+              }
+             ],
+             "componentId": "pmm-sections",
+             "componentName": "container",
+             "componentProps": {},
+             "componentSlots": {},
+             "originalElement": "div",
+             "tabletStyles": {
+              "paddingLeft": "16px",
+              "paddingRight": "16px"
+             }
+            },
+            {
+             "baseStyles": {
+              "display": "flex",
+              "flexDirection": "column",
+              "margin": "0 auto",
+              "maxWidth": "768px",
+              "width": "100%",
+              "alignItems": "flex-start",
+              "padding": "32px 0 0"
+             },
+             "children": [
+              {
+               "componentId": "pmm-find-partners",
+               "componentName": "Button",
+               "componentProps": {
+                "label": "Find partners",
+                "iconRight": "lucide-arrow-right",
+                "variant": "solid",
+                "route": "/partner-directory"
+               },
+               "componentSlots": {}
+              }
+             ],
+             "componentId": "pmm-cta",
+             "componentName": "container",
+             "componentProps": {},
+             "componentSlots": {},
+             "originalElement": "div",
+             "tabletStyles": {
+              "paddingLeft": "16px",
+              "paddingRight": "16px"
+             }
             }
-           }
+           ],
+           "componentId": "pmm-scroll",
+           "componentName": "container",
+           "componentProps": {},
+           "componentSlots": {},
+           "originalElement": "div"
           }
          ],
-         "componentId": "pmm-sections",
-         "componentName": "container",
-         "componentProps": {},
-         "componentSlots": {},
-         "originalElement": "div",
-         "tabletStyles": {
-          "paddingLeft": "16px",
-          "paddingRight": "16px"
-         }
-        },
-        {
-         "baseStyles": {
-          "display": "flex",
-          "flexDirection": "column",
-          "margin": "0 auto",
-          "maxWidth": "800px",
-          "width": "100%",
-          "alignItems": "flex-start",
-          "padding": "32px 0 0"
-         },
-         "children": [
-          {
-           "componentId": "pmm-find-partners",
-           "componentName": "Button",
-           "componentProps": {
-            "label": "Find partners",
-            "iconRight": "lucide-arrow-right",
-            "variant": "solid",
-            "route": "/partner-directory"
-           },
-           "componentSlots": {}
-          }
-         ],
-         "componentId": "pmm-cta",
-         "componentName": "container",
-         "componentProps": {},
-         "componentSlots": {},
-         "originalElement": "div",
-         "tabletStyles": {
-          "paddingLeft": "16px",
-          "paddingRight": "16px"
-         }
+         "slotId": "pmm-scroll-sa:default",
+         "slotName": "default"
         }
-       ],
-       "componentId": "pmm-scroll",
-       "componentName": "container",
-       "componentProps": {},
-       "componentSlots": {},
-       "originalElement": "div"
+       },
+       "isCustomVueComponent": true
       }
      ],
      "componentId": "pmm-content",
@@ -418,7 +435,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-07 22:00:00.000000",
+ "modified": "2026-12-08 22:39:08.389766",
  "modified_by": "Administrator",
  "name": "partner_maturity_model",
  "owner": "Administrator",
