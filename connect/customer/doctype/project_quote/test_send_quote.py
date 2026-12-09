@@ -149,7 +149,13 @@ class IntegrationTestSendQuote(IntegrationTestCase):
 		self.assertEqual(messages[0].customer_content, f"{PARTNER} sent a quote")
 		self.assertEqual(messages[3].customer_content, f"{PARTNER} updated the quote")
 		self.assertEqual(messages[1].name, card)
-		self.assertEqual(frappe.parse_json(messages[1].content)["note"], "")
+		# The note is in the chat once, as a message; the brief keeps it for emails and the quote list.
+		self.assertNotIn("note", frappe.parse_json(messages[1].content))
+		self.assertEqual(frappe.db.get_value("Project Quote", self.quote, "note"), "")
+
+	def test_the_brief_keeps_the_note(self):
+		self.quote_as(SALES, note="  Includes data migration.  ")
+		self.assertEqual(frappe.db.get_value("Project Quote", self.quote, "note"), "Includes data migration.")
 
 	def test_each_quote_rings_one_bell(self):
 		# The first quote is announced by the project; an update, which keeps the status, by its line.
