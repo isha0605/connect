@@ -117,6 +117,8 @@ class IntegrationTestCRMLeadOwner(IntegrationTestCase):
 			{"doctype": "CRM Lead", "name": CRM_LEAD, "assign_to": OUTSIDER},
 			crm.posted("/api/method/frappe.desk.form.assign_to.remove"),
 		)
+		# The CRM clears a Lead's owner when it is unassigned, so the new owner is set last.
+		self.assertEqual(crm.calls[-1][:2], ("PUT", f"/api/resource/CRM Lead/{CRM_LEAD}"))
 
 	def test_a_crm_lead_already_with_its_owner_is_left_alone(self):
 		self.on_crm_lead()

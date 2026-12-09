@@ -51,8 +51,9 @@ def sync_lead_owner(thread: str) -> None:
 		before = crm_request(settings, "GET", path).json()["data"].get("lead_owner")
 		if before == owner:
 			return
-		crm_request(settings, "PUT", path, json={"lead_owner": owner})
+		# Unassigning on the CRM clears its Lead's owner, so the old owner goes first.
 		_unassign(settings, thread_doc.crm_lead_id, before, owner)
+		crm_request(settings, "PUT", path, json={"lead_owner": owner})
 	except Exception:
 		frappe.log_error(title=f"CRM Lead owner change failed for Connect Thread {thread}")
 
