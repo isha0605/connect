@@ -297,7 +297,7 @@
                           },
                           {
                            "baseStyles": {
-                            "display": "{{ partner && partner.tier ? 'flex' : 'none' }}"
+                            "display": "{{ partner && ['Gold', 'Silver', 'Bronze'].includes(partner.tier) ? 'flex' : 'none' }}"
                            },
                            "children": [
                             {
@@ -310,7 +310,7 @@
                              "componentId": "partner-tier-seal",
                              "componentName": "HTML",
                              "componentProps": {
-                              "html": "{{ tierSeal(partner.tier, 14) }}"
+                              "html": "{{ partner ? tierSeal(partner.tier, 14) : '' }}"
                              },
                              "componentSlots": {}
                             }
@@ -1827,7 +1827,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-08 20:39:20.362324",
+ "modified": "2026-12-09 12:00:00.000000",
  "modified_by": "Administrator",
  "name": "starter_pack_confirmed",
  "owner": "Administrator",
