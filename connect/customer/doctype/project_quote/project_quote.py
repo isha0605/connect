@@ -151,16 +151,8 @@ class ProjectQuote(Document):
 		note = (note or "").strip()
 		if not note or not self.thread:
 			return
-		# The caller's access to this partner's briefs was checked by the action that called this.
-		frappe.get_doc(
-			{
-				"doctype": "Connect Message",
-				"thread": self.thread,
-				"sender": frappe.session.user,
-				"message_type": "Text",
-				"content": note,
-			}
-		).insert(ignore_permissions=True)
+		# The action's own line or notification already told the customer, so the note rings no bell.
+		frappe.get_doc("Connect Thread", self.thread).post_text_message(note, is_silent=True)
 
 	def _partner_company(self) -> str:
 		return frappe.db.get_value("Partner", self.partner, "company_name") or self.partner
@@ -245,7 +237,8 @@ class ProjectQuote(Document):
 		person = frappe.utils.get_fullname(frappe.session.user)
 		message = _("{0} declined · {1}").format(person, reasons)
 		customer_message = _("{0} declined · {1}").format(self._partner_company(), reasons)
-		frappe.get_doc("Connect Thread", self.thread).post_system_message(message, customer_message)
+		# The customer's project notification announces the decline, so its line rings no bell.
+		frappe.get_doc("Connect Thread", self.thread).post_system_message(message, customer_message, is_silent=True)
 
 	def _post_customer_decline(self):
 		"""The customer's reasons as their own message, so both sides read them in the chat."""
