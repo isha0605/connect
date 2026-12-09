@@ -27,8 +27,10 @@ QUOTABLE_STATUSES = ("Awaiting", "Quoted")
 QUOTED_STATUSES = ("Quoted", "Interested")
 # A brief the partner may still win, which keeps its lead open when they decline another.
 OPEN_FOR_PARTNER_STATUSES = ("Awaiting", "Quoted", "Interested", "Hire Requested", "Hired")
-DECLINED_LOST_REASON = "Not taking new clients"
-# Why a partner says Not interested to a brief. The customer is told; the dialog lists them in this order.
+# A partner's Decline on the brief. One fixed value, so Frappe CRM can match it to a Lost Reason;
+# the lead page shows the reasons they picked.
+DECLINED_LOST_REASON = "Declined the brief"
+# Why a partner declines a brief. The customer is told; the dialog lists them in this order.
 PARTNER_DECLINE_REASONS = (
 	"Fully booked right now",
 	"Outside our expertise",
@@ -41,7 +43,6 @@ CUSTOMER_DECLINED_LOST_REASON = "Customer declined the quote"
 # The customer took back their hire request.
 HIRE_WITHDRAWN_LOST_REASON = "Customer withdrew the hire request"
 MAX_WEEKS = 104
-NOTE_LIMIT = 300
 # A brochure opens in the customer's browser, so only types that can't run scripts there: no SVG.
 BROCHURE_TYPES = ("application/pdf", "image/png", "image/jpeg", "image/webp", "image/gif")
 # A partner with no country yet has no currency. Every quote before quotes had a currency was in rupees.
@@ -103,10 +104,10 @@ class ProjectQuote(Document):
 			queue_partner_lead_sync(self.lead)
 
 	def send_quote(self, amount, weeks, note: str | None = None, brochure: str | None = None) -> str:
-		"""The caller's quote on this brief, from the chat: posted as a Quote card in the customer's
-		thread and kept on the brief. Sending again before the customer answers replaces it.
-		`brochure` is the file_url of the caller's staged chat upload, or of the current quote's
-		brochure to keep it. Returns the Quote message."""
+		"""The caller's quote on this brief, from the chat: a line saying who sent it, the Quote
+		card, and the note as their own chat message. Kept on the brief; sending again before the
+		customer answers replaces it. `brochure` is the file_url of the caller's staged chat
+		upload, or of the current quote's brochure to keep it. Returns the Quote message."""
 		user = frappe.session.user
 		if not _has_partner_access(self.partner, user, LEAD_ACCESS):
 			frappe.throw(_("Only your firm's owners and sales can send quotes."), frappe.PermissionError)
@@ -118,15 +119,51 @@ class ProjectQuote(Document):
 			frappe.throw(_("Enter an amount above 0."))
 		if not 1 <= weeks <= MAX_WEEKS:
 			frappe.throw(_("Enter a timeline between 1 and {0} weeks.").format(MAX_WEEKS))
-		if len(note) > NOTE_LIMIT:
-			frappe.throw(_("Keep the note to {0} characters.").format(NOTE_LIMIT))
 		brochure_file = self._brochure_file(brochure)
 
 		from connect.messaging.doctype.connect_thread.connect_thread import ensure_partner_member
 
 		# Whoever quotes answers the customer's questions about it, so they join the thread.
 		ensure_partner_member(self.thread, user, user)
-		return post_quote(self, user, amount, weeks, note, brochure_file)
+		self._post_quote_line(is_update=bool(self.quote_message))
+		message = post_quote(self, user, amount, weeks, "", brochure_file)
+		self._post_note(note)
+		return message
+
+	def _post_quote_line(self, is_update: bool):
+		"""Who sent the quote, for the partner's team, and which partner, for the customer."""
+		company_name = self._partner_company()
+		person = frappe.utils.get_fullname(frappe.session.user)
+		if is_update:
+			message = _("{0} updated the quote").format(person)
+			customer_message = _("{0} updated the quote").format(company_name)
+		else:
+			message = _("{0} sent a quote").format(person)
+			customer_message = _("{0} sent a quote").format(company_name)
+		# A first quote already notifies the customer through the project, so its line rings no bell.
+		frappe.get_doc("Connect Thread", self.thread).post_system_message(
+			message, customer_message, is_silent=not is_update
+		)
+
+	def _post_note(self, note: str | None):
+		"""A note with a quote or a decline goes in the thread as the caller's own message, so the
+		customer can reply to it."""
+		note = (note or "").strip()
+		if not note or not self.thread:
+			return
+		# The caller's access to this partner's briefs was checked by the action that called this.
+		frappe.get_doc(
+			{
+				"doctype": "Connect Message",
+				"thread": self.thread,
+				"sender": frappe.session.user,
+				"message_type": "Text",
+				"content": note,
+			}
+		).insert(ignore_permissions=True)
+
+	def _partner_company(self) -> str:
+		return frappe.db.get_value("Partner", self.partner, "company_name") or self.partner
 
 	def _brochure_file(self, file_url: str | None):
 		"""The File to post with the quote: a copy of the current quote's brochure when it is kept,
@@ -168,17 +205,16 @@ class ProjectQuote(Document):
 		self.quoted_before_update = 0
 		# Partners have no Desk write on briefs; the check above made sure this one is theirs.
 		self.save(ignore_permissions=True)
-		company_name = frappe.db.get_value("Partner", self.partner, "company_name") or self.partner
 		frappe.get_doc("Connect Thread", self.thread).post_system_message(
-			_("{0} confirmed their quote").format(company_name)
+			_("{0} confirmed their quote").format(self._partner_company())
 		)
 
 	def _is_project_choosing(self) -> bool:
 		return frappe.db.get_value("Customer Project", self.customer_project, "status") == "Shared"
 
 	def decline_brief(self, reasons: str | list | None = None, note: str | None = None):
-		"""The caller's "Not interested" on this brief, from the chat or the lead, with the reasons
-		the customer is told. It is final; the customer can still write to them."""
+		"""The caller's Decline on this brief, from the chat or the lead, with the reasons the
+		customer is told. It is final; the customer can still write to them."""
 		if not _has_partner_access(self.partner, frappe.session.user, LEAD_ACCESS):
 			frappe.throw(_("Only your firm's owners and sales can answer a brief."), frappe.PermissionError)
 		if self.status != "Awaiting":
@@ -188,9 +224,10 @@ class ProjectQuote(Document):
 		self.partner_declined_reasons = picked_reasons(
 			reasons, PARTNER_DECLINE_REASONS, _("Tell the customer why you're not interested.")
 		)
-		self.partner_declined_note = _decline_note(note)
+		self.partner_declined_note = (note or "").strip() or None
 		# Partners have no Desk write on briefs; the check above made sure this one is theirs.
 		self.save(ignore_permissions=True)
+		self._post_note(self.partner_declined_note)
 
 	def get_partner_decline_text(self) -> str:
 		"""The partner's reasons and note as one line for the customer."""
@@ -200,20 +237,15 @@ class ProjectQuote(Document):
 		return text
 
 	def _tell_customer_of_decline(self):
-		"""One line in the thread, worded for each side. A brief declined before reasons were
-		asked for keeps the old wording."""
+		"""One line in the thread with the reasons: the partner's team reads who declined, the
+		customer reads which partner. The note follows as the decliner's own message."""
 		if not self.thread:
 			return
-		company_name = frappe.db.get_value("Partner", self.partner, "company_name") or self.partner
-		reasons = self.get_partner_decline_text()
-		if not reasons:
-			customer_message = _("{0} is not available to take on new clients right now.").format(company_name)
-		else:
-			customer_message = _("{0} is not taking up this brief. Reason: {1}").format(company_name, reasons)
-		# The whole partner team reads this line, so it names who declined.
-		decliner = frappe.utils.get_fullname(frappe.session.user)
-		message = _("{0} said Not interested to this brief. Reason: {1}").format(decliner, reasons) if reasons else ""
-		frappe.get_doc("Connect Thread", self.thread).post_system_message(message or customer_message, customer_message)
+		reasons = reasons_text(self.partner_declined_reasons)
+		person = frappe.utils.get_fullname(frappe.session.user)
+		message = _("{0} declined · {1}").format(person, reasons)
+		customer_message = _("{0} declined · {1}").format(self._partner_company(), reasons)
+		frappe.get_doc("Connect Thread", self.thread).post_system_message(message, customer_message)
 
 	def _post_customer_decline(self):
 		"""The customer's reasons as their own message, so both sides read them in the chat."""
@@ -358,8 +390,9 @@ def _brochure_fields(brochure) -> dict:
 
 
 def quotable_briefs(thread: str) -> list[dict]:
-	"""The briefs in this thread the caller can quote on, oldest first: none unless they are an
-	owner or in sales at the thread's partner."""
+	"""The briefs in this thread the caller can quote on, oldest first, each with what its
+	Requirement card says about the customer: none unless they are an owner or in sales at the
+	thread's partner."""
 	partner = frappe.db.get_value("Connect Thread", thread, "partner")
 	if not partner or not _has_partner_access(partner, frappe.session.user, LEAD_ACCESS):
 		return []
@@ -367,17 +400,21 @@ def quotable_briefs(thread: str) -> list[dict]:
 	Quote = frappe.qb.DocType("Project Quote")
 	Project = frappe.qb.DocType("Customer Project")
 	Message = frappe.qb.DocType("Connect Message")
-	return (
+	Brief = frappe.qb.DocType("Connect Message").as_("brief")
+	rows = (
 		frappe.qb.from_(Quote)
 		.join(Project)
 		.on(Project.name == Quote.customer_project)
 		# the current quote's brochure, so an update starts with it
 		.left_join(Message)
 		.on(Message.name == Quote.quote_message)
+		.left_join(Brief)
+		.on(Brief.name == Quote.brief_message)
 		.select(
-			Quote.name, Project.project_name, Quote.status, Quote.amount, Quote.currency,
-			Quote.timeline_weeks.as_("weeks"), Quote.note, Quote.brief_message, Quote.quoted_before_update,
+			Quote.name, Quote.thread, Project.project_name, Quote.status, Quote.amount, Quote.currency,
+			Quote.timeline_weeks.as_("weeks"), Quote.brief_message, Quote.quoted_before_update,
 			Message.attachment.as_("brochure"), Message.file_name.as_("brochure_name"), Message.file_size.as_("brochure_size"),
+			Brief.content.as_("brief_content"),
 		)
 		.where(Quote.thread == thread)
 		.where(
@@ -387,13 +424,25 @@ def quotable_briefs(thread: str) -> list[dict]:
 		.orderby(Quote.creation)
 		.run(as_dict=True)
 	)
+	for row in rows:
+		row.update(_brief_facts(row.pop("brief_content")))
+	return rows
 
 
-def _decline_note(note: str | None) -> str | None:
-	note = (note or "").strip()
-	if len(note) > NOTE_LIMIT:
-		frappe.throw(_("Keep the note under {0} characters.").format(NOTE_LIMIT))
-	return note or None
+def _brief_facts(content: str | None) -> dict:
+	"""What the quote dialog shows of the customer, from the Requirement card they were sent."""
+	card = frappe.parse_json(content or "{}") or {}
+	industries = card.get("industry") or ""
+	apps = card.get("apps") or []
+	return {
+		"company_name": card.get("company_name") or "",
+		"country": card.get("country") or "",
+		"industries": [industry.strip() for industry in industries.split(",") if industry.strip()],
+		"apps": apps if isinstance(apps, list) else [apps],
+		"company_size": card.get("company_size") or "",
+		"budget": card.get("budget") or "",
+		"description": card.get("description") or card.get("looking_for") or "",
+	}
 
 
 def capitalize_first(text: str | None) -> str:

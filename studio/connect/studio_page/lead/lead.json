@@ -302,7 +302,7 @@
                        "componentProps": {
                         "fontSize": "text-p-sm",
                         "tag": "span",
-                        "text": "{{ ' is interested in your quote and shared their contact details · ' + dataItem.time }}"
+                        "text": "{{ ' is interested in your quote and shared their contact details \u00b7 ' + dataItem.time }}"
                        }
                       }
                      ],
@@ -411,7 +411,7 @@
                            "componentProps": {
                             "fontSize": "text-p-sm",
                             "tag": "span",
-                            "text": "·"
+                            "text": "\u00b7"
                            }
                           },
                           {
@@ -546,7 +546,7 @@
                                "componentProps": {},
                                "componentSlots": {},
                                "originalElement": "span",
-                               "visibilityCondition": "dataItem.can_answer || dataItem.is_declined"
+                               "visibilityCondition": "dataItem.can_answer"
                               },
                               {
                                "children": [
@@ -561,7 +561,7 @@
                                  "componentId": "le-msg-brief-interested",
                                  "componentName": "Button",
                                  "componentProps": {
-                                  "label": "Interested",
+                                  "label": "Send quote",
                                   "variant": "solid",
                                   "disabled": "{{ answering }}"
                                  }
@@ -577,7 +577,7 @@
                                  "componentId": "le-msg-brief-decline",
                                  "componentName": "Button",
                                  "componentProps": {
-                                  "label": "Not interested",
+                                  "label": "Decline",
                                   "variant": "subtle",
                                   "disabled": "{{ answering }}"
                                  }
@@ -593,16 +593,6 @@
                                "componentProps": {},
                                "originalElement": "div",
                                "visibilityCondition": "dataItem.can_answer"
-                              },
-                              {
-                               "classes": [],
-                               "componentId": "le-msg-brief-declined",
-                               "componentName": "Badge",
-                               "componentProps": {
-                                "label": "You said not interested",
-                                "theme": "gray"
-                               },
-                               "visibilityCondition": "dataItem.is_declined"
                               }
                              ],
                              "classes": [
@@ -667,7 +657,7 @@
                            "componentProps": {
                             "fontSize": "text-p-sm",
                             "tag": "span",
-                            "text": "·"
+                            "text": "\u00b7"
                            }
                           },
                           {
@@ -2168,7 +2158,7 @@
                          "componentProps": {
                           "fontSize": "text-p-sm",
                           "tag": "span",
-                          "text": "·"
+                          "text": "\u00b7"
                          }
                         },
                         {
@@ -2428,260 +2418,6 @@
                 },
                 {
                  "baseStyles": {
-                  "borderBottom": "1px solid var(--outline-gray-2)",
-                  "display": "flex",
-                  "flexDirection": "column",
-                  "gap": "10px",
-                  "padding": "10px 14px"
-                 },
-                 "children": [
-                  {
-                   "baseStyles": {
-                    "alignItems": "center",
-                    "display": "flex",
-                    "gap": "8px"
-                   },
-                   "children": [
-                    {
-                     "baseStyles": {
-                      "color": "var(--ink-gray-6)",
-                      "height": "16px",
-                      "width": "16px"
-                     },
-                     "componentId": "le-composer-quote-icon",
-                     "componentName": "Icon",
-                     "componentProps": {
-                      "icon": "lucide-banknote"
-                     }
-                    },
-                    {
-                     "baseStyles": {
-                      "color": "var(--ink-gray-8)",
-                      "flex": "1",
-                      "fontWeight": "500"
-                     },
-                     "componentId": "le-composer-quote-title",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-p-sm",
-                      "tag": "p",
-                      "text": "Quote"
-                     }
-                    },
-                    {
-                     "attributes": {
-                      "aria-label": "Back to a message"
-                     },
-                     "componentEvents": {
-                      "click": {
-                       "action": "Run Script",
-                       "event": "click",
-                       "script": "closeQuote()"
-                      }
-                     },
-                     "componentId": "le-composer-quote-close",
-                     "componentName": "Button",
-                     "componentProps": {
-                      "icon": "lucide-x",
-                      "theme": "gray",
-                      "tooltip": "Back to a message",
-                      "variant": "ghost",
-                      "size": "sm"
-                     }
-                    }
-                   ],
-                   "componentId": "le-composer-quote-head",
-                   "componentName": "container",
-                   "componentProps": {},
-                   "originalElement": "div"
-                  },
-                  {
-                   "baseStyles": {
-                    "alignItems": "flex-end",
-                    "display": "flex",
-                    "flexDirection": "row",
-                    "flexWrap": "wrap",
-                    "gap": "12px"
-                   },
-                   "children": [
-                    {
-                     "baseStyles": {
-                      "maxWidth": "100%",
-                      "width": "220px"
-                     },
-                     "componentId": "le-composer-quote-brief",
-                     "componentName": "FormControl",
-                     "componentProps": {
-                      "label": "Requirement",
-                      "modelValue": {
-                       "$type": "variable",
-                       "name": "quoteBrief"
-                      },
-                      "options": "{{ quoteBriefOptions }}",
-                      "type": "select"
-                     },
-                     "visibilityCondition": "quoteBriefOptions.length > 1"
-                    },
-                    {
-                     "baseStyles": {
-                      "maxWidth": "100%",
-                      "width": "180px"
-                     },
-                     "componentId": "le-composer-quote-amount",
-                     "componentName": "FormControl",
-                     "componentProps": {
-                      "label": "{{ quoteAmountLabel }}",
-                      "modelValue": {
-                       "$type": "variable",
-                       "name": "quoteAmount"
-                      },
-                      "placeholder": "{{ quoteAmountPlaceholder }}",
-                      "type": "number"
-                     }
-                    },
-                    {
-                     "baseStyles": {
-                      "maxWidth": "100%",
-                      "width": "180px"
-                     },
-                     "componentId": "le-composer-quote-weeks",
-                     "componentName": "FormControl",
-                     "componentProps": {
-                      "label": "Timeline (weeks)",
-                      "modelValue": {
-                       "$type": "variable",
-                       "name": "quoteWeeks"
-                      },
-                      "placeholder": "6",
-                      "type": "number"
-                     }
-                    }
-                   ],
-                   "componentId": "le-composer-quote-fields",
-                   "componentName": "container",
-                   "componentProps": {},
-                   "originalElement": "div"
-                  },
-                  {
-                   "baseStyles": {
-                    "alignItems": "center",
-                    "display": "flex",
-                    "flexDirection": "row",
-                    "flexWrap": "wrap",
-                    "gap": "8px"
-                   },
-                   "children": [
-                    {
-                     "componentEvents": {
-                      "click": {
-                       "action": "Run Script",
-                       "event": "click",
-                       "script": "pickQuoteBrochure();"
-                      }
-                     },
-                     "componentId": "le-composer-quote-brochure-add",
-                     "componentName": "Button",
-                     "componentProps": {
-                      "iconLeft": "lucide-paperclip",
-                      "label": "Attach brochure",
-                      "variant": "subtle"
-                     },
-                     "visibilityCondition": "!hasQuoteBrochure"
-                    },
-                    {
-                     "baseStyles": {
-                      "color": "var(--ink-gray-5)"
-                     },
-                     "componentId": "le-composer-quote-brochure-hint",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-xs",
-                      "tag": "span",
-                      "text": "Optional. A PDF or an image the customer can open from the quote."
-                     },
-                     "visibilityCondition": "!hasQuoteBrochure"
-                    },
-                    {
-                     "baseStyles": {
-                      "alignItems": "center",
-                      "backgroundColor": "var(--surface-gray-2)",
-                      "borderRadius": "8px",
-                      "display": "flex",
-                      "flexDirection": "row",
-                      "gap": "8px",
-                      "maxWidth": "100%",
-                      "minWidth": "0px",
-                      "padding": "2px 2px 2px 10px"
-                     },
-                     "children": [
-                      {
-                       "baseStyles": {
-                        "color": "var(--ink-gray-6)",
-                        "flexShrink": "0",
-                        "height": "14px",
-                        "width": "14px"
-                       },
-                       "componentId": "le-composer-quote-brochure-icon",
-                       "componentName": "Icon",
-                       "componentProps": {
-                        "icon": "lucide-file-text"
-                       }
-                      },
-                      {
-                       "baseStyles": {
-                        "color": "var(--ink-gray-8)",
-                        "minWidth": "0px",
-                        "overflow": "hidden",
-                        "textOverflow": "ellipsis",
-                        "whiteSpace": "nowrap"
-                       },
-                       "componentId": "le-composer-quote-brochure-name",
-                       "componentName": "TextBlock",
-                       "componentProps": {
-                        "fontSize": "text-sm",
-                        "tag": "span",
-                        "text": "{{ quoteBrochureLabel }}"
-                       }
-                      },
-                      {
-                       "attributes": {
-                        "aria-label": "Remove the brochure"
-                       },
-                       "componentEvents": {
-                        "click": {
-                         "action": "Run Script",
-                         "event": "click",
-                         "script": "removeQuoteBrochure();"
-                        }
-                       },
-                       "componentId": "le-composer-quote-brochure-remove",
-                       "componentName": "Button",
-                       "componentProps": {
-                        "icon": "lucide-x",
-                        "tooltip": "Remove the brochure",
-                        "variant": "ghost"
-                       }
-                      }
-                     ],
-                     "componentId": "le-composer-quote-brochure-file",
-                     "componentName": "container",
-                     "originalElement": "div",
-                     "visibilityCondition": "hasQuoteBrochure"
-                    }
-                   ],
-                   "componentId": "le-composer-quote-brochure",
-                   "componentName": "container",
-                   "originalElement": "div"
-                  }
-                 ],
-                 "componentId": "le-composer-quote",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "originalElement": "div",
-                 "visibilityCondition": "quoteOpen"
-                },
-                {
-                 "baseStyles": {
                   "display": "flex",
                   "padding": "10px 14px 4px 14px"
                  },
@@ -2749,8 +2485,7 @@
                       "theme": "gray",
                       "tooltip": "Attach a file",
                       "variant": "ghost"
-                     },
-                     "visibilityCondition": "!quoteOpen"
+                     }
                     },
                     {
                      "attributes": {
@@ -2791,7 +2526,7 @@
                       "tooltip": "Send a quote",
                       "variant": "ghost"
                      },
-                     "visibilityCondition": "canQuote && !quoteOpen"
+                     "visibilityCondition": "canQuote"
                     }
                    ],
                    "componentId": "le-composer-tools",
@@ -3264,7 +2999,7 @@
                      "componentProps": {
                       "fontSize": "text-sm",
                       "tag": "span",
-                      "text": "{{ '“' + lead.lostNote + '”' }}"
+                      "text": "{{ '\u201c' + lead.lostNote + '\u201d' }}"
                      },
                      "visibilityCondition": "lead.lostNote"
                     }
@@ -3400,7 +3135,7 @@
                      "componentProps": {
                       "fontSize": "text-base",
                       "tag": "span",
-                      "text": "{{ lead.probability || '—' }}"
+                      "text": "{{ lead.probability || '\u2014' }}"
                      }
                     }
                    ],
@@ -4585,7 +4320,7 @@
          "componentName": "FormControl",
          "componentProps": {
           "label": "Meeting link",
-          "placeholder": "https://meet.google.com/…",
+          "placeholder": "https://meet.google.com/\u2026",
           "modelValue": {
            "$type": "variable",
            "name": "meetingForm.link"
@@ -4674,19 +4409,36 @@
      "componentId": "le-decline-brief-dialog",
      "componentName": "NotInterestedDialog",
      "componentProps": {
-      "title": "Not interested in this brief?",
-      "description": "We will let the customer know your reason.",
+      "title": "Decline this brief?",
+      "description": "They'll see your reasons, and the lead closes.",
+      "reasonsLabel": "Reasons",
+      "isDestructive": true,
       "reasons": "{{ briefDeclineReasons }}",
       "notePlaceholder": "Add a note for the customer (optional)",
-      "noteLimit": 300,
+      "noteLimit": 0,
       "modelValue": {
        "$type": "variable",
        "name": "declineBriefOpen"
       },
       "loading": "{{ answering }}",
-      "onConfirm": "{{ declineBrief }}"
+      "onConfirm": "{{ declineBrief }}",
+      "confirmLabel": "Decline"
      },
      "componentSlots": {},
+     "isCustomVueComponent": true
+    },
+    {
+     "blockName": "QuoteDialog",
+     "componentId": "le-quote-dialog",
+     "componentName": "QuoteDialog",
+     "componentProps": {
+      "modelValue": {
+       "$type": "variable",
+       "name": "quoteDialogOpen"
+      },
+      "brief": "{{ quoteDialogBrief }}",
+      "onSent": "{{ onQuoteSent }}"
+     },
      "isCustomVueComponent": true
     },
     {
@@ -5916,5 +5668,5 @@
  "resources": [],
  "route": "/leads/:lead_id",
  "studio_app": "connect",
- "modified": "2026-12-08 22:30:00.000000"
+ "modified": "2026-12-08 23:48:24.389681"
 }

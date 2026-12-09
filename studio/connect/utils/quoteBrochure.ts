@@ -57,7 +57,7 @@ export function useQuoteBrochure({ call, toast, thread }) {
 			brochure.value = { ...saved, uploading: false, isNew: true }
 		} catch (error) {
 			if (pick === pickCount) brochure.value = null
-			toast.error(error?.messages?.[0] || "Couldn't upload the brochure. Try again.")
+			toast.error(error?.messages?.[0] || "Couldn't upload the file. Try again.")
 		}
 	}
 
@@ -83,6 +83,13 @@ export function useQuoteBrochure({ call, toast, thread }) {
 			if (!current) return ""
 			if (current.uploading) return `Uploading ${current.file_name}…`
 			return [current.file_name, sizeLabel(current.file_size)].filter(Boolean).join(" · ")
+		}),
+		// The name and size apart, for a file card.
+		quoteBrochureName: computed(() => brochure.value?.file_name || ""),
+		quoteBrochureSize: computed(() => {
+			const current = brochure.value
+			if (!current) return ""
+			return current.uploading ? "Uploading…" : sizeLabel(current.file_size)
 		}),
 		quoteBrochureUrl: computed(() => (brochure.value?.uploading ? "" : brochure.value?.file_url || "")),
 		pickQuoteBrochure: pickBrochure,
