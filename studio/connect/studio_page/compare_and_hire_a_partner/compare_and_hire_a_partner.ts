@@ -7,6 +7,7 @@
 import { computed } from "vue"
 import { toast } from "frappe-ui"
 import { startTracking } from "@app/utils/tracking"
+import { tierSeal } from "@app/utils/tierSeal"
 import { useMyContext } from "@app/utils/myContext"
 
 const LOGOS = "/assets/connect/images/project"
@@ -133,6 +134,7 @@ export default function setup(context) {
 	}
 
 	return {
+		tierSeal,
 		myContext: useMyContext(),
 		project: PROJECT,
 		resources: RESOURCES,

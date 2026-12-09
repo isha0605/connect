@@ -561,41 +561,7 @@
                             },
                             {
                              "baseStyles": {
-                              "display": "{{ dataItem.tier === 'Gold' ? 'flex' : 'none' }}"
-                             },
-                             "componentId": "saved-row-gold-badge",
-                             "componentName": "Badge",
-                             "componentProps": {
-                              "label": "Gold",
-                              "theme": "amber",
-                              "variant": "subtle"
-                             },
-                             "componentSlots": {
-                              "prefix": {
-                               "parentBlockId": "saved-row-gold-badge",
-                               "slotContent": [
-                                {
-                                 "baseStyles": {
-                                  "display": "flex",
-                                  "flexShrink": "0",
-                                  "height": "11px",
-                                  "width": "11px"
-                                 },
-                                 "componentId": "saved-row-gold-seal",
-                                 "componentName": "HTML",
-                                 "componentProps": {
-                                  "html": "{{ tierSeal('Gold', 11) }}"
-                                 },
-                                 "componentSlots": {}
-                                }
-                               ],
-                               "slotId": "saved-row-gold-badge:prefix"
-                              }
-                             }
-                            },
-                            {
-                             "baseStyles": {
-                              "display": "{{ (dataItem.tier === 'Silver' || dataItem.tier === 'Bronze') ? 'flex' : 'none' }}",
+                              "display": "{{ ['Gold', 'Silver', 'Bronze'].includes(dataItem.tier) ? 'flex' : 'none' }}",
                               "flexShrink": "0",
                               "height": "14px",
                               "width": "14px"
@@ -1628,7 +1594,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-11-27 12:00:00.000000",
+ "modified": "2026-12-08 20:28:51.469056",
  "modified_by": "Administrator",
  "name": "home",
  "owner": "Administrator",

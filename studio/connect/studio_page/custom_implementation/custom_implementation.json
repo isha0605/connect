@@ -898,39 +898,6 @@
                            "componentSlots": {}
                           },
                           {
-                           "componentId": "pr-gold",
-                           "componentName": "Badge",
-                           "componentProps": {
-                            "label": "Gold",
-                            "size": "sm",
-                            "theme": "amber",
-                            "variant": "subtle"
-                           },
-                           "componentSlots": {
-                            "prefix": {
-                             "parentBlockId": "pr-gold",
-                             "slotContent": [
-                              {
-                               "baseStyles": {
-                                "display": "flex",
-                                "height": "12px",
-                                "width": "12px"
-                               },
-                               "componentId": "pr-gold-seal",
-                               "componentName": "HTML",
-                               "componentProps": {
-                                "html": "{{ tierSeal('Gold', 12) }}"
-                               },
-                               "componentSlots": {}
-                              }
-                             ],
-                             "slotId": "pr-gold:prefix",
-                             "slotName": "prefix"
-                            }
-                           },
-                           "visibilityCondition": "dataItem.tier === 'Gold'"
-                          },
-                          {
                            "componentId": "pr-seal",
                            "componentName": "Tooltip",
                            "componentProps": {
@@ -959,7 +926,7 @@
                              "slotName": "default"
                             }
                            },
-                           "visibilityCondition": "dataItem.tier === 'Silver' || dataItem.tier === 'Bronze'"
+                           "visibilityCondition": "['Gold', 'Silver', 'Bronze'].includes(dataItem.tier)"
                           },
                           {
                            "componentId": "pr-badge",
@@ -4798,7 +4765,7 @@
  "frappe_app": "connect",
  "idx": 1,
  "is_standard": 1,
- "modified": "2026-12-08 21:00:00.000000",
+ "modified": "2026-12-08 20:28:51.467685",
  "modified_by": "Administrator",
  "name": "custom_implementation",
  "owner": "Administrator",

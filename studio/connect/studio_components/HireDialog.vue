@@ -3,7 +3,7 @@
 // The project page and a Quote card in Messages both open it, so a hire reads the same from
 // either. `quote` is a quote row as list_quotes or quote_card_statuses gives it.
 import { computed, ref, watch } from "vue"
-import { Avatar, Badge, Button, Checkbox, Dialog, ErrorMessage, Tooltip, call, toast } from "frappe-ui"
+import { Avatar, Button, Checkbox, Dialog, ErrorMessage, Tooltip, call, toast } from "frappe-ui"
 import { moneyFor, viewerCurrency } from "@app/utils/money"
 import { useMyContext } from "@app/utils/myContext"
 import { tierSeal } from "@app/utils/tierSeal"
@@ -113,10 +113,7 @@ async function sendReasons() {
 					<div class="min-w-0 flex-1">
 						<div class="flex items-center gap-2">
 							<span class="line-clamp-2 min-w-0 text-base font-medium text-ink-gray-8">{{ name }}</span>
-							<Badge v-if="quote?.tier === 'Gold'" label="Gold" theme="amber" variant="subtle" size="sm" class="shrink-0">
-								<template #prefix><span v-html="tierSeal('Gold', 12)" /></template>
-							</Badge>
-							<Tooltip v-else-if="quote?.tier === 'Silver' || quote?.tier === 'Bronze'" :text="`${quote.tier} Partner`">
+							<Tooltip v-if="['Gold', 'Silver', 'Bronze'].includes(quote?.tier)" :text="`${quote.tier} Partner`">
 								<span v-html="tierSeal(quote.tier, 14)" />
 							</Tooltip>
 						</div>

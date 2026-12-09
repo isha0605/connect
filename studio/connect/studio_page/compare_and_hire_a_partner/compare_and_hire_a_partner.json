@@ -512,49 +512,18 @@
                                 },
                                 {
                                  "baseStyles": {
-                                  "alignItems": "center",
-                                  "backgroundColor": "var(--surface-amber-2)",
-                                  "borderRadius": "100px",
                                   "display": "flex",
-                                  "flexDirection": "row",
-                                  "gap": "4px",
-                                  "padding": "1px 6px"
+                                  "flexShrink": "0",
+                                  "height": "14px",
+                                  "width": "14px"
                                  },
-                                 "children": [
-                                  {
-                                   "baseStyles": {
-                                    "color": "var(--ink-amber-7)",
-                                    "flexShrink": "0",
-                                    "height": "10px",
-                                    "width": "10px"
-                                   },
-                                   "componentId": "cp-tier-icon",
-                                   "componentName": "Icon",
-                                   "componentProps": {
-                                    "icon": "lucide-diamond"
-                                   },
-                                   "componentSlots": {}
-                                  },
-                                  {
-                                   "baseStyles": {
-                                    "color": "var(--ink-amber-7)"
-                                   },
-                                   "componentId": "cp-tier-label",
-                                   "componentName": "TextBlock",
-                                   "componentProps": {
-                                    "fontSize": "text-xs",
-                                    "tag": "span",
-                                    "text": "{{ dataItem.tier }}"
-                                   },
-                                   "componentSlots": {}
-                                  }
-                                 ],
-                                 "componentId": "cp-tier",
-                                 "componentName": "container",
-                                 "componentProps": {},
+                                 "componentId": "cp-tier-seal",
+                                 "componentName": "HTML",
+                                 "componentProps": {
+                                  "html": "{{ tierSeal(dataItem.tier, 14) }}"
+                                 },
                                  "componentSlots": {},
-                                 "originalElement": "div",
-                                 "visibilityCondition": "!!dataItem.tier"
+                                 "visibilityCondition": "['Gold', 'Silver', 'Bronze'].includes(dataItem.tier)"
                                 },
                                 {
                                  "baseStyles": {
@@ -1252,7 +1221,7 @@
  "frappe_app": "connect",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-04 14:30:00.000000",
+ "modified": "2026-12-09 11:18:40.399997",
  "modified_by": "Administrator",
  "name": "compare_and_hire_a_partner",
  "owner": "Administrator",
