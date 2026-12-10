@@ -933,42 +933,20 @@
      "borderRadius": "12px",
      "display": "flex",
      "flexDirection": "column",
-     "paddingBottom": "40px",
      "width": "100%"
     },
     "children": [
      {
-      "baseStyles": {
-       "paddingBottom": "0"
-      },
       "componentId": "founding-empty-state",
       "componentName": "emptystate",
       "componentProps": {
        "icon": "lucide-book-open",
-       "message": "{{ foundingStory.invite }}"
+       "message": "{{ foundingStory.invite }}",
+       "actionLabel": "{{ canEdit ? 'Write story' : '' }}",
+       "action": "{{ writeStory }}"
       },
       "componentSlots": {},
       "isStudioComponent": true
-     },
-     {
-      "baseStyles": {
-       "marginTop": "20px"
-      },
-      "componentEvents": {
-       "click": {
-        "action": "Run Script",
-        "event": "click",
-        "script": "writeStory();"
-       }
-      },
-      "componentId": "founding-write",
-      "componentName": "Button",
-      "componentProps": {
-       "label": "Write story",
-       "variant": "subtle"
-      },
-      "componentSlots": {},
-      "visibilityCondition": "canEdit"
      }
     ],
     "componentId": "founding-empty",
@@ -993,7 +971,7 @@
  "idx": 0,
  "is_disabled": 0,
  "is_standard": 1,
- "modified": "2026-12-08 14:30:00.000000",
+ "modified": "2026-12-09 15:57:13.949869",
  "modified_by": "Administrator",
  "name": "connect/partnerprofilefounding",
  "owner": "Administrator",

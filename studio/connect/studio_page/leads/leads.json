@@ -846,20 +846,6 @@
                 "rowHeight": 40
                },
                "visibilityCondition": "page.length"
-              },
-              {
-               "componentId": "ld-empty",
-               "componentName": "emptystate",
-               "isStudioComponent": true,
-               "componentProps": {
-                "message": "{{ emptyTitle }}",
-                "icon": "{{ emptyIcon }}",
-                "description": "{{ emptyDescription }}",
-                "actionLabel": "{{ isFiltered ? 'Clear filters' : '' }}",
-                "action": "{{ clearFilters }}"
-               },
-               "componentSlots": {},
-               "visibilityCondition": "!page.length"
               }
              ],
              "classes": [
@@ -878,7 +864,26 @@
            "slotName": "default"
           }
          },
-         "isCustomVueComponent": true
+         "isCustomVueComponent": true,
+         "visibilityCondition": "page.length"
+        },
+        {
+         "componentId": "ld-empty",
+         "componentName": "emptystate",
+         "isStudioComponent": true,
+         "componentProps": {
+          "message": "{{ emptyTitle }}",
+          "icon": "{{ emptyIcon }}",
+          "description": "{{ emptyDescription }}",
+          "actionLabel": "{{ isFiltered ? 'Clear filters' : '' }}",
+          "action": "{{ clearFilters }}"
+         },
+         "componentSlots": {},
+         "visibilityCondition": "!page.length",
+         "baseStyles": {
+          "flex": "1",
+          "minHeight": "0px"
+         }
         },
         {
          "children": [
@@ -972,5 +977,5 @@
  "resources": [],
  "route": "/leads",
  "studio_app": "connect",
- "modified": "2026-12-08 22:39:08.371421"
+ "modified": "2026-12-09 13:09:42.177602"
 }

@@ -202,7 +202,7 @@ export default function setup(context) {
 		emptyDescription: computed(() =>
 			loading.value || noAccess.value || isFiltered.value
 				? ""
-				: "Customers who link their Frappe Cloud account with you show up here.",
+				: "Customers who link with you show up here",
 		),
 		hasDemoData: computed(() => customers.value.some((c) => c.isDemo && c.sites.length)),
 	}

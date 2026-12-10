@@ -32,17 +32,15 @@ export function templatesEmptyCopy(scope: string, searching: boolean) {
 		return {
 			icon: "lucide-search",
 			message: "No templates match your search",
-			description: "Try another word, or clear the search.",
+			description: "",
 			actionLabel: "Clear search",
 		}
-	const copy = {
-		All: ["lucide-message-square-text", "No templates yet", "Save replies you send often and use them in any chat."],
-		Personal: ["lucide-user", "No personal templates yet", "Save replies you send often. Only you can see them."],
-		Team: ["lucide-users", "No team templates yet", "Share replies with everyone on your team."],
-		Global: ["lucide-globe", "No global templates yet", "Templates Connect adds for everyone show up here."],
-	}[scope] || ["lucide-message-square-text", "No templates yet", ""]
-	const [icon, message, description] = copy
-	return { icon, message, description, actionLabel: scope === "Global" ? "" : "New template" }
+	return {
+		icon: "lucide-message-square-text",
+		message: "No templates yet",
+		description: "Saved replies show up here",
+		actionLabel: scope === "Global" ? "" : "New template",
+	}
 }
 
 // `me` is the signed-in user (a ref), who alone edits the templates they wrote. `onInsert`
@@ -130,6 +128,11 @@ export function useMessageTemplates({ call, toast, me, onInsert }) {
 		return templates.filter(
 			(t) => (t.title || "").toLowerCase().includes(query) || (t.content || "").toLowerCase().includes(query),
 		)
+	}
+
+	// The search and scope filter only show once there is something to filter.
+	function hasSavedTemplates() {
+		return templatesInScope("All").length > 0
 	}
 
 	function templatesEmptyState() {
@@ -410,6 +413,7 @@ export function useMessageTemplates({ call, toast, me, onInsert }) {
 		templateScopeFilterOptions,
 		filteredMessageTemplates,
 		templatesEmptyState,
+		hasSavedTemplates,
 		onTemplatesEmptyAction,
 		showsNewTemplateButton,
 		onTemplateSearchInput,

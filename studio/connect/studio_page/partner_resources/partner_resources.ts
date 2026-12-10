@@ -70,10 +70,11 @@ export default function setup(context) {
 		.catch((error) => (foldersError.value = errorText(error, "Couldn't load the files. Refresh the page to try again.")))
 		.finally(() => (isLoadingFolders.value = false))
 
+	const foldersEmpty = computed(() => !isLoadingFolders.value && !foldersError.value && !folders.value.length)
 	const folderMessage = computed(() => {
 		if (isLoadingFolders.value) return "Loading files…"
 		if (foldersError.value) return foldersError.value
-		return folders.value.length ? "" : "No files yet. Pitch decks, brochures and other files from Frappe show here."
+		return ""
 	})
 
 	// ---- One folder: the ?folder= query ----
@@ -102,10 +103,11 @@ export default function setup(context) {
 	)
 
 	const files = computed(() => (folder.value?.files || []).map(toFile))
+	const filesEmpty = computed(() => !isLoadingFiles.value && !filesError.value && !!folder.value && !files.value.length)
 	const filesMessage = computed(() => {
 		if (isLoadingFiles.value) return "Loading files…"
 		if (filesError.value) return filesError.value
-		return folder.value && !files.value.length ? "No files in this folder yet." : ""
+		return ""
 	})
 
 	return {
@@ -123,10 +125,12 @@ export default function setup(context) {
 			})),
 		),
 		folderMessage,
+		foldersEmpty,
 		helpLinks: HELP_LINKS,
 		openFolder,
 		files,
 		filesMessage,
+		filesEmpty,
 		hasFilesError: computed(() => !!filesError.value),
 		showAllFolders: () => router.push({ query: {} }),
 	}

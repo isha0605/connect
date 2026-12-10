@@ -477,6 +477,11 @@ export default function setup(context) {
 		)
 	}
 
+	// The search and scope filter only show once there is something to filter.
+	function hasSavedTemplates() {
+		return templatesInScope("All").length > 0
+	}
+
 	function templatesEmptyState() {
 		return templatesEmptyCopy(templateScopeFilter.value, !!templateSearchQuery.value.trim())
 	}
@@ -3957,6 +3962,7 @@ export default function setup(context) {
 		templatesEmptyState,
 		onTemplatesEmptyAction,
 		showsNewTemplateButton,
+		hasSavedTemplates,
 		openTemplatesDialog,
 		onTemplateSearchInput,
 		newTemplateTitle,

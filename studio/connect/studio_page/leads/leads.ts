@@ -20,8 +20,8 @@ const IN_VIEW = {
 }
 const EMPTY_TITLES = { all: "No leads yet", mine: "None assigned to you" }
 const EMPTY_DESCRIPTIONS = {
-	all: "Customers who send you a project brief show up here.",
-	mine: "Leads your team assigns to you show up here.",
+	all: "Briefs from customers show up here",
+	mine: "Leads assigned to you show up here",
 }
 
 const STAGE_OPTIONS = [{ label: "Any stage", value: "" }, ...PRM_STAGES.map((stage) => ({ label: stage, value: stage }))]
@@ -209,6 +209,6 @@ export default function setup(context) {
 		emptyDescription: computed(() =>
 			loading.value || loadError.value || isFiltered.value ? "" : EMPTY_DESCRIPTIONS[view.value],
 		),
-		emptyIcon: "lucide-inbox",
+		emptyIcon: "lucide-users",
 	}
 }
