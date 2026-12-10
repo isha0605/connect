@@ -122,11 +122,11 @@ def log_lead_follow_up(name: str, values: dict) -> dict:
 	return _lead_records(row, _requirements_by_lead([row.name]).get(row.name, []))
 
 
-def partner_page_for_thread(thread: str) -> str | None:
-	"""The page where the caller's team writes in this customer thread. None when the caller can
-	open none of them."""
+def partner_page_for_thread(thread: str, user: str | None = None) -> str | None:
+	"""The page where the user's team writes in this customer thread, the caller's by default.
+	None when they can open none of them."""
 	partner = frappe.db.get_value("Connect Thread", thread, "partner")
-	user = frappe.session.user
+	user = user or frappe.session.user
 	return next((route for route, access in _thread_pages(thread) if _has_partner_access(partner, user, access)), None)
 
 
