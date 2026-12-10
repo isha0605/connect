@@ -162,6 +162,8 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 
 	// The overlay shows an image, a video or audio player, or the PDF itself (ChatFilePreview.vue).
 	const hasPreview = computed(() => !!(previewFile.value && getPreviewKind(previewFile.value)))
+	// A PDF or text file fills the viewer edge to edge, under its header.
+	const isPreviewDocument = computed(() => Boolean(previewFile.value && getPreviewKind(previewFile.value) === "document"))
 
 	// A file the browser can show opens in the overlay above; any other downloads (see utils/messageFiles).
 	function openFile(file) {
@@ -439,6 +441,7 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 		showFilePreviewDialog,
 		previewFile,
 		hasPreview,
+		isPreviewDocument,
 		openFile,
 		downloadFile,
 		draftAttachments,
