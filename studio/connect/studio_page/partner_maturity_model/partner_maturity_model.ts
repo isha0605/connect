@@ -31,7 +31,7 @@ const SECTIONS = [
 	},
 ]
 
-/** Public page that explains the Partner Maturity Model. The PMM icon on a partner's profile links here. */
+/** Public page that explains the Partner Maturity Model. */
 export default function setup() {
 	return { myContext: useMyContext(), levels: LEVELS, sections: SECTIONS }
 }
