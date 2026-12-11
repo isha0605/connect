@@ -9,6 +9,7 @@ import { orderKey } from "@app/utils/checkoutSession"
 import { keyboardAccess } from "@app/utils/keyboard"
 import { hourlyRate, viewerCurrency } from "@app/utils/money"
 import { startTracking } from "@app/utils/tracking"
+import { tierSeal } from "@app/utils/tierSeal"
 import { useMyContext } from "@app/utils/myContext"
 
 const ORDER_STATUS_BADGES = {
@@ -267,6 +268,7 @@ export default function setup(context) {
 		isOpen,
 		toggle,
 		messagePartner,
+		tierSeal,
 		visitPartnerProfile,
 		backToStarterPacks,
 		load,
