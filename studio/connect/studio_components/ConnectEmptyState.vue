@@ -24,7 +24,7 @@ defineEmits(["action"])
 			<p class="text-base text-ink-gray-7">{{ message }}</p>
 			<p v-if="description" class="max-w-xs text-p-sm text-ink-gray-5">{{ description }}</p>
 		</div>
-		<div v-if="actionLabel" class="mt-5">
+		<div v-if="actionLabel" class="mt-4">
 			<Button variant="subtle" :label="actionLabel" :route="actionRoute || undefined" @click="$emit('action')" />
 		</div>
 	</div>

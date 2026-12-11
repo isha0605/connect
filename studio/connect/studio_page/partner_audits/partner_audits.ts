@@ -189,11 +189,14 @@ export default function setup(context) {
 		return {
 			icon: "lucide-clipboard-check",
 			title: "No audits yet",
-			description: "Each audit Frappe runs for your firm shows here. Request one when you are ready.",
-			actionLabel: canRequest.value ? "Request for audit" : "",
+			description: "Audits set your maturity level",
+			actionLabel: canRequest.value ? "Request audit" : "",
 			action: openRequest,
 		}
 	})
+
+	// No audits and no filters: the page shows only the empty state.
+	const isListBlank = computed(() => !!listEmpty.value && !isListFiltered.value)
 
 	function resetListFilters() {
 		dateFilter.value = ""
@@ -405,6 +408,7 @@ export default function setup(context) {
 		isLoading,
 		listMessage,
 		listEmpty,
+		isListBlank,
 		resetListFilters,
 		showAudit,
 		audit,

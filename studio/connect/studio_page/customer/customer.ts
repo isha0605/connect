@@ -269,7 +269,7 @@ export default function setup(context) {
 		isPartnerPays,
 		sitesEmptyTitle: computed(() => (isWaiting.value ? "Not linked yet" : "No sites yet")),
 		sitesEmptyText: computed(() =>
-			isWaiting.value ? "Approve the link to see their Frappe Cloud sites." : "Their Frappe Cloud sites show here.",
+			isWaiting.value ? "Approve the link to see their sites" : "Their sites show up here",
 		),
 		followUps: computed(() => toFollowUpRows(record.value?.follow_ups || [])),
 		followUpOpen,

@@ -477,6 +477,11 @@ export default function setup(context) {
 		)
 	}
 
+	// The search and scope filter only show once there is something to filter.
+	function hasSavedTemplates() {
+		return templatesInScope("All").length > 0
+	}
+
 	function templatesEmptyState() {
 		return templatesEmptyCopy(templateScopeFilter.value, !!templateSearchQuery.value.trim())
 	}
@@ -3018,6 +3023,8 @@ export default function setup(context) {
 
 	// An image, video, audio or PDF shows in the viewer, so the file opens in the chat and not in a new tab.
 	const hasPreview = computed(() => !!(previewFile.value && getPreviewKind(previewFile.value)))
+	// A PDF or text file fills the viewer edge to edge, under its header.
+	const isPreviewDocument = computed(() => Boolean(previewFile.value && getPreviewKind(previewFile.value) === "document"))
 
 	function handleFilePreviewKeydown(event: KeyboardEvent) {
 		if (event.key === "Escape" && showFilePreviewDialog.value) {
@@ -3922,6 +3929,7 @@ export default function setup(context) {
 		showFilePreviewDialog,
 		previewFile,
 		hasPreview,
+		isPreviewDocument,
 		composerFocused,
 		mediaSearchQuery,
 		mediaViewMode,
@@ -3957,6 +3965,7 @@ export default function setup(context) {
 		templatesEmptyState,
 		onTemplatesEmptyAction,
 		showsNewTemplateButton,
+		hasSavedTemplates,
 		openTemplatesDialog,
 		onTemplateSearchInput,
 		newTemplateTitle,

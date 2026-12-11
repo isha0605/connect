@@ -359,7 +359,7 @@ def has_message_permission(doc, ptype="read", user=None, **kwargs):
 
 	membership = _thread_membership(doc.thread, user)
 	if not membership:
-		return False
+		return ptype == "read" and _can_read_on_partner_page(doc.thread, user)
 
 	if ptype in ("write", "create", "delete", "submit", "cancel"):
 		if membership.is_removed or membership.permission != "Write":
@@ -379,7 +379,23 @@ def has_message_permission(doc, ptype="read", user=None, **kwargs):
 	# removed members keep a frozen view up to the moment they were removed
 	if not membership.is_removed:
 		return True
-	return bool(doc.get("creation")) and doc.creation <= membership.removed_on
+	if doc.get("creation") and doc.creation <= membership.removed_on:
+		return True
+	return _can_read_on_partner_page(doc.thread, user)
+
+
+def _can_read_on_partner_page(thread, user) -> bool:
+	"""A partner's team reads a customer's whole chat on its lead or customer page, members of the
+	thread or not, so they may read its messages and open their files too. Only reading: writing
+	still needs membership, and the Messages list still shows only their own threads."""
+	# Only for the firm they work for now, as their lead and customer pages are.
+	if frappe.db.get_value("Connect Thread", thread, "partner") != _current_partner(user):
+		return False
+
+	# leads.py imports this module, so it is imported here.
+	from connect.customer.doctype.project_quote.leads import partner_page_for_thread
+
+	return partner_page_for_thread(thread, user) is not None
 
 
 def get_message_permission_query_conditions(user, doctype=None):

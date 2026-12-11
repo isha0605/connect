@@ -5,6 +5,7 @@
 // actions that would be refused.
 import { computed, reactive, ref } from "vue"
 import { Badge, Button, Dialog, Dropdown, FormControl, call, toast } from "frappe-ui"
+import ConnectEmptyState from "./ConnectEmptyState.vue"
 
 const API = "connect.api.review_requests"
 const REMIND_AFTER_DAYS = 3
@@ -182,17 +183,17 @@ async function save(send) {
 			</Button>
 		</div>
 
-		<div class="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
+		<div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pb-5">
 			<p v-if="loading" class="py-16 text-center text-p-base text-ink-gray-5">Loading…</p>
 
-			<div v-else-if="loadError || !rows.length" class="flex flex-col items-center gap-2 py-16 text-center">
-				<div class="rounded-full bg-surface-gray-2 p-3"><span class="lucide-folder-clock block size-6 text-ink-gray-5" /></div>
-				<p class="text-base font-medium text-ink-gray-7">{{ loadError || "No past projects yet" }}</p>
-				<p v-if="!loadError" class="max-w-sm text-p-sm text-ink-gray-5">
-					Add a project you did before Connect and ask the customer for a review. It shows on your profile as confirmed by the customer.
-				</p>
-				<Button v-if="!loadError" class="mt-2" label="Add past project" @click="openAdd" />
-			</div>
+			<ConnectEmptyState
+				v-else-if="loadError || !rows.length"
+				icon="lucide-folder-clock"
+				:message="loadError || 'No past projects yet'"
+				:description="loadError ? '' : 'Work you did before Connect goes here'"
+				:action-label="loadError ? '' : 'Add past project'"
+				@action="openAdd"
+			/>
 
 			<div v-else role="table" aria-label="Past projects">
 				<div role="row" class="mb-2 hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.2fr)_2rem] gap-4 rounded-4 bg-surface-gray-2 px-3 py-2 text-sm text-ink-gray-5 md:grid">

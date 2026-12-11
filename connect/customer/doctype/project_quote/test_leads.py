@@ -265,6 +265,53 @@ class TestLeads(IntegrationTestCase):
 		for user in (MEMBER, FINANCE, OTHER_OWNER, BUYER):
 			self.assertIsNone(self.page_as(user), user)
 
+	# Whoever reads the chat on a lead or customer page can open its files, member of the thread or not.
+	def chat_file(self):
+		message = frappe.get_doc(
+			{"doctype": "Connect Message", "thread": self.thread, "sender": BUYER, "message_type": "Text", "content": "Scope"}
+		).insert(ignore_permissions=True)
+		return frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": "scope.txt",
+				"content": b"Scope of work",
+				"is_private": 1,
+				"attached_to_doctype": "Connect Message",
+				"attached_to_name": message.name,
+			}
+		).insert(ignore_permissions=True)
+
+	def can_open(self, user, file):
+		frappe.set_user(user)
+		try:
+			return file.is_downloadable()
+		finally:
+			frappe.set_user("Administrator")
+
+	def is_thread_member(self, user):
+		return bool(frappe.db.exists("Connect Thread Member", {"thread": self.thread, "user": user, "is_removed": 0}))
+
+	def test_a_teammate_who_works_the_lead_opens_its_chat_files(self):
+		file = self.chat_file()
+		self.assertFalse(self.is_thread_member(SALES))
+
+		self.assertTrue(self.can_open(SALES, file))
+		for user in (MEMBER, FINANCE, OTHER_OWNER):
+			self.assertFalse(self.can_open(user, file), user)
+
+	def test_reading_the_chat_does_not_let_them_write_in_it(self):
+		message = frappe.get_doc("Connect Message", self.chat_file().attached_to_name)
+		message.sender = SALES
+		for ptype in ("write", "delete"):
+			self.assertFalse(frappe.has_permission("Connect Message", ptype, doc=message, user=SALES), ptype)
+
+	def test_finance_opens_chat_files_once_the_customer_is_won(self):
+		file = self.chat_file()
+		self.assertFalse(self.can_open(FINANCE, file))
+
+		self.hire(self.quote)
+		self.assertTrue(self.can_open(FINANCE, file))
+
 	def test_partners_land_on_their_home_not_messaging(self):
 		self.assertEqual(landing_page(SALES), "/connect/customers")
 		self.assertEqual(landing_page(FINANCE), "/connect/customers")

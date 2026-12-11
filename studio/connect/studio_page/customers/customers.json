@@ -630,7 +630,7 @@
                              "componentProps": {
                               "fontSize": "text-base",
                               "tag": "span",
-                              "text": "{{ item.contact || '—' }}"
+                              "text": "{{ item.contact || '\u2014' }}"
                              }
                             }
                            ],
@@ -732,7 +732,7 @@
                              "componentProps": {
                               "fontSize": "text-base",
                               "tag": "span",
-                              "text": "{{ item.ownerName || '—' }}"
+                              "text": "{{ item.ownerName || '\u2014' }}"
                              }
                             }
                            ],
@@ -878,20 +878,6 @@
                     "rowHeight": 40
                    },
                    "visibilityCondition": "page.length"
-                  },
-                  {
-                   "componentId": "cu-empty",
-                   "componentName": "emptystate",
-                   "isStudioComponent": true,
-                   "componentProps": {
-                    "message": "{{ emptyTitle }}",
-                    "icon": "lucide-building-2",
-                    "description": "{{ emptyDescription }}",
-                    "actionLabel": "{{ isFiltered ? 'Clear filters' : '' }}",
-                    "action": "{{ clearFilters }}"
-                   },
-                   "componentSlots": {},
-                   "visibilityCondition": "!page.length"
                   }
                  ],
                  "classes": [
@@ -922,7 +908,26 @@
              "slotName": "default"
             }
            },
-           "isCustomVueComponent": true
+           "isCustomVueComponent": true,
+           "visibilityCondition": "view === 'customers' && page.length"
+          },
+          {
+           "componentId": "cu-empty",
+           "componentName": "emptystate",
+           "isStudioComponent": true,
+           "componentProps": {
+            "message": "{{ emptyTitle }}",
+            "icon": "lucide-building-2",
+            "description": "{{ emptyDescription }}",
+            "actionLabel": "{{ isFiltered ? 'Clear filters' : '' }}",
+            "action": "{{ clearFilters }}"
+           },
+           "componentSlots": {},
+           "visibilityCondition": "view === 'customers' && !page.length",
+           "baseStyles": {
+            "flex": "1",
+            "minHeight": "0px"
+           }
           },
           {
            "children": [
@@ -1037,5 +1042,5 @@
  "resources": [],
  "route": "/customers",
  "studio_app": "connect",
- "modified": "2026-12-08 22:39:08.313411"
+ "modified": "2026-12-09 13:09:42.178213"
 }

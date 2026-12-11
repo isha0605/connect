@@ -337,7 +337,8 @@
                "componentId": "cd-sites-title",
                "componentName": "container",
                "componentProps": {},
-               "originalElement": "div"
+               "originalElement": "div",
+               "visibilityCondition": "sites.length"
               },
               {
                "componentId": "cd-sites-empty",
@@ -349,7 +350,10 @@
                 "description": "{{ sitesEmptyText }}"
                },
                "componentSlots": {},
-               "visibilityCondition": "!sites.length"
+               "visibilityCondition": "!sites.length",
+               "classes": [
+                "flex-1"
+               ]
               },
               {
                "baseStyles": {
@@ -449,6 +453,9 @@
               }
              ],
              "classes": [
+              "flex",
+              "min-h-full",
+              "flex-col",
               "px-3",
               "sm:px-10"
              ],
@@ -482,11 +489,14 @@
                "isStudioComponent": true,
                "componentProps": {
                 "icon": "lucide-message-square",
-                "message": "No chat yet",
-                "description": "When this customer messages you on Connect, the chat shows up here."
+                "message": "No messages yet",
+                "description": "Their messages show up here"
                },
                "componentSlots": {},
-               "visibilityCondition": "!hasThread"
+               "visibilityCondition": "!hasThread",
+               "classes": [
+                "flex-1"
+               ]
               },
               {
                "baseStyles": {
@@ -1720,8 +1730,10 @@
               }
              ],
              "classes": [
+              "flex",
+              "min-h-full",
+              "flex-col",
               "px-3",
-              "pb-6",
               "sm:px-10"
              ],
              "componentId": "cd-messages",
@@ -1810,7 +1822,8 @@
                "componentId": "cd-followups-title",
                "componentName": "container",
                "componentProps": {},
-               "originalElement": "div"
+               "originalElement": "div",
+               "visibilityCondition": "followUps.length"
               },
               {
                "componentId": "cd-followups-empty",
@@ -1819,7 +1832,6 @@
                "componentProps": {
                 "message": "No follow-ups yet",
                 "icon": "lucide-phone",
-                "description": "Log calls and meetings with this customer to keep track of what's next.",
                 "actionLabel": "Add follow-up",
                 "action": "{{ startFollowUp }}"
                },
@@ -2012,7 +2024,8 @@
                "componentId": "cd-activity-title",
                "componentName": "container",
                "componentProps": {},
-               "originalElement": "div"
+               "originalElement": "div",
+               "visibilityCondition": "activity.length"
               },
               {
                "componentId": "cd-activity-empty",
@@ -2021,7 +2034,7 @@
                "componentProps": {
                 "message": "No activity yet",
                 "icon": "lucide-history",
-                "description": "Briefs, changes to this customer and follow-ups you log show up here.",
+                "description": "Changes and follow-ups show up here",
                 "actionLabel": "Add follow-up",
                 "action": "{{ startFollowUp }}"
                },
@@ -2345,7 +2358,8 @@
                "componentId": "cd-notes-title",
                "componentName": "container",
                "componentProps": {},
-               "originalElement": "div"
+               "originalElement": "div",
+               "visibilityCondition": "notes.length"
               },
               {
                "baseStyles": {
@@ -2486,8 +2500,8 @@
                "isStudioComponent": true,
                "componentProps": {
                 "message": "No notes yet",
-                "icon": "lucide-sticky-note",
-                "description": "Notes stay with your team. The customer never sees them.",
+                "icon": "lucide-notebook-pen",
+                "description": "Only your team can see notes",
                 "actionLabel": "Add note",
                 "action": "{{ openNote }}"
                },
@@ -4766,7 +4780,8 @@
            "componentName": "container",
            "componentProps": {},
            "componentSlots": {},
-           "originalElement": "div"
+           "originalElement": "div",
+           "visibilityCondition": "hasSavedTemplates()"
           },
           {
            "blockName": "ConnectScrollArea",
@@ -5350,7 +5365,7 @@
           "display": "flex",
           "flexDirection": "row",
           "justifyContent": "space-between",
-          "padding": "14px 20px"
+          "padding": "6px 20px"
          },
          "children": [
           {
@@ -5396,7 +5411,13 @@
               "tag": "span",
               "text": "{{ previewFile ? previewFile.author : '' }}"
              },
-             "componentSlots": {}
+             "componentSlots": {},
+             "tabletStyles": {
+              "display": "none"
+             },
+             "mobileStyles": {
+              "display": "none"
+             }
             },
             {
              "baseStyles": {
@@ -5410,14 +5431,26 @@
               "tag": "span",
               "text": "{{ previewFile ? previewFile.time : '' }}"
              },
-             "componentSlots": {}
+             "componentSlots": {},
+             "tabletStyles": {
+              "display": "none"
+             },
+             "mobileStyles": {
+              "display": "none"
+             }
             }
            ],
            "componentId": "file-preview-header-sender",
            "componentName": "container",
            "componentProps": {},
            "componentSlots": {},
-           "originalElement": "div"
+           "originalElement": "div",
+           "tabletStyles": {
+            "flex": "0 0 auto"
+           },
+           "mobileStyles": {
+            "flex": "0 0 auto"
+           }
           },
           {
            "baseStyles": {
@@ -5468,7 +5501,13 @@
            "componentName": "container",
            "componentProps": {},
            "componentSlots": {},
-           "originalElement": "div"
+           "originalElement": "div",
+           "tabletStyles": {
+            "justifyContent": "flex-start"
+           },
+           "mobileStyles": {
+            "justifyContent": "flex-start"
+           }
           },
           {
            "baseStyles": {
@@ -5568,14 +5607,28 @@
            "componentName": "container",
            "componentProps": {},
            "componentSlots": {},
-           "originalElement": "div"
+           "originalElement": "div",
+           "tabletStyles": {
+            "flex": "0 0 auto"
+           },
+           "mobileStyles": {
+            "flex": "0 0 auto"
+           }
           }
          ],
          "componentId": "file-preview-header",
          "componentName": "container",
          "componentProps": {},
          "componentSlots": {},
-         "originalElement": "div"
+         "originalElement": "div",
+         "tabletStyles": {
+          "padding": "6px 12px",
+          "gap": "8px"
+         },
+         "mobileStyles": {
+          "padding": "6px 12px",
+          "gap": "8px"
+         }
         },
         {
          "baseStyles": {
@@ -5587,7 +5640,7 @@
           "justifyContent": "center",
           "minHeight": "0px",
           "overflow": "hidden",
-          "padding": "24px"
+          "padding": "{{ isPreviewDocument ? '0px' : '24px' }}"
          },
          "children": [
           {
@@ -5739,5 +5792,5 @@
  "resources": [],
  "route": "/customers/:customer_id",
  "studio_app": "connect",
- "modified": "2026-12-09 16:55:57.000000"
+ "modified": "2026-12-10 12:00:00.000000"
 }
