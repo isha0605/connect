@@ -1,5 +1,5 @@
 import { h } from "vue"
-import { toTime } from "@app/utils/partnerRecords"
+import { FOLLOW_UP_ICONS, timeAgo, toTime } from "@app/utils/partnerRecords"
 
 // What the partner's Deals pages share. A deal is a lead the partner qualified, followed until
 // it is won or lost. The Deal record isn't built yet (issue 1), so `listDeals` and `getDeal`
@@ -73,6 +73,45 @@ function nextFollowUp(deal) {
 	const lastLogged = Math.max(0, ...deal.follow_ups.filter((row) => !row.meeting_link).map((row) => toTime(row.at)))
 	const missed = meetings.filter((time) => time > lastLogged).at(-1)
 	return missed ? new Date(missed).toISOString() : ""
+}
+
+const FOLLOW_UP_VERBS = { Meeting: "scheduled a meeting", Call: "logged a call", Demo: "logged a demo", Email: "logged an email" }
+
+// The Follow-ups tab as Frappe CRM's call log, newest first: who did what and when, then a card.
+export function toDealFollowUps(followUps) {
+	const rows = [...followUps].sort((a, b) => toTime(b.at) - toTime(a.at))
+	return rows.map((followUp, index) => {
+		const isMeeting = followUp.mode === "Meeting"
+		const isUpcoming = isMeeting && toTime(followUp.at) > Date.now()
+		const byName = followUp.by_name || followUp.by
+		return {
+			id: followUp.id,
+			icon: isMeeting ? "lucide-video" : FOLLOW_UP_ICONS[followUp.mode],
+			byName,
+			verb: FOLLOW_UP_VERBS[followUp.mode] || "logged a follow-up",
+			ago: timeAgo(Math.min(toTime(followUp.logged_at || followUp.at), Date.now())),
+			title: followUp.title || (followUp.spoke_to ? `${followUp.mode} with ${followUp.spoke_to}` : followUp.mode),
+			notes: followUp.notes,
+			when: whenLabel(followUp.at),
+			duration: followUp.duration_minutes ? `${followUp.duration_minutes}m` : "",
+			isUpcoming,
+			canJoin: isUpcoming && Boolean(followUp.meeting_link),
+			link: followUp.meeting_link,
+			isLast: index === rows.length - 1,
+		}
+	})
+}
+
+// "Tomorrow, 11:00 am", or "Dec 19" for a follow-up logged with a day and no time.
+function whenLabel(value) {
+	const dayOnly = String(value).length <= 10
+	const date = new Date(dayOnly ? `${value}T00:00` : toTime(value))
+	const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+	const days = Math.round((midnight(date) - midnight(new Date())) / 86400000)
+	const RELATIVE = { "-1": "Yesterday", 0: "Today", 1: "Tomorrow" }
+	const day = RELATIVE[days] || date.toLocaleDateString("en-US", { month: "short", day: "numeric" })
+	if (dayOnly) return day
+	return `${day}, ${date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase()}`
 }
 
 const toListRow = (deal) => ({
@@ -151,7 +190,7 @@ const SAMPLE_DEALS = [
 			{ id: "n3", title: "Payroll later", text: "Frappe HR can wait for phase two. Keep it out of the first quote.", by_name: "Meera Iyer", at: daysFromNow(-6, 17), pinned: false },
 		],
 		follow_ups: [
-			{ id: "f3", mode: "Meeting", title: "Proposal walkthrough", at: daysFromNow(1), duration_minutes: 45, meeting_link: "https://meet.google.com/abc-defg-hij", notes: "Go through the quote with Kavya and their finance lead.", by_name: "Pragati Kandoi" },
+			{ id: "f3", mode: "Meeting", title: "Proposal walkthrough", at: daysFromNow(1), duration_minutes: 45, meeting_link: "https://meet.google.com/abc-defg-hij", notes: "Go through the quote with Kavya and their finance lead.", by_name: "Pragati Kandoi", logged_at: daysFromNow(-1, 10) },
 			{ id: "f1", mode: "Call", spoke_to: "Kavya Shah", notes: "Walked through batch tracking. They want a demo with their own data.", by_name: "Pragati Kandoi", at: daysFromNow(-2, 12) },
 			{ id: "f2", mode: "Demo", spoke_to: "Kavya Shah", notes: "", by_name: "Arjun Rao", at: daysFromNow(-8, 16) },
 		],
@@ -190,7 +229,7 @@ const SAMPLE_DEALS = [
 		}),
 		notes: [],
 		follow_ups: [
-			{ id: "g1", mode: "Meeting", title: "Store walkthrough demo", at: daysFromNow(-2, 15), duration_minutes: 30, meeting_link: "https://meet.google.com/klm-nopq-rst", notes: "", by_name: "Arjun Rao" },
+			{ id: "g1", mode: "Meeting", title: "Store walkthrough demo", at: daysFromNow(-2, 15), duration_minutes: 30, meeting_link: "https://meet.google.com/klm-nopq-rst", notes: "", by_name: "Arjun Rao", logged_at: daysFromNow(-4, 11) },
 		],
 		activity: [{ id: "b1", kind: "created", by: "Arjun Rao", text: "created this deal from a lead", at: daysFromNow(-5, 10) }],
 	},

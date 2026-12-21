@@ -11,6 +11,7 @@ import {
 	IMPLEMENTATIONS,
 	dealStageColor,
 	stageDot,
+	toDealFollowUps,
 	firstAndMore,
 	getDeal,
 	isDealClosed,
@@ -23,8 +24,8 @@ import {
 	copyText,
 	emptyFollowUp,
 	toActivityEntries,
-	toFollowUpRows,
 	toTime,
+	followUpValues,
 } from "@app/utils/partnerRecords"
 import { useConversation } from "@app/utils/partnerConversation"
 import { startTracking } from "@app/utils/tracking"
@@ -159,7 +160,8 @@ export default function setup(context) {
 			spoke_to: form.spokeTo,
 			notes: form.notes.trim(),
 			by_name: myName.value,
-			at: form.date,
+			at: followUpValues(form).followed_up_on,
+			logged_at: new Date().toISOString(),
 		}
 		data.value = { ...data.value, follow_ups: [followUp, ...data.value.follow_ups] }
 		followUpOpen.value = false
@@ -178,6 +180,7 @@ export default function setup(context) {
 			meeting_link: form.link.trim(),
 			notes: form.agenda.trim(),
 			by_name: myName.value,
+			logged_at: new Date().toISOString(),
 		}
 		data.value = { ...data.value, follow_ups: [followUp, ...data.value.follow_ups] }
 		conversation.meetingOpen.value = false
@@ -366,7 +369,7 @@ export default function setup(context) {
 		companyLabel: computed(() => deal.value?.company?.name || ""),
 		...conversation,
 		saveMeeting,
-		followUps: computed(() => toFollowUpRows(data.value?.follow_ups || [])),
+		followUps: computed(() => toDealFollowUps(data.value?.follow_ups || [])),
 		followUpOpen,
 		followUpForm,
 		followUpModes: FOLLOW_UP_MODES,
