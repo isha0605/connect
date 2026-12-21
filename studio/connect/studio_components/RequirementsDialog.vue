@@ -84,6 +84,10 @@ const rows = computed(() => {
 		{ label: "Company", text: [c.industry, size && `${size} employees`].filter(Boolean).join(" · ") },
 	].filter((row) => row.text)
 })
+// The server sends an icon with each row once requirement_rows gives the new order and sentences
+// (issue 3); until then, rows without icons keep the label column.
+const hasIcons = computed(() => rows.value.length > 0 && rows.value.every((row) => row.icon))
+
 // An updated card's old value for a row it changed, struck through above the new one. A row the
 // update added has no old value to show.
 function changedFrom(row) {
@@ -305,6 +309,33 @@ function andList(values) {
 						/>
 						<ErrorMessage v-if="sendError" :message="sendError" />
 					</form>
+				</div>
+
+				<!-- Rows with icons: each requirement as a line after its icon, then the description
+				     under a rule. The label is kept for screen readers. -->
+				<div v-else-if="hasIcons" class="flex flex-col gap-4">
+					<dl class="flex flex-col gap-3 text-base">
+						<div v-for="row in rows" :key="row.label" class="flex items-start gap-2.5">
+							<dt class="flex h-5 shrink-0 items-center">
+								<span :class="row.icon" class="size-4 text-ink-gray-5" aria-hidden="true" />
+								<span class="sr-only">{{ row.label }}</span>
+							</dt>
+							<dd class="flex min-w-0 flex-col gap-1 leading-5">
+								<s v-if="changedFrom(row)" class="whitespace-pre-line break-words text-ink-gray-5">{{ changedFrom(row) }}</s>
+								<span v-if="row.label === 'Apps' && appNames.length" class="flex flex-wrap gap-x-4 gap-y-2 text-ink-gray-8">
+									<span v-for="app in appNames" :key="app" class="inline-flex items-center gap-1.5">
+										<img v-if="appLogos[app]" :src="appLogos[app]" alt="" class="size-4 shrink-0 rounded-sm" />
+										{{ app }}
+									</span>
+								</span>
+								<span v-else class="whitespace-pre-line break-words text-ink-gray-8">{{ row.text }}</span>
+							</dd>
+						</div>
+					</dl>
+					<section v-if="description" class="flex flex-col gap-2 border-t border-outline-gray-1 pt-4">
+						<h4 class="text-base font-medium text-ink-gray-8">Description</h4>
+						<p class="whitespace-pre-line break-words text-p-base text-ink-gray-7">{{ description }}</p>
+					</section>
 				</div>
 
 				<div v-else class="flex flex-col gap-6">
