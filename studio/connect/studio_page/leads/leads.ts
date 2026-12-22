@@ -24,7 +24,7 @@ const EMPTY_DESCRIPTIONS = {
 	mine: "Leads assigned to you show up here",
 }
 
-const STAGE_OPTIONS = [{ label: "Any stage", value: "" }, ...PRM_STAGES.map((stage) => ({ label: stage, value: stage }))]
+const STAGE_OPTIONS = PRM_STAGES.map((stage) => ({ label: stage, value: stage }))
 const PROBABILITY_ORDER = ["Hot", "Warm", "Cold", ""]
 const SORTS = [
 	{ value: "reply", label: "Last reply" },
@@ -83,13 +83,6 @@ export default function setup(context) {
 	const sortMenu = computed(() =>
 		SORTS.map((o) => ({ label: o.label, selected: sort.value === o.value, onClick: () => (sort.value = o.value) })),
 	)
-	const columnsMenu = computed(() =>
-		COLUMNS.map((c) => ({ label: c.label, selected: isShown(c.key), onClick: () => toggleColumn(c.key) })),
-	)
-
-	function toggleColumn(key) {
-		shownColumns.value = isShown(key) ? shownColumns.value.filter((k) => k !== key) : [...shownColumns.value, key]
-	}
 
 	const gridColumns = computed(() => ({
 		base: ["minmax(0,1fr)", "auto"],
@@ -185,12 +178,13 @@ export default function setup(context) {
 		stage,
 		owner,
 		stageOptions: STAGE_OPTIONS,
-		ownerOptions: computed(() => [{ label: "Anyone", value: "" }, ...ownerOptions(team.value)]),
+		ownerOptions: computed(() => ownerOptions(team.value)),
 		filters,
 		filterFields: computed(() => filterFields(team.value)),
 		sortMenu,
 		sortLabel: computed(() => SORTS.find((o) => o.value === sort.value).label),
-		columnsMenu,
+		columns: COLUMNS,
+		shownColumns,
 		gridColumns,
 		isShown,
 		pageSize,
