@@ -84,7 +84,7 @@ export function foldedActivityRows(entries, expanded) {
 		const id = all.at(-1).id
 		const isFolded = all.length > 1
 		const isOpen = Boolean(expanded[id])
-		const lines = all.map((entry) => ({ id: entry.id, by: entry.by, ago: timeAgo(entry.at), ...describe(entry) }))
+		const lines = all.map((entry) => ({ id: entry.id, by: entry.by, ago: timeAgo(entry.at), note: entry.note, ...describe(entry) }))
 		return {
 			id,
 			icon: ACTIVITY_ICONS[group.kind],

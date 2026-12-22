@@ -3,6 +3,7 @@
 // lands (issue 1).
 
 import { computed, markRaw, ref } from "vue"
+import { toast } from "frappe-ui"
 import DealsIcon from "@app/studio_components/DealsIcon.vue"
 import { DEAL_STAGES, dealStageColor, listDeals, nextFollowUpLabel, stageDot, withOwnerIcon } from "@app/utils/partnerDeals"
 import { PROBABILITY, ownerOptions } from "@app/utils/partnerLeads"
@@ -71,9 +72,11 @@ export default function setup(context) {
 		SORTS.map((o) => ({ label: o.label, selected: sort.value === o.value, onClick: () => (sort.value = o.value) })),
 	)
 
+	const visibleColumns = computed(() => COLUMNS.filter((c) => isShown(c.key)))
+	// Company keeps a readable width, so in a narrow window the table scrolls sideways instead.
 	const gridColumns = computed(() => ({
 		base: ["minmax(0,1fr)", "auto"],
-		md: ["minmax(0,2fr)", ...COLUMNS.filter((c) => isShown(c.key)).map((c) => c.width), "6rem"],
+		md: ["minmax(12.5rem,2fr)", ...visibleColumns.value.map((c) => c.width), "6rem"],
 	}))
 
 	async function load() {
@@ -83,7 +86,9 @@ export default function setup(context) {
 			team.value = data.team
 			loadError.value = ""
 		} catch (err) {
-			loadError.value = err?.messages?.[0] || "Couldn't load your deals. Refresh to try again."
+			// A failed refresh keeps the rows already on the page.
+			if (deals.value.length) toast.error("Couldn't refresh your deals. Try again.")
+			else loadError.value = err?.messages?.[0] || "Couldn't load your deals. Refresh to try again."
 		} finally {
 			loading.value = false
 		}
@@ -162,6 +167,8 @@ export default function setup(context) {
 		columns: COLUMNS,
 		shownColumns,
 		gridColumns,
+		shownOptionalColumns: computed(() => visibleColumns.value.map((c) => c.key)),
+		loading,
 		isShown,
 		pageSize,
 		pageSizes: PAGE_SIZES,
@@ -170,14 +177,13 @@ export default function setup(context) {
 		page,
 		isFiltered,
 		clearFilters,
-		footerCount: computed(() => `${page.value.length} of ${rows.value.length}`),
+		footerCount: computed(() => (loading.value ? "" : `${page.value.length} of ${rows.value.length}`)),
 		emptyTitle: computed(() => {
-			if (loading.value) return "Loading deals…"
 			if (loadError.value) return loadError.value
 			return isFiltered.value ? "No deals match" : "No deals yet"
 		}),
 		emptyDescription: computed(() =>
-			loading.value || loadError.value || isFiltered.value ? "" : "Qualified leads show up here",
+			loadError.value || isFiltered.value ? "" : "Qualified leads show up here",
 		),
 		emptyIcon: markRaw(DealsIcon),
 	}

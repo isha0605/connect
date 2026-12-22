@@ -36,6 +36,22 @@
            "componentProps": {
             "items": "{{ [{ label: 'Deals', route: '/deals' }, { label: crumb }] }}"
            }
+          },
+          {
+           "children": [],
+           "classes": [
+            "animate-pulse",
+            "bg-surface-gray-3",
+            "ml-1",
+            "h-3",
+            "w-32",
+            "rounded-1"
+           ],
+           "componentId": "de-crumb-loading",
+           "componentName": "container",
+           "componentProps": {},
+           "originalElement": "div",
+           "visibilityCondition": "!deal && loading"
           }
          ],
          "classes": [
@@ -186,6 +202,67 @@
          "componentProps": {},
          "originalElement": "div",
          "visibilityCondition": "deal"
+        },
+        {
+         "children": [
+          {
+           "children": [],
+           "classes": [
+            "animate-pulse",
+            "bg-surface-gray-3",
+            "h-7",
+            "w-36",
+            "rounded-4",
+            "hidden",
+            "sm:block"
+           ],
+           "componentId": "de-owner-loading",
+           "componentName": "container",
+           "componentProps": {},
+           "originalElement": "div"
+          },
+          {
+           "children": [],
+           "classes": [
+            "animate-pulse",
+            "bg-surface-gray-3",
+            "h-7",
+            "w-48",
+            "rounded-4",
+            "hidden",
+            "sm:block"
+           ],
+           "componentId": "de-stage-loading",
+           "componentName": "container",
+           "componentProps": {},
+           "originalElement": "div"
+          },
+          {
+           "children": [],
+           "classes": [
+            "animate-pulse",
+            "bg-surface-gray-3",
+            "size-7",
+            "rounded-4",
+            "lg:hidden"
+           ],
+           "componentId": "de-details-loading",
+           "componentName": "container",
+           "componentProps": {},
+           "originalElement": "div"
+          }
+         ],
+         "classes": [
+          "flex",
+          "shrink-0",
+          "items-center",
+          "gap-2"
+         ],
+         "componentId": "de-actions-loading",
+         "componentName": "container",
+         "componentProps": {},
+         "originalElement": "div",
+         "visibilityCondition": "!deal && loading"
         }
        ],
        "classes": [
@@ -2286,6 +2363,22 @@
                                 "whitespace-nowrap"
                                ],
                                "visibilityCondition": "dataItem.toColor"
+                              },
+                              {
+                               "classes": [
+                                "mt-1",
+                                "block",
+                                "[overflow-wrap:anywhere]",
+                                "text-ink-gray-6"
+                               ],
+                               "componentId": "de-act-note",
+                               "componentName": "TextBlock",
+                               "componentProps": {
+                                "fontSize": "text-p-sm",
+                                "tag": "span",
+                                "text": "{{ dataItem.note }}"
+                               },
+                               "visibilityCondition": "dataItem.note"
                               }
                              ],
                              "classes": [
@@ -4601,6 +4694,17 @@
        "visibilityCondition": "deal"
       },
       {
+       "blockName": "DealSkeleton",
+       "componentId": "de-loading",
+       "componentName": "DealSkeleton",
+       "componentProps": {
+        "tabs": "{{ tabs }}"
+       },
+       "isCustomVueComponent": true,
+       "children": [],
+       "visibilityCondition": "!deal && loading"
+      },
+      {
        "children": [
         {
          "children": [
@@ -4636,7 +4740,7 @@
          "componentProps": {
           "fontSize": "text-base",
           "tag": "p",
-          "text": "This deal isn't in your list"
+          "text": "{{ missingTitle }}"
          }
         },
         {
@@ -4646,13 +4750,14 @@
             "click": {
              "action": "Run Script",
              "event": "click",
-             "script": "router.push('/deals')"
+             "script": "missingAction()"
             }
            },
            "componentId": "de-missing-back",
            "componentName": "Button",
            "componentProps": {
-            "label": "All deals"
+            "label": "{{ missingActionLabel }}",
+            "loading": "{{ retrying }}"
            }
           }
          ],
@@ -4880,7 +4985,8 @@
            "componentName": "Button",
            "componentProps": {
             "label": "{{ followUpAction }}",
-            "variant": "solid"
+            "variant": "solid",
+            "disabled": "{{ !canSaveFollowUp }}"
            }
           }
          ],
@@ -5118,7 +5224,7 @@
          "componentProps": {
           "fontSize": "text-p-sm",
           "tag": "p",
-          "text": "Sent to the customer in chat and by email, with a calendar invite."
+          "text": "Sent to the customer by email, with a calendar invite."
          },
          "visibilityCondition": "meetingMode === 'schedule'"
         },
@@ -5157,7 +5263,8 @@
            "componentProps": {
             "label": "{{ meetingAction }}",
             "variant": "solid",
-            "loading": "{{ scheduling }}"
+            "loading": "{{ scheduling }}",
+            "disabled": "{{ !canSaveMeeting }}"
            }
           }
          ],
@@ -6494,5 +6601,5 @@
  "resources": [],
  "route": "/deals/:deal_id",
  "studio_app": "connect",
- "modified": "2026-12-22 14:49:13.269698"
+ "modified": "2026-12-22 17:43:24.623058"
 }

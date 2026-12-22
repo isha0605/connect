@@ -14,6 +14,7 @@ import {
 	toDealActivity,
 	withOwnerIcon,
 	firstAndMore,
+	followUpActivity,
 	getDeal,
 	isDealClosed,
 } from "@app/utils/partnerDeals"
@@ -49,22 +50,38 @@ export default function setup(context) {
 	const team = ref([])
 	const me = ref("")
 	const loading = ref(true)
+	const loadFailed = ref(false)
+	const retrying = ref(false)
 	const packOptions = ref([])
 
 	async function load() {
 		// The route has no params on the first run, before the router resolves it.
-		if (!dealId.value) return
+		const requested = dealId.value
+		if (!requested) return
+		// Opening another deal meanwhile makes this answer out of date.
+		const isStale = () => requested !== dealId.value
 		try {
-			const result = await getDeal(dealId.value)
+			const result = await getDeal(requested)
+			if (isStale()) return
 			data.value = result.deal
 			team.value = result.team
 			me.value = result.me
+			loadFailed.value = false
 			openLinkedNote()
-		} catch {
+		} catch (error) {
+			if (isStale()) return
 			data.value = null
+			// A deal that's gone, or another team's, isn't a failed load: trying again won't help.
+			loadFailed.value = !["DoesNotExistError", "PermissionError"].includes(error?.exc_type)
 		} finally {
-			loading.value = false
+			if (!isStale()) loading.value = false
 		}
+	}
+
+	async function retry() {
+		retrying.value = true
+		await load()
+		retrying.value = false
 	}
 
 	async function loadPacks() {
@@ -139,9 +156,9 @@ export default function setup(context) {
 	// ── Ask Frappe for help ─────────────────────────────────────────────────
 	const helpOpen = ref(false)
 
-	function sendHelp({ type }) {
+	function sendHelp({ type, note }) {
 		const to = deal.value.frappeOwner || "Frappe's sales team"
-		logActivity({ kind: "help", text: `asked ${to} for help with ${type.toLowerCase()}` })
+		logActivity({ kind: "help", text: `asked ${to} for help with ${type.toLowerCase()}`, note })
 		helpOpen.value = false
 		tab.value = "activity"
 	}
@@ -164,6 +181,9 @@ export default function setup(context) {
 	// ── Follow-ups and activity ─────────────────────────────────────────────
 	const followUps = useDealFollowUps({ data, myName, contact: computed(() => deal.value?.company?.contact || "") })
 
+	const activityEntries = computed(() =>
+		toActivityEntries([...(data.value?.activity || []), ...followUpActivity(data.value?.follow_ups || [])]).sort((a, b) => b.at - a.at),
+	)
 	const expandedGroups = ref({})
 	function toggleGroup(id) {
 		expandedGroups.value = { ...expandedGroups.value, [id]: !expandedGroups.value[id] }
@@ -309,6 +329,8 @@ export default function setup(context) {
 			conversation.resetDraft()
 			noteOpen.value = false
 			helpOpen.value = false
+			// The last deal goes, so the next one shows as loading.
+			data.value = null
 			loading.value = true
 			load()
 		},
@@ -324,7 +346,11 @@ export default function setup(context) {
 		deal,
 		loading,
 		closed,
-		crumb: computed(() => deal.value?.title || (loading.value ? "" : "Not found")),
+		crumb: computed(() => deal.value?.title || (loading.value ? "" : loadFailed.value ? "Deal" : "Not found")),
+		missingTitle: computed(() => (loadFailed.value ? "Couldn't load this deal" : "This deal isn't in your list")),
+		missingActionLabel: computed(() => (loadFailed.value ? "Try again" : "All deals")),
+		missingAction: () => (loadFailed.value ? retry() : context.router.push("/deals")),
+		retrying,
 		ownerName,
 		hasOwner: computed(() => Boolean(deal.value?.owner)),
 		ownerValue: computed(() => deal.value?.owner || "none"),
@@ -360,7 +386,7 @@ export default function setup(context) {
 		...conversation,
 		// after the conversation, whose chat meeting invite these replace
 		...followUps,
-		activity: computed(() => toDealActivity(toActivityEntries(data.value?.activity || []), expandedGroups.value)),
+		activity: computed(() => toDealActivity(activityEntries.value, expandedGroups.value)),
 		toggleGroup,
 		noteOpen,
 		noteEditing,

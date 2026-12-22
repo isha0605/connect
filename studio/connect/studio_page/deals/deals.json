@@ -169,22 +169,6 @@
              "blockName": "ListQuickFilter",
              "componentSlots": {},
              "isCustomVueComponent": true
-            },
-            {
-             "componentEvents": {
-              "click": {
-               "action": "Run Script",
-               "event": "click",
-               "script": "clearFilters()"
-              }
-             },
-             "componentId": "dl-clear",
-             "componentName": "Button",
-             "componentProps": {
-              "label": "Clear",
-              "variant": "ghost"
-             },
-             "visibilityCondition": "isFiltered"
             }
            ],
            "classes": [
@@ -311,7 +295,9 @@
          "blockName": "ConnectScrollArea",
          "componentId": "dl-table-sa",
          "componentName": "ConnectScrollArea",
-         "componentProps": {},
+         "componentProps": {
+          "orientation": "both"
+         },
          "baseStyles": {
           "flex": "1",
           "minHeight": "0px",
@@ -815,6 +801,17 @@
                    ]
                   }
                  }
+                },
+                {
+                 "blockName": "DealRowSkeleton",
+                 "componentId": "dl-loading",
+                 "componentName": "DealRowSkeleton",
+                 "componentProps": {
+                  "columns": "{{ shownOptionalColumns }}"
+                 },
+                 "isCustomVueComponent": true,
+                 "children": [],
+                 "visibilityCondition": "loading"
                 }
                ],
                "componentId": "dl-list",
@@ -822,8 +819,7 @@
                "componentProps": {
                 "columns": "{{ gridColumns }}",
                 "rowHeight": 40
-               },
-               "visibilityCondition": "page.length"
+               }
               }
              ],
              "classes": [
@@ -843,7 +839,7 @@
           }
          },
          "isCustomVueComponent": true,
-         "visibilityCondition": "page.length"
+         "visibilityCondition": "page.length || loading"
         },
         {
          "componentId": "dl-empty",
@@ -857,7 +853,7 @@
           "action": "{{ clearFilters }}"
          },
          "componentSlots": {},
-         "visibilityCondition": "!page.length",
+         "visibilityCondition": "!page.length && !loading",
          "baseStyles": {
           "flex": "1",
           "minHeight": "0px"
@@ -955,5 +951,5 @@
  "resources": [],
  "route": "/deals",
  "studio_app": "connect",
- "modified": "2026-12-22 14:52:54.881322"
+ "modified": "2026-12-22 17:37:45.335100"
 }

@@ -5,7 +5,7 @@ import { FOLLOW_UP_ICONS, foldedActivityRows, timeAgo, toTime } from "@app/utils
 
 // What the partner's Deals pages share. A deal is a lead the partner qualified, followed until
 // it is won or lost. The Deal record isn't built yet (issue 1), so `listDeals` and `getDeal`
-// answer from the sample deals below; the backend replaces only these two functions.
+// answer from the sample deals below, and the deal page keeps every change to itself.
 
 // Frappe CRM's deal statuses, in its order, with its colors.
 export const DEAL_STAGES = [
@@ -76,7 +76,8 @@ export async function listDeals() {
 
 export async function getDeal(name) {
 	const deal = SAMPLE_DEALS.find((row) => row.name === name)
-	if (!deal) throw new Error("Not found")
+	// The error Frappe sends for a missing record, which the page tells apart from a failed load.
+	if (!deal) throw Object.assign(new Error("Deal not found"), { exc_type: "DoesNotExistError" })
 	return { deal: structuredClone(deal), team: SAMPLE_TEAM, me: ME }
 }
 
@@ -99,6 +100,23 @@ function nextFollowUp(deal) {
 }
 
 const FOLLOW_UP_VERBS = { Meeting: "logged a meeting", Call: "logged a call", Demo: "logged a demo", Email: "logged an email" }
+
+// The follow-ups' own entries in the Activity, worded as the lead's are (customer_records.py).
+export const followUpActivity = (followUps) =>
+	followUps.map((followUp) => ({
+		id: `follow-up-${followUp.id}`,
+		kind: "note",
+		by: followUp.by_name || followUp.by,
+		// A meeting's own time is still to come; the entry is for scheduling it.
+		at: isScheduled(followUp) ? followUp.logged_at : followUp.at,
+		text: followUpText(followUp),
+	}))
+
+function followUpText(followUp) {
+	if (isScheduled(followUp)) return `scheduled the meeting “${followUp.title}”`
+	const verb = FOLLOW_UP_VERBS[followUp.mode] || "logged a follow-up"
+	return followUp.spoke_to ? `${verb} with ${followUp.spoke_to}` : verb
+}
 
 // The Follow-ups tab as Frappe CRM's call log, newest first: who did what and when, then a card.
 export function toDealFollowUps(followUps) {
@@ -160,7 +178,7 @@ const daysFromNow = (days, hour = 10, minute = 0) => {
 }
 const dayOnly = (days) => daysFromNow(days).slice(0, 10)
 
-const ME = "pragati.kandoi@gmail.com"
+const ME = "pragati@northstar.example"
 const SAMPLE_TEAM = [
 	{ user: ME, full_name: "Pragati Kandoi", in_crm: true },
 	{ user: "arjun@northstar.example", full_name: "Arjun Rao", in_crm: true },

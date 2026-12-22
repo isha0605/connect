@@ -50,7 +50,10 @@ export function useDealFollowUps({ data, myName, contact }) {
 		followUpOpen.value = true
 	}
 
+	const canSaveFollowUp = computed(() => Boolean(followUpForm.value.date))
+
 	function saveFollowUp() {
+		if (!canSaveFollowUp.value) return
 		const { followed_up_on, ...values } = followUpValues(followUpForm.value)
 		const edited = editedFollowUp.value
 		if (edited) {
@@ -77,7 +80,16 @@ export function useDealFollowUps({ data, myName, contact }) {
 		meetingOpen.value = true
 	}
 
+	// Reschedule shows only the time, and Edit everything else.
+	const canSaveMeeting = computed(() => {
+		const { title, startsAt } = meetingForm.value
+		const hasTitle = meetingMode.value === "reschedule" || Boolean(title.trim())
+		const hasTime = meetingMode.value === "edit" || Boolean(startsAt)
+		return hasTitle && hasTime
+	})
+
 	function saveMeeting() {
+		if (!canSaveMeeting.value) return
 		const { followed_up_on, duration_minutes, ...details } = meetingValues(meetingForm.value)
 		const time = { at: followed_up_on, duration_minutes }
 		if (meetingMode.value === "schedule") add({ ...details, ...time })
@@ -128,6 +140,7 @@ export function useDealFollowUps({ data, myName, contact }) {
 		followUpModes: FOLLOW_UP_MODES,
 		followUpTitle: computed(() => (editedFollowUp.value ? "Edit follow-up" : "Log follow-up")),
 		followUpAction: computed(() => (editedFollowUp.value ? "Save" : "Log")),
+		canSaveFollowUp,
 		startFollowUp,
 		saveFollowUp,
 		closeFollowUp: () => (followUpOpen.value = false),
@@ -138,6 +151,7 @@ export function useDealFollowUps({ data, myName, contact }) {
 		meetingTitle: computed(() => MEETING_DIALOGS[meetingMode.value].title),
 		meetingAction: computed(() => MEETING_DIALOGS[meetingMode.value].action),
 		startMeeting: () => openMeeting("schedule"),
+		canSaveMeeting,
 		saveMeeting,
 		closeMeeting: () => (meetingOpen.value = false),
 	}
