@@ -2,9 +2,8 @@
 // page size and count. A row opens the deal's page. Reads sample deals until the Deal record
 // lands (issue 1).
 
-import { computed, h, ref } from "vue"
-import { Avatar } from "frappe-ui"
-import { DEAL_STAGES, dealStageColor, listDeals, nextFollowUpLabel, stageDot } from "@app/utils/partnerDeals"
+import { computed, ref } from "vue"
+import { DEAL_STAGES, dealStageColor, listDeals, nextFollowUpLabel, stageDot, withOwnerIcon } from "@app/utils/partnerDeals"
 import { PROBABILITY, ownerOptions } from "@app/utils/partnerLeads"
 import { matchesFilters } from "@app/utils/listFilters"
 import { clockOrDate, toTime } from "@app/utils/partnerRecords"
@@ -34,12 +33,6 @@ const PAGE_SIZES = [20, 50, 100].map((n) => ({ label: String(n), value: n }))
 const asOptions = (values) => values.map((value) => ({ label: value, value }))
 
 // What the Filter button can filter on, and each deal's value for it.
-// A person's avatar as the option icon; Unassigned gets an empty dashed circle.
-const withAvatar = (option) => ({
-	...option,
-	icon: option.value === "none" ? "lucide-circle-dashed" : () => h(Avatar, { label: option.label, size: "xs" }),
-})
-
 function filterFields(team) {
 	return [
 		{ fieldname: "company", label: "Company", type: "text" },
@@ -52,7 +45,7 @@ function filterFields(team) {
 }
 const filterValues = (deal) => ({ ...deal, updated: deal.modified })
 
-const FOLLOW_UP_COLORS = { overdue: "var(--ink-red-4)", none: "var(--ink-gray-5)", due: "var(--ink-gray-7)" }
+const FOLLOW_UP_COLORS = { overdue: "var(--ink-red-7)", none: "var(--ink-gray-5)", due: "var(--ink-gray-7)" }
 
 export default function setup(context) {
 	startTracking(context)
@@ -76,13 +69,6 @@ export default function setup(context) {
 	const sortMenu = computed(() =>
 		SORTS.map((o) => ({ label: o.label, selected: sort.value === o.value, onClick: () => (sort.value = o.value) })),
 	)
-	const columnsMenu = computed(() =>
-		COLUMNS.map((c) => ({ label: c.label, selected: isShown(c.key), onClick: () => toggleColumn(c.key) })),
-	)
-
-	function toggleColumn(key) {
-		shownColumns.value = isShown(key) ? shownColumns.value.filter((k) => k !== key) : [...shownColumns.value, key]
-	}
 
 	const gridColumns = computed(() => ({
 		base: ["minmax(0,1fr)", "auto"],
@@ -167,12 +153,13 @@ export default function setup(context) {
 		stage,
 		owner,
 		stageOptions: STAGE_OPTIONS,
-		ownerOptions: computed(() => [{ label: "Anyone", value: "" }, ...ownerOptions(team.value).map(withAvatar)]),
+		ownerOptions: computed(() => [{ label: "Anyone", value: "" }, ...ownerOptions(team.value).map(withOwnerIcon)]),
 		filters,
 		filterFields: computed(() => filterFields(team.value)),
 		sortMenu,
 		sortLabel: computed(() => SORTS.find((o) => o.value === sort.value).label),
-		columnsMenu,
+		columns: COLUMNS,
+		shownColumns,
 		gridColumns,
 		isShown,
 		pageSize,

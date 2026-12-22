@@ -144,7 +144,8 @@
                "$type": "variable",
                "name": "stage"
               },
-              "options": "{{ stageOptions }}"
+              "options": "{{ stageOptions }}",
+              "side": "bottom"
              }
             },
             {
@@ -159,7 +160,8 @@
                "$type": "variable",
                "name": "owner"
               },
-              "options": "{{ ownerOptions }}"
+              "options": "{{ ownerOptions }}",
+              "side": "bottom"
              }
             },
             {
@@ -257,22 +259,18 @@
              }
             },
             {
-             "children": [
-              {
-               "componentId": "dl-columns-btn",
-               "componentName": "Button",
-               "componentProps": {
-                "iconLeft": "lucide-columns-3",
-                "label": "Columns"
-               }
-              }
-             ],
-             "componentId": "dl-columns-menu",
-             "componentName": "Dropdown",
+             "blockName": "ListColumns",
+             "componentId": "dl-columns",
+             "componentName": "ListColumns",
              "componentProps": {
-              "align": "end",
-              "options": "{{ columnsMenu }}"
-             }
+              "columns": "{{ columns }}",
+              "modelValue": {
+               "$type": "variable",
+               "name": "shownColumns"
+              }
+             },
+             "componentSlots": {},
+             "isCustomVueComponent": true
             }
            ],
            "classes": [
@@ -519,6 +517,7 @@
                           "backgroundColor": "{{ item.stageColor }}"
                          },
                          "classes": [
+                          "mx-1",
                           "size-2",
                           "shrink-0",
                           "rounded-full",
@@ -561,6 +560,7 @@
                           "backgroundColor": "{{ item.stageColor }}"
                          },
                          "classes": [
+                          "mx-1",
                           "size-2",
                           "shrink-0",
                           "rounded-full"
@@ -588,7 +588,7 @@
                         "hidden",
                         "md:flex",
                         "min-w-0",
-                        "gap-2"
+                        "gap-1.5"
                        ],
                        "componentId": "dl-c-stage",
                        "componentName": "ListCell",
@@ -629,6 +629,32 @@
                           "size": "sm"
                          },
                          "visibilityCondition": "item.ownerName"
+                        },
+                        {
+                         "componentId": "dl-c-owner-none",
+                         "componentName": "container",
+                         "originalElement": "div",
+                         "classes": [
+                          "flex",
+                          "size-5",
+                          "shrink-0",
+                          "items-center",
+                          "justify-center"
+                         ],
+                         "visibilityCondition": "!item.ownerName",
+                         "children": [
+                          {
+                           "componentId": "dl-c-owner-none-icon",
+                           "componentName": "Icon",
+                           "componentProps": {
+                            "icon": "lucide-circle-dashed"
+                           },
+                           "classes": [
+                            "size-4",
+                            "text-ink-gray-5"
+                           ]
+                          }
+                         ]
                         },
                         {
                          "baseStyles": {
@@ -695,6 +721,32 @@
                           "size": "sm"
                          },
                          "visibilityCondition": "item.frappeOwner"
+                        },
+                        {
+                         "componentId": "dl-c-frappe-owner-none",
+                         "componentName": "container",
+                         "originalElement": "div",
+                         "classes": [
+                          "flex",
+                          "size-5",
+                          "shrink-0",
+                          "items-center",
+                          "justify-center"
+                         ],
+                         "visibilityCondition": "!item.frappeOwner",
+                         "children": [
+                          {
+                           "componentId": "dl-c-frappe-owner-none-icon",
+                           "componentName": "Icon",
+                           "componentProps": {
+                            "icon": "lucide-circle-dashed"
+                           },
+                           "classes": [
+                            "size-4",
+                            "text-ink-gray-5"
+                           ]
+                          }
+                         ]
                         },
                         {
                          "baseStyles": {
@@ -897,5 +949,5 @@
  "resources": [],
  "route": "/deals",
  "studio_app": "connect",
- "modified": "2026-12-21 18:03:17.299282"
+ "modified": "2026-12-22 12:51:33.800159"
 }

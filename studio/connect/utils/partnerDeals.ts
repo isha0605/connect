@@ -1,5 +1,6 @@
 import { h } from "vue"
-import { FOLLOW_UP_ICONS, timeAgo, toTime } from "@app/utils/partnerRecords"
+import { Avatar } from "frappe-ui"
+import { FOLLOW_UP_ICONS, foldedActivityRows, timeAgo, toTime } from "@app/utils/partnerRecords"
 
 // What the partner's Deals pages share. A deal is a lead the partner qualified, followed until
 // it is won or lost. The Deal record isn't built yet (issue 1), so `listDeals` and `getDeal`
@@ -24,6 +25,21 @@ export const stageDot = (stage) => () =>
 	h("span", { class: "inline-flex items-center justify-center", "aria-hidden": "true" }, [
 		h("span", { class: "size-2 rounded-full", style: { background: dealStageColor(stage) } }),
 	])
+// The dashed circle is as light as the lists', or its outline looks bigger than an avatar.
+const unassignedIcon = () =>
+	h("span", { class: "inline-flex items-center justify-center", "aria-hidden": "true" }, [
+		h("span", { class: "lucide-circle-dashed size-4 text-ink-gray-5" }),
+	])
+// A person's avatar as an owner option's icon; Unassigned gets an empty dashed circle.
+export const withOwnerIcon = (option) => ({
+	...option,
+	icon: option.value === "none" ? unassignedIcon : () => h(Avatar, { label: option.label, size: "xs" }),
+})
+// The deal's activity, with a circle color for each stage a stage change names.
+export const toDealActivity = (entries, expanded) =>
+	foldedActivityRows(entries, expanded).map((row) => ({ ...row, lines: row.lines.map(withStageColors) }))
+const withStageColors = (line) =>
+	line.field === "stage" ? { ...line, fromColor: dealStageColor(line.from), toColor: dealStageColor(line.to) } : line
 export const isDealClosed = (deal) => ["Won", "Lost"].includes(deal.stage)
 
 export const IMPLEMENTATIONS = ["Starter Pack", "Custom"]
@@ -47,10 +63,10 @@ export function nextFollowUpLabel(iso) {
 	return { label: `In ${days} days`, overdue: false }
 }
 
-// "Chemical Manufacturing" and "+2", with every industry for the tooltip.
+// "Chemical Manufacturing" and "+2", with the industries behind the +2, one per line, for its tooltip.
 export function firstAndMore(values) {
 	const list = values || []
-	return { first: list[0] || "", more: list.length > 1 ? `+${list.length - 1}` : "", all: list.join(", ") }
+	return { first: list[0] || "", more: list.length > 1 ? `+${list.length - 1}` : "", rest: list.slice(1).join("\n") }
 }
 
 export async function listDeals() {
@@ -63,39 +79,46 @@ export async function getDeal(name) {
 	return { deal: structuredClone(deal), team: SAMPLE_TEAM, me: ME }
 }
 
-// The next scheduled follow-up: the soonest meeting from today on, or else a past meeting that no
-// logged follow-up came after (it's overdue).
-function nextFollowUp(deal) {
-	const today = startOfDay(Date.now())
-	const meetings = deal.follow_ups.filter((row) => row.meeting_link).map((row) => toTime(row.at)).sort((a, b) => a - b)
-	const upcoming = meetings.find((time) => time >= today)
-	if (upcoming) return new Date(upcoming).toISOString()
-	const lastLogged = Math.max(0, ...deal.follow_ups.filter((row) => !row.meeting_link).map((row) => toTime(row.at)))
-	const missed = meetings.filter((time) => time > lastLogged).at(-1)
-	return missed ? new Date(missed).toISOString() : ""
+// Only a scheduled meeting has a duration; every other follow-up is a log of what happened.
+const isScheduled = (followUp) => Boolean(followUp.duration_minutes)
+
+// A meeting stays open until someone marks it done or logs a follow-up after it.
+function isOpenMeeting(followUp, followUps) {
+	if (!isScheduled(followUp) || followUp.done) return false
+	return !followUps.some((row) => !isScheduled(row) && toTime(row.at) > toTime(followUp.at))
 }
 
-const FOLLOW_UP_VERBS = { Meeting: "scheduled a meeting", Call: "logged a call", Demo: "logged a demo", Email: "logged an email" }
+// The next scheduled follow-up: the soonest open meeting from today on, or else the latest open
+// one that has passed (it's overdue).
+function nextFollowUp(deal) {
+	const today = startOfDay(Date.now())
+	const times = deal.follow_ups.filter((row) => isOpenMeeting(row, deal.follow_ups)).map((row) => toTime(row.at)).sort((a, b) => a - b)
+	const next = times.find((time) => time >= today) || times.at(-1)
+	return next ? new Date(next).toISOString() : ""
+}
+
+const FOLLOW_UP_VERBS = { Meeting: "logged a meeting", Call: "logged a call", Demo: "logged a demo", Email: "logged an email" }
 
 // The Follow-ups tab as Frappe CRM's call log, newest first: who did what and when, then a card.
 export function toDealFollowUps(followUps) {
 	const rows = [...followUps].sort((a, b) => toTime(b.at) - toTime(a.at))
 	return rows.map((followUp, index) => {
-		const isMeeting = followUp.mode === "Meeting"
-		const isUpcoming = isMeeting && toTime(followUp.at) > Date.now()
+		const isUpcoming = isScheduled(followUp) && toTime(followUp.at) > Date.now()
+		const isOpen = isOpenMeeting(followUp, followUps)
+		const isOverdue = isOpen && nextFollowUpLabel(followUp.at).overdue
 		const byName = followUp.by_name || followUp.by
 		return {
 			id: followUp.id,
-			icon: isMeeting ? "lucide-video" : FOLLOW_UP_ICONS[followUp.mode],
+			icon: followUp.mode === "Meeting" ? "lucide-video" : FOLLOW_UP_ICONS[followUp.mode],
 			byName,
-			verb: FOLLOW_UP_VERBS[followUp.mode] || "logged a follow-up",
+			verb: isScheduled(followUp) ? "scheduled a meeting" : FOLLOW_UP_VERBS[followUp.mode] || "logged a follow-up",
 			ago: timeAgo(Math.min(toTime(followUp.logged_at || followUp.at), Date.now())),
 			title: followUp.title || (followUp.spoke_to ? `${followUp.mode} with ${followUp.spoke_to}` : followUp.mode),
 			notes: followUp.notes,
-			when: whenLabel(followUp.at),
-			duration: followUp.duration_minutes ? `${followUp.duration_minutes}m` : "",
-			isUpcoming,
-			canJoin: isUpcoming && Boolean(followUp.meeting_link),
+			meta: [whenLabel(followUp.at), followUp.duration_minutes && `${followUp.duration_minutes} min`, followUp.done && "Done"].filter(Boolean).join(" · "),
+			metaColor: isOverdue ? "var(--ink-red-7)" : "var(--ink-gray-6)",
+			canMarkDone: isOpen && !isUpcoming,
+			canJoin: isUpcoming && !followUp.done && Boolean(followUp.meeting_link),
 			link: followUp.meeting_link,
 			isLast: index === rows.length - 1,
 		}
@@ -129,9 +152,9 @@ const toListRow = (deal) => ({
 // ── Sample deals, until the Deal record lands (issue 1) ───────────────────────
 const DAY_MS = 24 * 60 * 60 * 1000
 const startOfDay = (time) => new Date(time).setHours(0, 0, 0, 0)
-const daysFromNow = (days, hour = 10) => {
+const daysFromNow = (days, hour = 10, minute = 0) => {
 	const date = new Date(Date.now() + days * DAY_MS)
-	date.setHours(hour, 0, 0, 0)
+	date.setHours(hour, minute, 0, 0)
 	return date.toISOString()
 }
 const dayOnly = (days) => daysFromNow(days).slice(0, 10)
@@ -160,6 +183,8 @@ const SAMPLE_DEALS = [
 	{
 		name: "DEAL-0001",
 		company: "Northwind Chemicals",
+		city: "Pune",
+		country: "India",
 		contact: { name: "Kavya Shah", email: "kavya@northwind.example", phone: "+91 98200 11223" },
 		stage: "Proposal/Quotation",
 		probability: "Hot",
@@ -196,7 +221,7 @@ const SAMPLE_DEALS = [
 		],
 		activity: [
 			{ id: "a4", kind: "change", by: "Pragati Kandoi", field: "stage", from: "Demo/Making", to: "Proposal/Quotation", at: daysFromNow(-1, 16) },
-			{ id: "a3", kind: "change", by: "Pragati Kandoi", field: "probability", from: "Warm", to: "Hot", at: daysFromNow(-1, 15) },
+			{ id: "a3", kind: "change", by: "Pragati Kandoi", field: "probability", from: "Warm", to: "Hot", at: daysFromNow(-1, 15, 56) },
 			{ id: "a2", kind: "change", by: "Arjun Rao", field: "stage", from: "Qualification", to: "Demo/Making", at: daysFromNow(-8, 17) },
 			{ id: "a1", kind: "created", by: "Pragati Kandoi", text: "created this deal from a lead", at: daysFromNow(-12, 10) },
 		],
@@ -204,11 +229,14 @@ const SAMPLE_DEALS = [
 	{
 		name: "DEAL-0002",
 		company: "Bluebell Retail",
+		city: "Bengaluru",
+		country: "India",
 		contact: { name: "Imran Qureshi", email: "imran@bluebell.example", phone: "" },
 		stage: "Demo/Making",
 		probability: "Warm",
 		expected_close: "",
 		implementation: "Starter Pack",
+		packs: ["core"],
 		frappe_owner: null,
 		source: "Connect",
 		owner: "arjun@northstar.example",
@@ -236,6 +264,7 @@ const SAMPLE_DEALS = [
 	{
 		name: "DEAL-0003",
 		company: "Kestrel Logistics",
+		country: "India",
 		contact: { name: "Anita Desai", email: "anita@kestrel.example", phone: "+91 99000 44556" },
 		stage: "Negotiation",
 		probability: "Cold",

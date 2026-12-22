@@ -41,11 +41,12 @@ export const FOLLOW_UP_MODES = Object.keys(FOLLOW_UP_ICONS).map((mode) => ({ lab
 const ACTIVITY_ICONS = { created: "lucide-sparkles", change: "lucide-pencil", note: "lucide-link", help: "lucide-life-buoy" }
 
 // Consecutive changes by one person fold into one entry with "Show +N changes".
-function groupActivity(entries) {
+function groupActivity(entries, longestGap = Infinity) {
 	const groups = []
 	for (const entry of entries) {
 		const last = groups.at(-1)
-		if (entry.kind === "change" && last?.kind === "change" && last.by === entry.by) last.rest.push(entry)
+		const isNear = last && (last.rest.at(-1) || last).at - entry.at <= longestGap
+		if (entry.kind === "change" && last?.kind === "change" && last.by === entry.by && isNear) last.rest.push(entry)
 		else groups.push({ ...entry, rest: [] })
 	}
 	return groups
@@ -69,6 +70,38 @@ export function activityRows(entries, expanded) {
 			toggleLabel: count ? `${isOpen ? "Hide" : "Show"} +${count} ${count === 1 ? "change" : "changes"} from ${group.by}` : "",
 		}
 	})
+}
+
+// Frappe CRM's timeline, used on the deal page: one person's changes made within 10 minutes of each
+// other fold into "Pragati made 3 changes over 5 minutes", and open into a line each.
+const SAME_SITTING = 10 * 60000
+
+export function foldedActivityRows(entries, expanded) {
+	const groups = groupActivity(entries, SAME_SITTING)
+	return groups.map((group, index) => {
+		const all = [group, ...group.rest]
+		// The oldest change's id, which stays the same when a new change joins the group.
+		const id = all.at(-1).id
+		const isFolded = all.length > 1
+		const isOpen = Boolean(expanded[id])
+		const lines = all.map((entry) => ({ id: entry.id, by: entry.by, ago: timeAgo(entry.at), ...describe(entry) }))
+		return {
+			id,
+			icon: ACTIVITY_ICONS[group.kind],
+			isLast: index === groups.length - 1,
+			summary: isFolded ? { by: group.by, count: `${all.length} changes`, over: spanLabel(group.at - all.at(-1).at), ago: timeAgo(group.at), isOpen } : null,
+			lines: isFolded ? (isOpen ? lines.map((line) => ({ ...line, by: "", verb: "Changed " })) : []) : lines,
+		}
+	})
+}
+
+// " over 5 minutes", or nothing under a minute.
+function spanLabel(milliseconds) {
+	const minutes = Math.round(milliseconds / 60000)
+	if (milliseconds < 60000) return ""
+	if (minutes < 60) return ` over ${minutes} ${minutes === 1 ? "minute" : "minutes"}`
+	const hours = Math.round(minutes / 60)
+	return ` over ${hours} ${hours === 1 ? "hour" : "hours"}`
 }
 
 // Log a follow-up: the dialog's form, starting today with a call to `contact`.

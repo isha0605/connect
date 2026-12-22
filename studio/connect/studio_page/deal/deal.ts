@@ -11,22 +11,20 @@ import {
 	IMPLEMENTATIONS,
 	dealStageColor,
 	stageDot,
-	toDealFollowUps,
+	toDealActivity,
+	withOwnerIcon,
 	firstAndMore,
 	getDeal,
 	isDealClosed,
 } from "@app/utils/partnerDeals"
 import { PROBABILITY, ownerOptions } from "@app/utils/partnerLeads"
 import {
-	FOLLOW_UP_MODES,
-	activityRows,
 	clockOrDate,
 	copyText,
-	emptyFollowUp,
 	toActivityEntries,
 	toTime,
-	followUpValues,
 } from "@app/utils/partnerRecords"
+import { useDealFollowUps } from "@app/utils/dealFollowUps"
 import { useConversation } from "@app/utils/partnerConversation"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
@@ -51,6 +49,7 @@ export default function setup(context) {
 	const team = ref([])
 	const me = ref("")
 	const loading = ref(true)
+	const packOptions = ref([])
 
 	async function load() {
 		// The route has no params on the first run, before the router resolves it.
@@ -67,6 +66,16 @@ export default function setup(context) {
 			loading.value = false
 		}
 	}
+
+	async function loadPacks() {
+		try {
+			const catalog = await call("connect.api.starter_pack.get_catalog")
+			packOptions.value = catalog.packs.map((pack) => ({ label: pack.pack_name, value: pack.pack_key }))
+		} catch {
+			toast.error("Couldn't load the Starter Packs. Refresh the page to try again.")
+		}
+	}
+	loadPacks()
 
 	const deal = computed(() => (data.value ? toDeal(data.value) : null))
 	const closed = computed(() => (deal.value ? isDealClosed(deal.value) : false))
@@ -86,6 +95,14 @@ export default function setup(context) {
 		data.value = { ...data.value, [field]: value }
 		logActivity({ kind: "change", field: label, from: from || "not set", to: value || "not set" })
 		if (done) toast.success(done)
+	}
+
+	const packNames = (keys) => packOptions.value.filter((o) => keys.includes(o.value)).map((o) => o.label).join(", ")
+
+	function setPacks(packs) {
+		const from = packNames(deal.value.packs)
+		data.value = { ...data.value, packs }
+		logActivity({ kind: "change", field: "packs", from: from || "not set", to: packNames(packs) || "not set" })
 	}
 
 	const lostOpen = ref(false)
@@ -112,9 +129,10 @@ export default function setup(context) {
 
 	function setOwner(user) {
 		const next = user === "none" ? "" : user
+		const from = nameOf(deal.value.owner)
 		if (next === (deal.value.owner || "")) return
 		data.value = { ...data.value, owner: next }
-		logActivity({ kind: "change", field: "assigned to", from: nameOf(deal.value.owner) || "nobody", to: nameOf(next) || "nobody" })
+		logActivity({ kind: "change", field: "assigned to", from: from || "nobody", to: nameOf(next) || "nobody" })
 		toast.success(next ? `Assigned to ${nameOf(next)}` : "Unassigned")
 	}
 
@@ -144,48 +162,7 @@ export default function setup(context) {
 	})
 
 	// ── Follow-ups and activity ─────────────────────────────────────────────
-	const followUpOpen = ref(false)
-	const followUpForm = ref(emptyFollowUp())
-
-	function startFollowUp() {
-		followUpForm.value = emptyFollowUp(deal.value.company?.contact || "")
-		followUpOpen.value = true
-	}
-
-	function saveFollowUp() {
-		const form = followUpForm.value
-		const followUp = {
-			id: `local-${Date.now()}`,
-			mode: form.mode,
-			spoke_to: form.spokeTo,
-			notes: form.notes.trim(),
-			by_name: myName.value,
-			at: followUpValues(form).followed_up_on,
-			logged_at: new Date().toISOString(),
-		}
-		data.value = { ...data.value, follow_ups: [followUp, ...data.value.follow_ups] }
-		followUpOpen.value = false
-		toast.success("Follow-up added")
-	}
-
-	// The invite goes out from the deal's record once issue 1 lands; here it's kept as a follow-up.
-	function saveMeeting() {
-		const form = conversation.meetingForm.value
-		const followUp = {
-			id: `local-${Date.now()}`,
-			mode: "Meeting",
-			title: form.title.trim(),
-			at: form.startsAt,
-			duration_minutes: Number(form.duration),
-			meeting_link: form.link.trim(),
-			notes: form.agenda.trim(),
-			by_name: myName.value,
-			logged_at: new Date().toISOString(),
-		}
-		data.value = { ...data.value, follow_ups: [followUp, ...data.value.follow_ups] }
-		conversation.meetingOpen.value = false
-		toast.success("Meeting scheduled")
-	}
+	const followUps = useDealFollowUps({ data, myName, contact: computed(() => deal.value?.company?.contact || "") })
 
 	const expandedGroups = ref({})
 	function toggleGroup(id) {
@@ -303,6 +280,7 @@ export default function setup(context) {
 		if (!company) return []
 		return [
 			{ label: "Name", value: company.name },
+			{ label: "Location", value: company.location },
 			{ label: "Contact", value: company.contact },
 			{ label: "Email", value: company.email },
 			{ label: "Phone", value: company.phone },
@@ -311,6 +289,16 @@ export default function setup(context) {
 
 	const ownerChoices = computed(() => ownerOptions(team.value))
 	const ownerName = computed(() => nameOf(deal.value?.owner) || "Assign")
+	// Unassigned takes the owner off, so it's only there when the deal has one.
+	const ownerMenu = computed(() =>
+		ownerChoices.value
+			.filter((o) => o.value !== "none" || deal.value?.owner)
+			.map(withOwnerIcon)
+			.map((o) => ({ label: o.label, icon: o.icon, selected: o.value === deal.value?.owner, onClick: () => setOwner(o.value) })),
+	)
+	const stageMenu = computed(() =>
+		STAGE_OPTIONS.map((o) => ({ label: o.label, icon: stageDot(o.value), selected: o.value === deal.value?.stage, onClick: () => setStage(o.value) })),
+	)
 
 	// Declared last: the first run resets state defined above.
 	watch(
@@ -340,8 +328,8 @@ export default function setup(context) {
 		ownerName,
 		hasOwner: computed(() => Boolean(deal.value?.owner)),
 		ownerValue: computed(() => deal.value?.owner || "none"),
-		ownerMenu: computed(() => ownerChoices.value.map((o) => ({ label: o.label, onClick: () => setOwner(o.value) }))),
-		stageMenu: STAGE_OPTIONS.map((o) => ({ label: o.label, icon: stageDot(o.value), onClick: () => setStage(o.value) })),
+		ownerMenu,
+		stageMenu,
 		stageColor: computed(() => dealStageColor(deal.value?.stage)),
 		stageOptions: STAGE_OPTIONS,
 		ownerOptions: ownerChoices,
@@ -351,6 +339,8 @@ export default function setup(context) {
 		setOwner,
 		setProbability: (value) => value && change("probability", "probability", value, `Probability set to ${value}`),
 		setExpectedClose: (value) => change("expected_close", "expected close", value || ""),
+		packOptions,
+		setPacks,
 		setImplementation: (value) => value && change("implementation", "implementation", value),
 		// The CRM's owner note is the lead's; a deal has no CRM sync until issue 1.
 		crmNote: "",
@@ -368,15 +358,9 @@ export default function setup(context) {
 		closeSide: () => (sideOpen.value = false),
 		companyLabel: computed(() => deal.value?.company?.name || ""),
 		...conversation,
-		saveMeeting,
-		followUps: computed(() => toDealFollowUps(data.value?.follow_ups || [])),
-		followUpOpen,
-		followUpForm,
-		followUpModes: FOLLOW_UP_MODES,
-		startFollowUp,
-		saveFollowUp,
-		closeFollowUp: () => (followUpOpen.value = false),
-		activity: computed(() => activityRows(toActivityEntries(data.value?.activity || []), expandedGroups.value)),
+		// after the conversation, whose chat meeting invite these replace
+		...followUps,
+		activity: computed(() => toDealActivity(toActivityEntries(data.value?.activity || []), expandedGroups.value)),
 		toggleGroup,
 		noteOpen,
 		noteEditing,
@@ -410,7 +394,7 @@ function toDeal(deal) {
 		{ label: "Apps", value: deal.apps.join(", ") },
 		{ label: "Budget", value: deal.budget },
 		{ label: "Timeline", value: deal.timeline },
-		{ label: "Industry", value: industry.first, more: industry.more, all: industry.all },
+		{ label: "Industry", value: industry.first, more: industry.more, rest: industry.rest },
 		{ label: "Size", value: deal.size && `${deal.size} people` },
 	].filter((row) => row.value)
 	return {
@@ -422,11 +406,12 @@ function toDeal(deal) {
 		probability: deal.probability || "",
 		expectedClose: deal.expected_close || "",
 		implementation: deal.implementation || "",
+		packs: deal.packs || [],
 		frappeOwner: deal.frappe_owner?.name || "",
 		source: deal.source,
 		owner: deal.owner || "",
 		projectRows,
 		requirementCard: deal.requirement_card,
-		company: { name: deal.company, contact: deal.contact.name, email: deal.contact.email, phone: deal.contact.phone },
+		company: { name: deal.company, location: [deal.city, deal.country].filter(Boolean).join(", "), contact: deal.contact.name, email: deal.contact.email, phone: deal.contact.phone },
 	}
 }

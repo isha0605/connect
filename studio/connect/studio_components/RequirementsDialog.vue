@@ -95,9 +95,9 @@ function changedFrom(row) {
 	return before && before !== row.text ? before : ""
 }
 
-// Logos come from App, not the stored rows, so a card sent before a logo changed shows the new one.
-const appLogos = ref({})
-const appNames = computed(() => (props.card ? props.card.apps : props.project?.apps) || [])
+// The problem to fix leads; every other row is quieter, so the list doesn't read as one block.
+const rowTextClass = (row) => (row.label === "To fix" ? "font-medium text-ink-gray-8" : "text-ink-gray-7")
+
 const description = computed(() => (props.card ? props.card.description : props.project?.description) || "")
 
 
@@ -110,10 +110,7 @@ watch(
 	},
 )
 watch(editing, scheduleFit)
-onMounted(() => {
-	window.addEventListener("resize", fitHeight)
-	loadAppLogos()
-})
+onMounted(() => window.addEventListener("resize", fitHeight))
 onBeforeUnmount(() => window.removeEventListener("resize", fitHeight))
 watch(() => form.value.description, () => nextTick(fitDescription))
 
@@ -134,12 +131,6 @@ function startEditing() {
 	sendError.value = ""
 	editing.value = true
 	nextTick(fitDescription)
-}
-
-function loadAppLogos() {
-	call("connect.api.partner.list_partner_filter_options")
-		.then((found) => (appLogos.value = found?.app_logos || {}))
-		.catch(() => {})
 }
 
 function payload() {
@@ -313,26 +304,20 @@ function andList(values) {
 
 				<!-- Rows with icons: each requirement as a line after its icon, then the description
 				     under a rule. The label is kept for screen readers. -->
-				<div v-else-if="hasIcons" class="flex flex-col gap-4">
-					<dl class="flex flex-col gap-3 text-base">
-						<div v-for="row in rows" :key="row.label" class="flex items-start gap-2.5">
+				<div v-else-if="hasIcons" class="flex flex-col gap-6">
+					<dl class="flex flex-col gap-4 text-base">
+						<div v-for="row in rows" :key="row.label" class="flex items-start gap-3">
 							<dt class="flex h-5 shrink-0 items-center">
 								<span :class="row.icon" class="size-4 text-ink-gray-5" aria-hidden="true" />
 								<span class="sr-only">{{ row.label }}</span>
 							</dt>
 							<dd class="flex min-w-0 flex-col gap-1 leading-5">
 								<s v-if="changedFrom(row)" class="whitespace-pre-line break-words text-ink-gray-5">{{ changedFrom(row) }}</s>
-								<span v-if="row.label === 'Apps' && appNames.length" class="flex flex-wrap gap-x-4 gap-y-2 text-ink-gray-8">
-									<span v-for="app in appNames" :key="app" class="inline-flex items-center gap-1.5">
-										<img v-if="appLogos[app]" :src="appLogos[app]" alt="" class="size-4 shrink-0 rounded-sm" />
-										{{ app }}
-									</span>
-								</span>
-								<span v-else class="whitespace-pre-line break-words text-ink-gray-8">{{ row.text }}</span>
+								<span class="whitespace-pre-line break-words" :class="rowTextClass(row)">{{ row.text }}</span>
 							</dd>
 						</div>
 					</dl>
-					<section v-if="description" class="flex flex-col gap-2 border-t border-outline-gray-1 pt-4">
+					<section v-if="description" class="flex flex-col gap-2 border-t border-outline-gray-1 pt-6">
 						<h4 class="text-base font-medium text-ink-gray-8">Description</h4>
 						<p class="whitespace-pre-line break-words text-p-base text-ink-gray-7">{{ description }}</p>
 					</section>
@@ -344,13 +329,7 @@ function andList(values) {
 							<dt class="text-ink-gray-6">{{ row.label }}</dt>
 							<dd class="flex min-w-0 flex-col gap-1">
 								<s v-if="changedFrom(row)" class="whitespace-pre-line break-words text-ink-gray-5">{{ changedFrom(row) }}</s>
-								<span v-if="row.label === 'Apps' && appNames.length" class="flex flex-wrap gap-x-4 gap-y-2 text-ink-gray-8">
-									<span v-for="app in appNames" :key="app" class="inline-flex items-center gap-1.5">
-										<img v-if="appLogos[app]" :src="appLogos[app]" alt="" class="size-4 shrink-0 rounded-sm" />
-										{{ app }}
-									</span>
-								</span>
-								<span v-else class="whitespace-pre-line break-words text-ink-gray-8">{{ row.text }}</span>
+								<span class="whitespace-pre-line break-words" :class="rowTextClass(row)">{{ row.text }}</span>
 							</dd>
 						</template>
 					</dl>
