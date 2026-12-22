@@ -4,7 +4,7 @@
 // are demo data until they come from Frappe Cloud. Past projects (PastProjects.vue) are the work
 // done before Connect, whose customers the partner asks for a review.
 
-import { computed, ref, watch } from "vue"
+import { computed, ref } from "vue"
 import { toast } from "frappe-ui"
 import { BILLING, STAGES, approveLink, isAwaitingApproval, money, toCustomer } from "@app/utils/partnerCustomers"
 import { matchesFilters } from "@app/utils/listFilters"
@@ -29,10 +29,6 @@ const COLUMNS = [
 	{ key: "mrr", label: "MRR", width: "7rem" },
 ]
 const PAGE_SIZES = [20, 50, 100].map((n) => ({ label: String(n), value: n }))
-const VIEWS = [
-	{ label: "Customers", value: "customers" },
-	{ label: "Past projects", value: "past" },
-]
 
 // What the Filter button can filter on. Owners are whoever owns a customer on the list.
 function filterFields(owners) {
@@ -55,19 +51,11 @@ const matchesQuery = (query, ...fields) => !query || fields.some((field) => fiel
 
 export default function setup(context) {
 	startTracking(context)
-	const { route, router } = context
+	const { route } = context
 
-	// Which list shows; in the URL, so a notification about a review request opens Past projects.
-	const view = ref(route.query.view === "past" ? "past" : "customers")
-	// A link to Past projects can arrive while this page is open, such as from Getting started.
-	watch(
-		() => route.query.view,
-		(value) => (view.value = value === "past" ? "past" : "customers"),
-	)
-	watch(view, (value) => {
-		const { view: _old, ...query } = route.query
-		router.replace({ query: value === "past" ? { ...query, view: value } : query })
-	})
+	// Which list shows. Past projects has no control here: Getting started, the public profile and
+	// review request notifications link to it.
+	const view = computed(() => (route.query.view === "past" ? "past" : "customers"))
 
 	const query = ref("")
 	const stage = ref("")
@@ -174,7 +162,6 @@ export default function setup(context) {
 	return {
 		myContext: useMyContext(),
 		view,
-		views: VIEWS,
 		query,
 		stage,
 		pays,

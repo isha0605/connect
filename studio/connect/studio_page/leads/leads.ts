@@ -1,5 +1,5 @@
-// The partner's Leads, styled as Frappe CRM's list: views in the breadcrumb, quick filters with
-// Refresh, Filter, Sort and Columns, a full-width table and a footer with page size and count.
+// The partner's Leads, styled as Frappe CRM's list: quick filters with Refresh, Filter, Sort
+// and Columns, a full-width table and a footer with page size and count.
 // A row opens the lead's page. No Create: every lead here is a customer who sent the partner a
 // brief, with all the briefs they sent since.
 
@@ -9,20 +9,6 @@ import { matchesFilters } from "@app/utils/listFilters"
 import { clockOrDate } from "@app/utils/partnerRecords"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
-
-const VIEWS = [
-	{ label: "All leads", value: "all", icon: "lucide-list" },
-	{ label: "Mine", value: "mine", icon: "lucide-user" },
-]
-const IN_VIEW = {
-	all: () => true,
-	mine: (lead, me) => lead.owner === me,
-}
-const EMPTY_TITLES = { all: "No leads yet", mine: "None assigned to you" }
-const EMPTY_DESCRIPTIONS = {
-	all: "Briefs from customers show up here",
-	mine: "Leads assigned to you show up here",
-}
 
 const STAGE_OPTIONS = [{ label: "Any stage", value: "" }, ...PRM_STAGES.map((stage) => ({ label: stage, value: stage }))]
 const PROBABILITY_ORDER = ["Hot", "Warm", "Cold", ""]
@@ -62,11 +48,9 @@ export default function setup(context) {
 
 	const leads = ref([])
 	const team = ref([])
-	const me = ref("")
 	const loading = ref(true)
 	const loadError = ref("")
 
-	const view = ref("all")
 	const query = ref("")
 	const stage = ref("")
 	const owner = ref("")
@@ -77,8 +61,6 @@ export default function setup(context) {
 	const refreshing = ref(false)
 
 	const isShown = (key) => shownColumns.value.includes(key)
-	const currentView = computed(() => VIEWS.find((v) => v.value === view.value))
-	const viewMenu = VIEWS.map((v) => ({ label: v.label, icon: v.icon, onClick: () => (view.value = v.value) }))
 
 	const sortMenu = computed(() =>
 		SORTS.map((o) => ({ label: o.label, selected: sort.value === o.value, onClick: () => (sort.value = o.value) })),
@@ -101,7 +83,6 @@ export default function setup(context) {
 			const data = await call("connect.api.leads.list_leads")
 			leads.value = data.leads
 			team.value = data.team
-			me.value = data.me
 			loadError.value = ""
 		} catch (err) {
 			// A Finance or Member login opening /leads by URL is told why.
@@ -140,7 +121,6 @@ export default function setup(context) {
 	const rows = computed(() => {
 		const q = query.value.trim().toLowerCase()
 		return leads.value
-			.filter((lead) => IN_VIEW[view.value](lead, me.value))
 			.filter((lead) => matches(lead, q))
 			.sort(compare)
 			.map(toRow)
@@ -178,9 +158,6 @@ export default function setup(context) {
 
 	return {
 		myContext: useMyContext(),
-		view,
-		currentView,
-		viewMenu,
 		query,
 		stage,
 		owner,
@@ -204,10 +181,10 @@ export default function setup(context) {
 		emptyTitle: computed(() => {
 			if (loading.value) return "Loading leads…"
 			if (loadError.value) return loadError.value
-			return isFiltered.value ? "No leads match" : EMPTY_TITLES[view.value]
+			return isFiltered.value ? "No leads match" : "No leads yet"
 		}),
 		emptyDescription: computed(() =>
-			loading.value || loadError.value || isFiltered.value ? "" : EMPTY_DESCRIPTIONS[view.value],
+			loading.value || loadError.value || isFiltered.value ? "" : "Briefs from customers show up here",
 		),
 		emptyIcon: "lucide-users",
 	}
