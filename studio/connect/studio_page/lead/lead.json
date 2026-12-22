@@ -28,59 +28,10 @@
         {
          "children": [
           {
-           "classes": [
-            "shrink-0",
-            "cursor-pointer",
-            "whitespace-nowrap",
-            "rounded",
-            "px-0.5",
-            "py-1",
-            "text-ink-gray-5",
-            "transition-colors",
-            "hover:text-ink-gray-7"
-           ],
-           "componentEvents": {
-            "click": {
-             "action": "Run Script",
-             "event": "click",
-             "script": "router.push('/leads')"
-            }
-           },
-           "componentId": "le-crumb-root",
-           "componentName": "TextBlock",
+           "componentId": "le-breadcrumbs",
+           "componentName": "Breadcrumbs",
            "componentProps": {
-            "fontSize": "text-lg-medium",
-            "tag": "span",
-            "text": "Leads"
-           }
-          },
-          {
-           "classes": [
-            "mx-0.5",
-            "text-ink-gray-4"
-           ],
-           "componentId": "le-crumb-slash",
-           "componentName": "TextBlock",
-           "componentProps": {
-            "fontSize": "text-base",
-            "tag": "span",
-            "text": "/"
-           }
-          },
-          {
-           "classes": [
-            "min-w-0",
-            "truncate",
-            "px-0.5",
-            "py-1",
-            "text-ink-gray-9"
-           ],
-           "componentId": "le-crumb-current",
-           "componentName": "TextBlock",
-           "componentProps": {
-            "fontSize": "text-lg-medium",
-            "tag": "span",
-            "text": "{{ crumb }}"
+            "items": "{{ [{ label: 'Leads', route: '/leads' }, { label: crumb }] }}"
            }
           }
          ],
@@ -5723,5 +5674,5 @@
  "resources": [],
  "route": "/leads/:lead_id",
  "studio_app": "connect",
- "modified": "2026-12-10 12:00:00.000000"
+ "modified": "2026-12-22 11:54:15.056560"
 }
