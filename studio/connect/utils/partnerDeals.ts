@@ -1,5 +1,6 @@
 import { h } from "vue"
 import { Avatar } from "frappe-ui"
+import { capitalizeFirst } from "@app/utils/partnerLeads"
 import { FOLLOW_UP_ICONS, foldedActivityRows, timeAgo, toTime } from "@app/utils/partnerRecords"
 
 // What the partner's Deals pages share. A deal is a lead the partner qualified, followed until
@@ -170,12 +171,12 @@ const requirementCard = ({ toFix, today, apps, budget, industries, employees, de
 	apps,
 	description,
 	rows: [
-		{ label: "To fix", icon: "lucide-wrench", text: `Wants to fix ${toFix}` },
-		{ label: "Today", icon: "lucide-history", text: `Uses ${today} today` },
-		{ label: "Apps", icon: "lucide-layout-grid", text: apps.join(", ") },
-		{ label: "Budget", icon: "lucide-wallet", text: budget },
-		{ label: "Industries", icon: "lucide-building-2", text: industries.join(", ") },
-		{ label: "Employees", icon: "lucide-users", text: `${employees} employees` },
+		{ label: "To fix", text: capitalizeFirst(toFix) },
+		{ label: "Today", text: capitalizeFirst(today) },
+		{ label: "Apps", text: apps.join(", ") },
+		{ label: "Budget", text: budget },
+		{ label: "Industries", text: industries.join(", ") },
+		{ label: "Employees", text: `${employees} employees` },
 	],
 })
 

@@ -2,7 +2,8 @@
 // page size and count. A row opens the deal's page. Reads sample deals until the Deal record
 // lands (issue 1).
 
-import { computed, ref } from "vue"
+import { computed, markRaw, ref } from "vue"
+import DealsIcon from "@app/studio_components/DealsIcon.vue"
 import { DEAL_STAGES, dealStageColor, listDeals, nextFollowUpLabel, stageDot, withOwnerIcon } from "@app/utils/partnerDeals"
 import { PROBABILITY, ownerOptions } from "@app/utils/partnerLeads"
 import { matchesFilters } from "@app/utils/listFilters"
@@ -11,7 +12,7 @@ import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
 
 
-const STAGE_OPTIONS = [{ label: "Any stage", value: "" }, ...DEAL_STAGES.map((stage) => ({ label: stage, value: stage, icon: stageDot(stage) }))]
+const STAGE_OPTIONS = DEAL_STAGES.map((stage) => ({ label: stage, value: stage, icon: stageDot(stage) }))
 const PROBABILITY_ORDER = ["Hot", "Warm", "Cold", ""]
 const SORTS = [
 	{ value: "updated", label: "Updated" },
@@ -153,7 +154,7 @@ export default function setup(context) {
 		stage,
 		owner,
 		stageOptions: STAGE_OPTIONS,
-		ownerOptions: computed(() => [{ label: "Anyone", value: "" }, ...ownerOptions(team.value).map(withOwnerIcon)]),
+		ownerOptions: computed(() => ownerOptions(team.value).map(withOwnerIcon)),
 		filters,
 		filterFields: computed(() => filterFields(team.value)),
 		sortMenu,
@@ -178,6 +179,6 @@ export default function setup(context) {
 		emptyDescription: computed(() =>
 			loading.value || loadError.value || isFiltered.value ? "" : "Qualified leads show up here",
 		),
-		emptyIcon: "lucide-briefcase-business",
+		emptyIcon: markRaw(DealsIcon),
 	}
 }
