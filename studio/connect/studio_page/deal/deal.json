@@ -1648,7 +1648,7 @@
                       "mt-0.5",
                       "size-4",
                       "shrink-0",
-                      "text-ink-gray-5"
+                      "text-ink-gray-6"
                      ],
                      "componentId": "de-followup-icon",
                      "componentName": "Icon",
@@ -1748,7 +1748,7 @@
                              "componentId": "de-followup-meta",
                              "componentName": "TextBlock",
                              "componentProps": {
-                              "fontSize": "text-base",
+                              "fontSize": "text-sm",
                               "tag": "span",
                               "text": "{{ dataItem.meta }}"
                              },
@@ -1762,7 +1762,7 @@
                             "flex",
                             "min-w-0",
                             "flex-col",
-                            "gap-1.5"
+                            "gap-1"
                            ]
                           },
                           {
@@ -1894,7 +1894,7 @@
                    "classes": [
                     "relative",
                     "flex",
-                    "gap-3",
+                    "gap-5",
                     "pb-5",
                     "last:pb-0"
                    ],
@@ -2018,13 +2018,55 @@
                       "mt-1",
                       "size-4",
                       "shrink-0",
-                      "text-ink-gray-5"
+                      "text-ink-gray-6"
                      ],
                      "componentId": "de-act-icon",
                      "componentName": "Icon",
                      "componentProps": {
                       "icon": "{{ dataItem.icon }}"
-                     }
+                     },
+                     "visibilityCondition": "dataItem.icon"
+                    },
+                    {
+                     "blockName": "container",
+                     "children": [
+                      {
+                       "blockName": "container",
+                       "children": [],
+                       "classes": [
+                        "rounded-full"
+                       ],
+                       "baseStyles": {
+                        "width": "8px",
+                        "height": "8px",
+                        "boxSizing": "border-box",
+                        "border": "1.5px solid var(--ink-gray-5)"
+                       },
+                       "componentId": "de-act-dot",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "componentSlots": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "classes": [
+                      "relative",
+                      "mt-1",
+                      "flex",
+                      "size-4",
+                      "shrink-0",
+                      "items-center",
+                      "justify-center"
+                     ],
+                     "attributes": {
+                      "aria-hidden": "true"
+                     },
+                     "componentId": "de-act-dot-box",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "componentSlots": {},
+                     "originalElement": "div",
+                     "visibilityCondition": "!dataItem.icon"
                     },
                     {
                      "children": [
@@ -2218,6 +2260,120 @@
                                }
                               },
                               {
+                               "componentId": "de-act-note-link",
+                               "componentName": "container",
+                               "componentProps": {},
+                               "originalElement": "div",
+                               "children": [
+                                {
+                                 "componentId": "de-act-note-title",
+                                 "componentName": "TextBlock",
+                                 "componentProps": {
+                                  "fontSize": "text-p-base",
+                                  "tag": "span",
+                                  "text": "{{ '\u201c' + dataItem.linkedNote?.title + '\u201d' }}"
+                                 }
+                                }
+                               ],
+                               "classes": [
+                                "inline",
+                                "cursor-pointer",
+                                "rounded-2",
+                                "hover:underline",
+                                "focus-visible:ring-0",
+                                "focus-visible:focus-ring",
+                                "text-ink-gray-8"
+                               ],
+                               "attributes": {
+                                "role": "button",
+                                "tabindex": "0",
+                                "aria-label": "{{ 'Open the note \u201c' + dataItem.linkedNote?.title + '\u201d' }}"
+                               },
+                               "componentEvents": {
+                                "click": {
+                                 "action": "Run Script",
+                                 "event": "click",
+                                 "script": "openNoteCard(dataItem.linkedNote)"
+                                },
+                                "keydown": {
+                                 "action": "Run Script",
+                                 "event": "keydown",
+                                 "script": "if (['Enter', ' '].includes(eventArgs[0].key)) { eventArgs[0].preventDefault(); openNoteCard(dataItem.linkedNote) }"
+                                }
+                               },
+                               "visibilityCondition": "dataItem.linkedNote"
+                              },
+                              {
+                               "componentId": "de-act-meeting",
+                               "componentName": "container",
+                               "componentProps": {},
+                               "originalElement": "div",
+                               "children": [
+                                {
+                                 "componentId": "de-act-meeting-title",
+                                 "componentName": "TextBlock",
+                                 "componentProps": {
+                                  "fontSize": "text-p-base",
+                                  "tag": "span",
+                                  "text": "{{ dataItem.meeting?.title }}"
+                                 }
+                                }
+                               ],
+                               "classes": [
+                                "inline",
+                                "cursor-pointer",
+                                "rounded-2",
+                                "hover:underline",
+                                "focus-visible:ring-0",
+                                "focus-visible:focus-ring",
+                                "text-ink-gray-8"
+                               ],
+                               "attributes": {
+                                "role": "button",
+                                "tabindex": "0",
+                                "aria-label": "{{ 'Open ' + dataItem.meeting?.title + ' in Follow-ups' }}"
+                               },
+                               "componentEvents": {
+                                "click": {
+                                 "action": "Run Script",
+                                 "event": "click",
+                                 "script": "openFollowUps()"
+                                },
+                                "keydown": {
+                                 "action": "Run Script",
+                                 "event": "keydown",
+                                 "script": "if (['Enter', ' '].includes(eventArgs[0].key)) { eventArgs[0].preventDefault(); openFollowUps() }"
+                                }
+                               },
+                               "visibilityCondition": "dataItem.meeting"
+                              },
+                              {
+                               "componentId": "de-act-meeting-dot",
+                               "componentName": "TextBlock",
+                               "componentProps": {
+                                "fontSize": "text-p-base",
+                                "tag": "span",
+                                "text": " \u00b7 "
+                               },
+                               "visibilityCondition": "dataItem.meeting"
+                              },
+                              {
+                               "componentId": "de-act-meeting-status",
+                               "componentName": "TextBlock",
+                               "componentProps": {
+                                "fontSize": "text-p-base",
+                                "tag": "span",
+                                "text": "{{ dataItem.meeting?.status }}"
+                               },
+                               "visibilityCondition": "dataItem.meeting",
+                               "baseStyles": {
+                                "color": "{{ dataItem.meeting?.isOverdue ? 'var(--ink-red-7)' : 'inherit' }}"
+                               },
+                               "classes": [
+                                "whitespace-nowrap"
+                               ]
+                              },
+                              {
                                "classes": [
                                 "text-ink-gray-8"
                                ],
@@ -2264,8 +2420,8 @@
                                  "originalElement": "div",
                                  "children": [],
                                  "classes": [
-                                  "ml-0.5",
-                                  "mr-1.5",
+                                  "ml-1",
+                                  "mr-2.5",
                                   "inline-block",
                                   "size-2",
                                   "rounded-full",
@@ -2331,8 +2487,8 @@
                                  "originalElement": "div",
                                  "children": [],
                                  "classes": [
-                                  "ml-0.5",
-                                  "mr-1.5",
+                                  "ml-1",
+                                  "mr-2.5",
                                   "inline-block",
                                   "size-2",
                                   "rounded-full",
@@ -2436,8 +2592,8 @@
                    "classes": [
                     "relative",
                     "flex",
-                    "gap-3",
-                    "pb-5",
+                    "gap-5",
+                    "pb-6",
                     "last:pb-0"
                    ],
                    "componentId": "de-act-group",
@@ -2603,7 +2759,7 @@
                            "componentName": "Icon",
                            "classes": [
                             "size-3.5",
-                            "text-ink-gray-5"
+                            "text-ink-gray-6"
                            ],
                            "componentProps": {
                             "icon": "lucide-pin"
@@ -3195,7 +3351,7 @@
                "classes": [
                 "truncate",
                 "font-medium",
-                "text-ink-gray-9"
+                "text-ink-gray-8"
                ],
                "componentId": "de-aside-name",
                "componentName": "TextBlock",
@@ -3351,20 +3507,32 @@
                     "select-none",
                     "items-center",
                     "gap-2",
-                    "rounded",
-                    "px-2"
+                    "rounded-4",
+                    "px-2",
+                    "focus-visible:ring-0",
+                    "focus-visible:focus-ring"
                    ],
                    "componentEvents": {
                     "click": {
                      "action": "Run Script",
                      "event": "click",
                      "script": "toggleSection('deal')"
+                    },
+                    "keydown": {
+                     "action": "Run Script",
+                     "event": "keydown",
+                     "script": "if (['Enter', ' '].includes(eventArgs[0].key)) { eventArgs[0].preventDefault(); toggleSection('deal') }"
                     }
                    },
                    "componentId": "de-sec-deal-head",
                    "componentName": "container",
                    "componentProps": {},
-                   "originalElement": "div"
+                   "originalElement": "div",
+                   "attributes": {
+                    "role": "button",
+                    "tabindex": "0",
+                    "aria-expanded": "{{ openSections.deal ? 'true' : 'false' }}"
+                   }
                   },
                   {
                    "children": [
@@ -3409,7 +3577,7 @@
                         },
                         {
                          "classes": [
-                          "whitespace-normal",
+                          "whitespace-pre-line",
                           "[overflow-wrap:anywhere]",
                           "px-2",
                           "pb-1",
@@ -3491,6 +3659,9 @@
                           "options": "{{ probabilityOptions }}",
                           "placeholder": "Not set",
                           "variant": "ghost"
+                         },
+                         "attributes": {
+                          "aria-label": "Probability"
                          }
                         }
                        ],
@@ -3606,7 +3777,7 @@
                        "componentName": "TextBlock",
                        "componentProps": {
                         "fontSize": "text-sm",
-                        "tag": "span",
+                        "tag": "label",
                         "text": "Expected close"
                        },
                        "classes": [
@@ -3618,7 +3789,10 @@
                         "items-center",
                         "break-words",
                         "text-ink-gray-5"
-                       ]
+                       ],
+                       "attributes": {
+                        "for": "deal-expected-close"
+                       }
                       },
                       {
                        "componentId": "de-f-close-value",
@@ -3642,7 +3816,8 @@
                           "modelValue": "{{ deal.expectedClose }}",
                           "placeholder": "Not set",
                           "variant": "ghost",
-                          "format": "MMM D, YYYY"
+                          "format": "MMM D, YYYY",
+                          "id": "deal-expected-close"
                          },
                          "componentEvents": {
                           "update:modelValue": {
@@ -3653,7 +3828,12 @@
                          },
                          "classes": [
                           "[&_input]:!text-ink-gray-7",
-                          "[&_.lucide-chevron-down]:!text-ink-gray-4"
+                          "[&_.lucide-chevron-down]:!text-ink-gray-4",
+                          "rounded-4",
+                          "px-px",
+                          "transition-colors",
+                          "hover:bg-surface-gray-3",
+                          "focus-within:bg-surface-gray-3"
                          ]
                         }
                        ]
@@ -3722,6 +3902,9 @@
                            "event": "update:modelValue",
                            "script": "setImplementation(eventArgs[0])"
                           }
+                         },
+                         "attributes": {
+                          "aria-label": "Implementation"
                          }
                         }
                        ]
@@ -3877,7 +4060,7 @@
                            "componentProps": {
                             "fontSize": "text-base",
                             "tag": "span",
-                            "text": "{{ deal.frappeOwner || 'Not assigned' }}"
+                            "text": "{{ deal.frappeOwner || 'Unassigned' }}"
                            },
                            "classes": [
                             "truncate"
@@ -4095,20 +4278,32 @@
                     "select-none",
                     "items-center",
                     "gap-2",
-                    "rounded",
-                    "px-2"
+                    "rounded-4",
+                    "px-2",
+                    "focus-visible:ring-0",
+                    "focus-visible:focus-ring"
                    ],
                    "componentEvents": {
                     "click": {
                      "action": "Run Script",
                      "event": "click",
                      "script": "toggleSection('project')"
+                    },
+                    "keydown": {
+                     "action": "Run Script",
+                     "event": "keydown",
+                     "script": "if (['Enter', ' '].includes(eventArgs[0].key)) { eventArgs[0].preventDefault(); toggleSection('project') }"
                     }
                    },
                    "componentId": "de-sec-project-head",
                    "componentName": "container",
                    "componentProps": {},
-                   "originalElement": "div"
+                   "originalElement": "div",
+                   "attributes": {
+                    "role": "button",
+                    "tabindex": "0",
+                    "aria-expanded": "{{ openSections.project ? 'true' : 'false' }}"
+                   }
                   },
                   {
                    "children": [
@@ -4158,6 +4353,7 @@
                            "children": [
                             {
                              "classes": [
+                              "break-words",
                               "px-2",
                               "text-ink-gray-7"
                              ],
@@ -4167,89 +4363,7 @@
                               "fontSize": "text-base",
                               "tag": "span",
                               "text": "{{ dataItem.value }}"
-                             },
-                             "baseStyles": {
-                              "overflowWrap": "anywhere"
-                             },
-                             "visibilityCondition": "!dataItem.more"
-                            },
-                            {
-                             "componentId": "de-f-project-row-more-wrap",
-                             "componentName": "container",
-                             "componentProps": {},
-                             "originalElement": "div",
-                             "classes": [
-                              "flex",
-                              "min-w-0",
-                              "items-center",
-                              "gap-0.5",
-                              "px-2"
-                             ],
-                             "children": [
-                              {
-                               "componentId": "de-f-project-row-first",
-                               "componentName": "TextBlock",
-                               "componentProps": {
-                                "fontSize": "text-base",
-                                "tag": "span",
-                                "text": "{{ dataItem.value }}"
-                               },
-                               "classes": [
-                                "truncate",
-                                "text-ink-gray-7"
-                               ],
-                               "attributes": {
-                                "title": "{{ dataItem.value }}"
-                               }
-                              },
-                              {
-                               "componentId": "de-f-project-row-tip",
-                               "componentName": "Tooltip",
-                               "classes": [
-                                "shrink-0"
-                               ],
-                               "componentProps": {},
-                               "componentSlots": {
-                                "content": {
-                                 "parentBlockId": "de-f-project-row-tip",
-                                 "slotContent": [
-                                  {
-                                   "componentId": "de-f-project-row-rest",
-                                   "componentName": "TextBlock",
-                                   "classes": [
-                                    "whitespace-pre-line"
-                                   ],
-                                   "componentProps": {
-                                    "fontSize": "text-p-xs",
-                                    "tag": "span",
-                                    "text": "{{ dataItem.rest }}"
-                                   }
-                                  }
-                                 ]
-                                }
-                               },
-                               "children": [
-                                {
-                                 "componentId": "de-f-project-row-more",
-                                 "componentName": "TextBlock",
-                                 "componentProps": {
-                                  "fontSize": "text-base",
-                                  "tag": "span",
-                                  "text": "{{ dataItem.more }}"
-                                 },
-                                 "classes": [
-                                  "shrink-0",
-                                  "rounded-2",
-                                  "px-1",
-                                  "text-ink-gray-5",
-                                  "transition-colors",
-                                  "hover:bg-surface-gray-3"
-                                 ]
-                                }
-                               ]
-                              }
-                             ],
-                             "visibilityCondition": "dataItem.more"
+                             }
                             }
                            ],
                            "classes": [
@@ -4497,20 +4611,32 @@
                     "select-none",
                     "items-center",
                     "gap-2",
-                    "rounded",
-                    "px-2"
+                    "rounded-4",
+                    "px-2",
+                    "focus-visible:ring-0",
+                    "focus-visible:focus-ring"
                    ],
                    "componentEvents": {
                     "click": {
                      "action": "Run Script",
                      "event": "click",
                      "script": "toggleSection('company')"
+                    },
+                    "keydown": {
+                     "action": "Run Script",
+                     "event": "keydown",
+                     "script": "if (['Enter', ' '].includes(eventArgs[0].key)) { eventArgs[0].preventDefault(); toggleSection('company') }"
                     }
                    },
                    "componentId": "de-sec-company-head",
                    "componentName": "container",
                    "componentProps": {},
-                   "originalElement": "div"
+                   "originalElement": "div",
+                   "attributes": {
+                    "role": "button",
+                    "tabindex": "0",
+                    "aria-expanded": "{{ openSections.company ? 'true' : 'false' }}"
+                   }
                   },
                   {
                    "children": [
@@ -4560,7 +4686,6 @@
                            "children": [
                             {
                              "classes": [
-                              "break-words",
                               "px-2",
                               "text-ink-gray-7"
                              ],
@@ -4570,7 +4695,55 @@
                               "fontSize": "text-base",
                               "tag": "span",
                               "text": "{{ dataItem.value }}"
-                             }
+                             },
+                             "baseStyles": {
+                              "overflowWrap": "anywhere"
+                             },
+                             "visibilityCondition": "!dataItem.more"
+                            },
+                            {
+                             "componentId": "de-f-company-row-more-wrap",
+                             "componentName": "container",
+                             "componentProps": {},
+                             "originalElement": "div",
+                             "classes": [
+                              "flex",
+                              "min-w-0",
+                              "items-center",
+                              "gap-0.5",
+                              "px-2"
+                             ],
+                             "children": [
+                              {
+                               "componentId": "de-f-company-row-first",
+                               "componentName": "TextBlock",
+                               "componentProps": {
+                                "fontSize": "text-base",
+                                "tag": "span",
+                                "text": "{{ dataItem.value }}"
+                               },
+                               "classes": [
+                                "truncate",
+                                "text-ink-gray-7"
+                               ],
+                               "attributes": {
+                                "title": "{{ dataItem.value }}"
+                               }
+                              },
+                              {
+                               "blockName": "MoreValues",
+                               "componentId": "de-f-company-row-more",
+                               "componentName": "MoreValues",
+                               "componentProps": {
+                                "more": "{{ dataItem.more }}",
+                                "rest": "{{ dataItem.rest }}",
+                                "label": "{{ dataItem.label }}"
+                               },
+                               "isCustomVueComponent": true,
+                               "children": []
+                              }
+                             ],
+                             "visibilityCondition": "dataItem.more"
                             }
                            ],
                            "classes": [
@@ -4602,24 +4775,7 @@
                         }
                        ]
                       }
-                     },
-                     "visibilityCondition": "(companyRows || []).length"
-                    },
-                    {
-                     "classes": [
-                      "block",
-                      "px-3",
-                      "leading-relaxed",
-                      "text-ink-gray-6"
-                     ],
-                     "componentId": "de-f-company-pending",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-p-base",
-                      "tag": "p",
-                      "text": "Their name and contact details appear here if they're interested in your quote."
-                     },
-                     "visibilityCondition": "!companyRows.length"
+                     }
                     }
                    ],
                    "classes": [
@@ -4644,7 +4800,117 @@
                  "componentId": "de-sec-company",
                  "componentName": "container",
                  "componentProps": {},
-                 "originalElement": "div"
+                 "originalElement": "div",
+                 "visibilityCondition": "companyRows.length"
+                },
+                {
+                 "children": [
+                  {
+                   "children": [
+                    {
+                     "baseStyles": {
+                      "transform": "{{ openSections.contact ? 'rotate(90deg)' : 'none' }}"
+                     },
+                     "classes": [
+                      "size-4",
+                      "text-ink-gray-5",
+                      "transition-transform",
+                      "duration-300"
+                     ],
+                     "componentId": "de-sec-contact-chevron",
+                     "componentName": "Icon",
+                     "componentProps": {
+                      "icon": "lucide-chevron-right"
+                     }
+                    },
+                    {
+                     "classes": [
+                      "font-semibold",
+                      "text-ink-gray-8"
+                     ],
+                     "componentId": "de-sec-contact-title",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-base",
+                      "tag": "span",
+                      "text": "Contact"
+                     }
+                    }
+                   ],
+                   "classes": [
+                    "flex",
+                    "h-8",
+                    "w-full",
+                    "cursor-pointer",
+                    "select-none",
+                    "items-center",
+                    "gap-2",
+                    "rounded-4",
+                    "px-2",
+                    "focus-visible:ring-0",
+                    "focus-visible:focus-ring"
+                   ],
+                   "componentEvents": {
+                    "click": {
+                     "action": "Run Script",
+                     "event": "click",
+                     "script": "toggleSection('contact')"
+                    },
+                    "keydown": {
+                     "action": "Run Script",
+                     "event": "keydown",
+                     "script": "if (['Enter', ' '].includes(eventArgs[0].key)) { eventArgs[0].preventDefault(); toggleSection('contact') }"
+                    }
+                   },
+                   "componentId": "de-sec-contact-head",
+                   "componentName": "container",
+                   "componentProps": {},
+                   "originalElement": "div",
+                   "attributes": {
+                    "role": "button",
+                    "tabindex": "0",
+                    "aria-expanded": "{{ openSections.contact ? 'true' : 'false' }}"
+                   }
+                  },
+                  {
+                   "children": [
+                    {
+                     "blockName": "DealContact",
+                     "children": [],
+                     "componentId": "de-f-contact",
+                     "componentName": "DealContact",
+                     "componentProps": {
+                      "name": "{{ deal.contact.name }}",
+                      "email": "{{ deal.contact.email }}",
+                      "phone": "{{ deal.contact.phone }}"
+                     },
+                     "isCustomVueComponent": true
+                    }
+                   ],
+                   "classes": [
+                    "mt-3",
+                    "flex",
+                    "flex-col",
+                    "gap-2"
+                   ],
+                   "componentId": "de-sec-contact-body",
+                   "componentName": "container",
+                   "componentProps": {},
+                   "originalElement": "div",
+                   "visibilityCondition": "openSections.contact"
+                  }
+                 ],
+                 "classes": [
+                  "border-b",
+                  "border-outline-gray-1",
+                  "p-3",
+                  "last:border-b-0"
+                 ],
+                 "componentId": "de-sec-contact",
+                 "componentName": "container",
+                 "componentProps": {},
+                 "originalElement": "div",
+                 "visibilityCondition": "deal.contact"
                 }
                ],
                "classes": [
@@ -4799,99 +5065,23 @@
      "originalElement": "div"
     },
     {
-     "children": [
-      {
-       "children": [
-        {
-         "componentId": "de-lost-reason",
-         "componentName": "Select",
-         "componentProps": {
-          "label": "Why was it lost?",
-          "modelValue": {
-           "$type": "variable",
-           "name": "lostReason"
-          },
-          "options": "{{ reasonOptions }}"
-         }
-        },
-        {
-         "componentId": "de-lost-note",
-         "componentName": "Textarea",
-         "componentProps": {
-          "label": "Note",
-          "modelValue": {
-           "$type": "variable",
-           "name": "lostNote"
-          },
-          "rows": 3
-         },
-         "visibilityCondition": "lostReason === 'Other'"
-        },
-        {
-         "children": [
-          {
-           "componentEvents": {
-            "click": {
-             "action": "Run Script",
-             "event": "click",
-             "script": "closeLost()"
-            }
-           },
-           "componentId": "de-lost-actions-cancel",
-           "componentName": "Button",
-           "componentProps": {
-            "label": "Cancel"
-           }
-          },
-          {
-           "componentEvents": {
-            "click": {
-             "action": "Run Script",
-             "event": "click",
-             "script": "confirmLost()"
-            }
-           },
-           "componentId": "de-lost-actions-submit",
-           "componentName": "Button",
-           "componentProps": {
-            "label": "Mark lost",
-            "variant": "solid",
-            "disabled": "{{ lostReason === 'Other' && !lostNote.trim() }}"
-           }
-          }
-         ],
-         "classes": [
-          "flex",
-          "justify-end",
-          "gap-2",
-          "pt-2"
-         ],
-         "componentId": "de-lost-actions",
-         "componentName": "container",
-         "componentProps": {},
-         "originalElement": "div"
-        }
-       ],
-       "classes": [
-        "flex",
-        "flex-col",
-        "gap-4"
-       ],
-       "componentId": "de-lost-body",
-       "componentName": "container",
-       "componentProps": {},
-       "originalElement": "div"
-      }
-     ],
+     "blockName": "LostReasonDialog",
      "componentId": "de-lost-dialog",
-     "componentName": "Dialog",
+     "componentName": "LostReasonDialog",
+     "isCustomVueComponent": true,
+     "componentSlots": {},
      "componentProps": {
       "modelValue": {
        "$type": "variable",
        "name": "lostOpen"
       },
-      "title": "Mark as lost"
-     }
+      "title": "Why was this deal lost?",
+      "reasons": "{{ lostReasons }}",
+      "confirmLabel": "Mark as lost",
+      "onConfirm": "{{ confirmLost }}",
+      "onClosed": "{{ focusStage }}"
+     },
+     "children": []
     },
     {
      "children": [
@@ -6601,5 +6791,5 @@
  "resources": [],
  "route": "/deals/:deal_id",
  "studio_app": "connect",
- "modified": "2026-12-22 17:43:24.623058"
+ "modified": "2026-12-23 20:49:29.361442"
 }

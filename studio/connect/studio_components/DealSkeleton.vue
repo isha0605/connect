@@ -11,8 +11,10 @@ defineProps({
 const ACTIVITY_WIDTHS = ["w-72", "w-96", "w-64", "w-80", "w-72"]
 const FACT_SECTIONS = [
 	{ title: "Deal", widths: ["w-10", "w-24", "w-20", "w-28", "w-16"] },
-	{ title: "Project", widths: ["w-28", "w-32", "w-20", "w-32", "w-24"] },
+	{ title: "Project", widths: ["w-28", "w-32", "w-20"] },
+	{ title: "Company", widths: ["w-32", "w-24", "w-20"] },
 ]
+const CONTACT_WIDTHS = ["w-24", "w-40", "w-28"]
 </script>
 
 <template>
@@ -32,7 +34,7 @@ const FACT_SECTIONS = [
 
 			<div class="px-3 sm:px-5">
 				<div class="my-3 flex h-8 items-center text-lg-semibold text-ink-gray-8 sm:mb-4 sm:mt-5">Activity</div>
-				<div v-for="(width, index) in ACTIVITY_WIDTHS" :key="index" class="flex h-11 items-start gap-3">
+				<div v-for="(width, index) in ACTIVITY_WIDTHS" :key="index" class="flex h-12 items-start gap-5">
 					<Skeleton class="mt-1 size-4 shrink-0 rounded-1" />
 					<div class="min-w-0 flex-1 pt-1.5">
 						<Skeleton class="h-3 max-w-full rounded-1" :class="width" />
@@ -63,6 +65,20 @@ const FACT_SECTIONS = [
 					<div v-for="(width, index) in section.widths" :key="index" class="flex h-7 items-center gap-2 px-3">
 						<div class="w-[101px] shrink-0"><Skeleton class="h-3 w-16 rounded-1" /></div>
 						<Skeleton class="ml-2 h-3 rounded-1" :class="width" />
+					</div>
+				</div>
+			</div>
+			<div class="p-3">
+				<div class="flex h-8 items-center gap-2 px-2 text-base-semibold text-ink-gray-8">
+					<span class="lucide-chevron-down size-4 text-ink-gray-5" aria-hidden="true" />
+					Contact
+				</div>
+				<div class="mt-3 flex flex-col gap-2">
+					<div v-for="(width, index) in CONTACT_WIDTHS" :key="index" class="flex h-7 items-center gap-2 px-3">
+						<div class="flex size-6 shrink-0 items-center justify-center">
+							<Skeleton :class="index ? 'size-4 rounded-1' : 'size-6 rounded-full'" />
+						</div>
+						<Skeleton class="h-3 rounded-1" :class="width" />
 					</div>
 				</div>
 			</div>

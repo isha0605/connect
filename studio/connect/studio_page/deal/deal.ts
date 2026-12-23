@@ -2,7 +2,7 @@
 // facts on the right. Messages is copied from the lead but hidden until messaging returns.
 // Reads a sample deal until the Deal record lands (issue 1): every change stays in the page.
 
-import { computed, ref, watch } from "vue"
+import { computed, nextTick, ref, watch } from "vue"
 import { dialog, toast } from "frappe-ui"
 import {
 	DEAL_HELP_TYPES,
@@ -15,8 +15,10 @@ import {
 	withOwnerIcon,
 	firstAndMore,
 	followUpActivity,
+	noteActivity,
 	getDeal,
 	isDealClosed,
+	lostReasonLabel,
 } from "@app/utils/partnerDeals"
 import { PROBABILITY, ownerOptions } from "@app/utils/partnerLeads"
 import {
@@ -67,6 +69,7 @@ export default function setup(context) {
 			team.value = result.team
 			me.value = result.me
 			loadFailed.value = false
+			openLinkedTab()
 			openLinkedNote()
 		} catch (error) {
 			if (isStale()) return
@@ -123,22 +126,21 @@ export default function setup(context) {
 	}
 
 	const lostOpen = ref(false)
-	const lostReason = ref(DEAL_LOST_REASONS[0])
-	const lostNote = ref("")
 
 	function setStage(stage) {
 		if (stage === deal.value.stage) return
 		if (stage === "Lost") {
-			lostReason.value = DEAL_LOST_REASONS[0]
-			lostNote.value = ""
 			lostOpen.value = true
 			return
 		}
 		change("stage", "stage", stage, `Moved to ${stage}`)
 	}
 
-	function confirmLost() {
-		data.value = { ...data.value, lost_reason: lostReason.value, lost_note: lostNote.value.trim() }
+	// The dialog opens from a menu item that is gone by the time it closes, so focus would be lost.
+	const focusStage = () => document.querySelector('[data-component-id="de-stage-dot"]')?.closest("button")?.focus()
+
+	function confirmLost({ reason, note }) {
+		data.value = { ...data.value, lost_reason: reason, lost_note: note }
 		change("stage", "stage", "Lost")
 		lostOpen.value = false
 		toast.success("Marked as lost")
@@ -149,7 +151,7 @@ export default function setup(context) {
 		const from = nameOf(deal.value.owner)
 		if (next === (deal.value.owner || "")) return
 		data.value = { ...data.value, owner: next }
-		logActivity({ kind: "change", field: "assigned to", from: from || "nobody", to: nameOf(next) || "nobody" })
+		logActivity({ kind: "change", field: "assignee", from: from || "Unassigned", to: nameOf(next) || "Unassigned" })
 		toast.success(next ? `Assigned to ${nameOf(next)}` : "Unassigned")
 	}
 
@@ -167,6 +169,25 @@ export default function setup(context) {
 	const tab = ref("activity")
 	const sideOpen = ref(false)
 
+	// The deals list links a follow-up straight to its tab.
+	function openLinkedTab() {
+		const linked = context.router.currentRoute.value.query.tab
+		if (TABS.some((option) => option.value === linked)) tab.value = linked
+	}
+
+	// Once another tab is open, a reload or a copied link shouldn't go back to the linked one.
+	watch(tab, (value) => {
+		const { tab: linked, ...query } = context.router.currentRoute.value.query
+		if (linked && linked !== value) context.router.replace({ query })
+	})
+
+	// From a meeting in the Activity. Its line goes away with the tab, so focus moves to the new tab.
+	async function openFollowUps() {
+		tab.value = "followups"
+		await nextTick()
+		document.querySelector('[role="tab"][aria-selected="true"]')?.focus()
+	}
+
 	// Copied from the lead for when Messages comes back; reads the deal's thread, which is empty.
 	const conversation = useConversation({
 		call,
@@ -179,10 +200,14 @@ export default function setup(context) {
 	})
 
 	// ── Follow-ups and activity ─────────────────────────────────────────────
-	const followUps = useDealFollowUps({ data, myName, contact: computed(() => deal.value?.company?.contact || "") })
+	const followUps = useDealFollowUps({ data, myName, contact: computed(() => deal.value?.contact?.name || "") })
 
 	const activityEntries = computed(() =>
-		toActivityEntries([...(data.value?.activity || []), ...followUpActivity(data.value?.follow_ups || [])]).sort((a, b) => b.at - a.at),
+		toActivityEntries([
+			...(data.value?.activity || []),
+			...followUpActivity(data.value?.follow_ups || []),
+			...noteActivity(data.value?.notes || []),
+		]).sort((a, b) => b.at - a.at),
 	)
 	const expandedGroups = ref({})
 	function toggleGroup(id) {
@@ -290,22 +315,10 @@ export default function setup(context) {
 	}
 
 	// ── The panel ───────────────────────────────────────────────────────────
-	const openSections = ref({ deal: true, project: true, company: true })
+	const openSections = ref({ deal: true, project: true, company: true, contact: true })
 	function toggleSection(key) {
 		openSections.value = { ...openSections.value, [key]: !openSections.value[key] }
 	}
-
-	const companyRows = computed(() => {
-		const company = deal.value?.company
-		if (!company) return []
-		return [
-			{ label: "Name", value: company.name },
-			{ label: "Location", value: company.location },
-			{ label: "Contact", value: company.contact },
-			{ label: "Email", value: company.email },
-			{ label: "Phone", value: company.phone },
-		].filter((row) => row.value)
-	})
 
 	const ownerChoices = computed(() => ownerOptions(team.value))
 	const ownerName = computed(() => nameOf(deal.value?.owner) || "Assign")
@@ -379,6 +392,7 @@ export default function setup(context) {
 		sendHelp,
 		tab,
 		tabs: TABS,
+		openFollowUps,
 		sideOpen,
 		openSide: () => (sideOpen.value = true),
 		closeSide: () => (sideOpen.value = false),
@@ -400,16 +414,14 @@ export default function setup(context) {
 		closeNote: () => (noteOpen.value = false),
 		openSections,
 		toggleSection,
-		companyRows,
-		emailHref: computed(() => (deal.value?.company?.email ? `mailto:${deal.value.company.email}` : "")),
-		emailTooltip: computed(() => `Email ${deal.value?.company?.contact || ""}`),
+		companyRows: computed(() => deal.value?.companyRows || []),
+		emailHref: computed(() => (deal.value?.contact?.email ? `mailto:${deal.value.contact.email}` : "")),
+		emailTooltip: computed(() => `Email ${deal.value?.contact?.name || ""}`),
 		copyLink: () => copyText(window.location.href, toast, "Link copied"),
 		lostOpen,
-		lostReason,
-		lostNote,
-		reasonOptions: asOptions(DEAL_LOST_REASONS),
+		lostReasons: DEAL_LOST_REASONS,
 		confirmLost,
-		closeLost: () => (lostOpen.value = false),
+		focusStage,
 	}
 }
 
@@ -419,15 +431,17 @@ function toDeal(deal) {
 	const projectRows = [
 		{ label: "Apps", value: deal.apps.join(", ") },
 		{ label: "Budget", value: deal.budget },
-		{ label: "Timeline", value: deal.timeline },
+	].filter((row) => row.value)
+	const companyRows = [
 		{ label: "Industry", value: industry.first, more: industry.more, rest: industry.rest },
 		{ label: "Size", value: deal.size && `${deal.size} people` },
+		{ label: "Location", value: [deal.city, deal.country].filter(Boolean).join(", ") },
 	].filter((row) => row.value)
 	return {
 		id: deal.name,
 		title: deal.company,
 		stage: deal.stage,
-		lostReason: deal.lost_reason,
+		lostReason: lostReasonLabel(deal.lost_reason),
 		lostNote: deal.lost_note,
 		probability: deal.probability || "",
 		expectedClose: deal.expected_close || "",
@@ -437,7 +451,9 @@ function toDeal(deal) {
 		source: deal.source,
 		owner: deal.owner || "",
 		projectRows,
+		companyRows,
 		requirementCard: deal.requirement_card,
-		company: { name: deal.company, location: [deal.city, deal.country].filter(Boolean).join(", "), contact: deal.contact.name, email: deal.contact.email, phone: deal.contact.phone },
+		company: { name: deal.company },
+		contact: deal.contact,
 	}
 }

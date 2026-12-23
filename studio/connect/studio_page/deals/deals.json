@@ -83,38 +83,25 @@
           {
            "children": [
             {
+             "blockName": "ListSearch",
+             "componentId": "dl-search",
+             "componentName": "ListSearch",
+             "isCustomVueComponent": true,
+             "componentSlots": {},
              "classes": [
               "w-full",
-              "sm:w-56"
+              "sm:w-auto",
+              "sm:min-w-40",
+              "sm:max-w-56",
+              "sm:flex-1"
              ],
-             "componentId": "dl-search",
-             "componentName": "TextInput",
              "componentProps": {
               "modelValue": {
                "$type": "variable",
                "name": "query"
-              },
-              "placeholder": "Search",
-              "type": "search"
-             },
-             "componentSlots": {
-              "prefix": {
-               "parentBlockId": "dl-search",
-               "slotContent": [
-                {
-                 "classes": [
-                  "size-4",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "dl-search-icon",
-                 "componentName": "Icon",
-                 "componentProps": {
-                  "icon": "lucide-search"
-                 }
-                }
-               ]
               }
-             }
+             },
+             "children": []
             },
             {
              "classes": [
@@ -671,6 +658,59 @@
                        "visibilityCondition": "isShown('followup')",
                        "children": [
                         {
+                         "componentId": "dl-c-followup-link",
+                         "componentName": "container",
+                         "componentProps": {},
+                         "originalElement": "div",
+                         "children": [
+                          {
+                           "componentId": "dl-c-followup-link-text",
+                           "componentName": "TextBlock",
+                           "componentProps": {
+                            "fontSize": "text-base",
+                            "tag": "span",
+                            "text": "{{ item.followUpLabel }}"
+                           },
+                           "classes": [
+                            "truncate"
+                           ],
+                           "baseStyles": {
+                            "color": "{{ item.followUpColor }}"
+                           }
+                          }
+                         ],
+                         "classes": [
+                          "flex",
+                          "min-w-0",
+                          "cursor-pointer",
+                          "rounded-2",
+                          "hover:underline",
+                          "focus-visible:ring-0",
+                          "focus-visible:focus-ring"
+                         ],
+                         "baseStyles": {
+                          "color": "{{ item.followUpColor }}"
+                         },
+                         "attributes": {
+                          "role": "link",
+                          "tabindex": "0",
+                          "aria-label": "{{ 'Next follow-up: ' + item.followUpLabel + '. Open ' + item.company + ' follow-ups' }}"
+                         },
+                         "componentEvents": {
+                          "click": {
+                           "action": "Run Script",
+                           "event": "click",
+                           "script": "openFollowUps(eventArgs[0], item)"
+                          },
+                          "keydown": {
+                           "action": "Run Script",
+                           "event": "keydown",
+                           "script": "if (eventArgs[0].key === 'Enter') openFollowUps(eventArgs[0], item)"
+                          }
+                         },
+                         "visibilityCondition": "item.hasFollowUp"
+                        },
+                        {
                          "componentId": "dl-c-followup-text",
                          "componentName": "TextBlock",
                          "componentProps": {
@@ -683,7 +723,8 @@
                          ],
                          "baseStyles": {
                           "color": "{{ item.followUpColor }}"
-                         }
+                         },
+                         "visibilityCondition": "!item.hasFollowUp"
                         }
                        ]
                       },
@@ -736,7 +777,7 @@
                          "componentProps": {
                           "fontSize": "text-base",
                           "tag": "span",
-                          "text": "{{ item.frappeOwner || 'Not assigned' }}"
+                          "text": "{{ item.frappeOwner || 'Unassigned' }}"
                          }
                         }
                        ],
@@ -935,5 +976,5 @@
  "resources": [],
  "route": "/deals",
  "studio_app": "connect",
- "modified": "2026-12-22 17:48:20.449841"
+ "modified": "2026-12-23 15:10:02.635545"
 }

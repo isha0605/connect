@@ -140,10 +140,20 @@ export default function setup(context) {
 			ownerName: deal.owner_name || deal.owner || "",
 			frappeOwner: deal.frappe_owner,
 			probabilityLabel: deal.probability || "—",
+			hasFollowUp: Boolean(deal.next_follow_up),
 			followUpLabel: followUp.label,
 			followUpColor: FOLLOW_UP_COLORS[followUpTone],
 			updated: clockOrDate(toTime(deal.modified)),
 		}
+	}
+
+	// The follow-up sits in a row that opens the deal, so its own click stops there. A click meant
+	// for a new tab stays the row's.
+	function openFollowUps(event, row) {
+		if (event.metaKey || event.ctrlKey) return
+		event.preventDefault()
+		event.stopPropagation()
+		context.router.push(`${row.route}?tab=followups`)
 	}
 
 	function clearFilters() {
@@ -177,6 +187,7 @@ export default function setup(context) {
 		page,
 		isFiltered,
 		clearFilters,
+		openFollowUps,
 		footerCount: computed(() => (loading.value ? "" : `${page.value.length} of ${rows.value.length}`)),
 		emptyTitle: computed(() => {
 			if (loadError.value) return loadError.value

@@ -45,11 +45,22 @@ export const isDealClosed = (deal) => ["Won", "Lost"].includes(deal.stage)
 
 export const IMPLEMENTATIONS = ["Starter Pack", "Custom"]
 
-// The same names as Frappe CRM's default CRM Lost Reasons, so they sync as they are.
+// What partners read, and the value saved: the names of Frappe CRM's default CRM Lost Reasons, so
+// they sync as they are. "Declined by partner" is Connect's own.
 export const DEAL_LOST_REASONS = [
-	"Pricing", "Competition", "Budget constraints", "Missing features", "Long sales cycle",
-	"No decision-maker", "Unresponsive prospect", "Poor fit", "Declined by partner", "Other",
+	{ label: "Price too high", value: "Pricing" },
+	{ label: "Customer had no budget", value: "Budget constraints" },
+	{ label: "Customer chose a competitor", value: "Competition" },
+	{ label: "Missing features", value: "Missing features" },
+	{ label: "Poor fit", value: "Poor fit" },
+	{ label: "Sales process took too long", value: "Long sales cycle" },
+	{ label: "Customer didn’t respond", value: "Unresponsive prospect" },
+	{ label: "Contact wasn’t the decision-maker", value: "No decision-maker" },
+	{ label: "We declined it", value: "Declined by partner" },
+	{ label: "Other", value: "Other" },
 ]
+// A reason a partner added in their own CRM has no label here, so it shows as it is.
+export const lostReasonLabel = (reason) => DEAL_LOST_REASONS.find((option) => option.value === reason)?.label || reason || ""
 
 // What a partner can ask Frappe for on a deal, as Frappe Cloud's PRM asks it.
 export const DEAL_HELP_TYPES = ["Pre-sales demo", "Plan suggestion", "Proposal", "Closing the deal", "Other"]
@@ -99,6 +110,7 @@ function nextFollowUp(deal) {
 	return next ? new Date(next).toISOString() : ""
 }
 
+const followUpIcon = ({ mode }) => (mode === "Meeting" ? "lucide-video" : FOLLOW_UP_ICONS[mode])
 const FOLLOW_UP_VERBS = { Meeting: "logged a meeting", Call: "logged a call", Demo: "logged a demo", Email: "logged an email" }
 
 // The follow-ups' own entries in the Activity, worded as the lead's are (customer_records.py).
@@ -106,14 +118,38 @@ export const followUpActivity = (followUps) =>
 	followUps.map((followUp) => ({
 		id: `follow-up-${followUp.id}`,
 		kind: "note",
+		icon: followUpIcon(followUp),
 		by: followUp.by_name || followUp.by,
 		// A meeting's own time is still to come; the entry is for scheduling it.
 		at: isScheduled(followUp) ? followUp.logged_at : followUp.at,
 		text: followUpText(followUp),
+		meeting: isScheduled(followUp) ? { title: `“${followUp.title}”`, ...meetingStatus(followUp, followUps) } : null,
 	}))
 
+// A line for each note, read from the notes themselves: a new title shows, and a deleted note's
+// line goes with it, as a follow-up's does.
+export const noteActivity = (notes) =>
+	notes.map((note) => ({
+		id: `note-${note.id}`,
+		kind: "note",
+		icon: "lucide-file-text",
+		by: note.by_name,
+		at: note.at,
+		text: "added a note ",
+		linkedNote: note,
+	}))
+
+// Where a scheduled meeting stands: when it is, how overdue it is, or that it's done. One closed by
+// a later follow-up only says when it was.
+function meetingStatus(followUp, followUps) {
+	if (followUp.done) return { status: "Done", isOverdue: false }
+	const next = nextFollowUpLabel(followUp.at)
+	const isOverdue = isOpenMeeting(followUp, followUps) && next.overdue
+	return { status: isOverdue ? next.label : whenLabel(followUp.at), isOverdue }
+}
+
 function followUpText(followUp) {
-	if (isScheduled(followUp)) return `scheduled the meeting “${followUp.title}”`
+	if (isScheduled(followUp)) return "scheduled the meeting "
 	const verb = FOLLOW_UP_VERBS[followUp.mode] || "logged a follow-up"
 	return followUp.spoke_to ? `${verb} with ${followUp.spoke_to}` : verb
 }
@@ -128,14 +164,14 @@ export function toDealFollowUps(followUps) {
 		const byName = followUp.by_name || followUp.by
 		return {
 			id: followUp.id,
-			icon: followUp.mode === "Meeting" ? "lucide-video" : FOLLOW_UP_ICONS[followUp.mode],
+			icon: followUpIcon(followUp),
 			byName,
 			verb: isScheduled(followUp) ? "scheduled a meeting" : FOLLOW_UP_VERBS[followUp.mode] || "logged a follow-up",
 			ago: timeAgo(Math.min(toTime(followUp.logged_at || followUp.at), Date.now())),
 			title: followUp.title || (followUp.spoke_to ? `${followUp.mode} with ${followUp.spoke_to}` : followUp.mode),
 			notes: followUp.notes,
 			meta: [whenLabel(followUp.at), followUp.duration_minutes && `${followUp.duration_minutes} min`, followUp.done && "Done"].filter(Boolean).join(" · "),
-			metaColor: isOverdue ? "var(--ink-red-7)" : "var(--ink-gray-6)",
+			metaColor: isOverdue ? "var(--ink-red-7)" : "var(--ink-gray-5)",
 			canMarkDone: isOpen && !isUpcoming,
 			canJoin: isUpcoming && !followUp.done && Boolean(followUp.meeting_link),
 			link: followUp.meeting_link,
@@ -185,7 +221,7 @@ const SAMPLE_TEAM = [
 	{ user: "meera@northstar.example", full_name: "Meera Iyer", in_crm: true },
 ]
 
-const requirementCard = ({ toFix, today, apps, budget, industries, employees, description }) => ({
+const requirementCard = ({ toFix, today, apps, budget, timeline, industries, employees, description }) => ({
 	apps,
 	description,
 	rows: [
@@ -193,6 +229,7 @@ const requirementCard = ({ toFix, today, apps, budget, industries, employees, de
 		{ label: "Today", text: capitalizeFirst(today) },
 		{ label: "Apps", text: apps.join(", ") },
 		{ label: "Budget", text: budget },
+		{ label: "Timeline", text: timeline },
 		{ label: "Industries", text: industries.join(", ") },
 		{ label: "Employees", text: `${employees} employees` },
 	],
@@ -215,7 +252,6 @@ const SAMPLE_DEALS = [
 		modified: daysFromNow(0, 9),
 		apps: ["ERPNext", "Frappe HR"],
 		budget: "$10,000 to $25,000",
-		timeline: "In 3 months",
 		industries: ["Chemical Manufacturing", "Process Manufacturing", "Food and Beverages"],
 		size: "51 to 200",
 		requirement_card: requirementCard({
@@ -223,6 +259,7 @@ const SAMPLE_DEALS = [
 			today: "Tally and spreadsheets",
 			apps: ["ERPNext", "Frappe HR"],
 			budget: "$10,000 to $25,000",
+			timeline: "Live in 3 months",
 			industries: ["Chemical Manufacturing", "Process Manufacturing", "Food and Beverages"],
 			employees: "51 to 200",
 			description:
@@ -242,7 +279,7 @@ const SAMPLE_DEALS = [
 			{ id: "a4", kind: "change", by: "Pragati Kandoi", field: "stage", from: "Demo/Making", to: "Proposal/Quotation", at: daysFromNow(-1, 16) },
 			{ id: "a3", kind: "change", by: "Pragati Kandoi", field: "probability", from: "Warm", to: "Hot", at: daysFromNow(-1, 15, 56) },
 			{ id: "a2", kind: "change", by: "Arjun Rao", field: "stage", from: "Qualification", to: "Demo/Making", at: daysFromNow(-8, 17) },
-			{ id: "a1", kind: "created", by: "Pragati Kandoi", text: "created this deal from a lead", at: daysFromNow(-12, 10) },
+			{ id: "a1", kind: "created", icon: "lucide-zap", by: "Pragati Kandoi", text: "created this deal from a lead", at: daysFromNow(-12, 10) },
 		],
 	},
 	{
@@ -262,7 +299,6 @@ const SAMPLE_DEALS = [
 		modified: daysFromNow(-1, 14),
 		apps: ["ERPNext"],
 		budget: "Under $5,000",
-		timeline: "This month",
 		industries: ["Retail"],
 		size: "11 to 50",
 		requirement_card: requirementCard({
@@ -270,6 +306,7 @@ const SAMPLE_DEALS = [
 			today: "a point-of-sale app and spreadsheets",
 			apps: ["ERPNext"],
 			budget: "Under $5,000",
+			timeline: "As soon as possible",
 			industries: ["Retail"],
 			employees: "11 to 50",
 			description: "Three stores, one warehouse. We want to see stock in every store and reorder before we run out.",
@@ -278,7 +315,7 @@ const SAMPLE_DEALS = [
 		follow_ups: [
 			{ id: "g1", mode: "Meeting", title: "Store walkthrough demo", at: daysFromNow(-2, 15), duration_minutes: 30, meeting_link: "https://meet.google.com/klm-nopq-rst", notes: "", by_name: "Arjun Rao", logged_at: daysFromNow(-4, 11) },
 		],
-		activity: [{ id: "b1", kind: "created", by: "Arjun Rao", text: "created this deal from a lead", at: daysFromNow(-5, 10) }],
+		activity: [{ id: "b1", kind: "created", icon: "lucide-zap", by: "Arjun Rao", text: "created this deal from a lead", at: daysFromNow(-5, 10) }],
 	},
 	{
 		name: "DEAL-0003",
@@ -295,7 +332,6 @@ const SAMPLE_DEALS = [
 		modified: daysFromNow(-4, 11),
 		apps: [],
 		budget: "",
-		timeline: "",
 		industries: [],
 		size: "",
 		requirement_card: null,

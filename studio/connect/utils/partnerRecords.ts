@@ -53,7 +53,7 @@ function groupActivity(entries, longestGap = Infinity) {
 }
 
 const describe = (entry) =>
-	entry.kind === "change" ? { verb: "changed ", field: entry.field, from: entry.from, to: entry.to } : { verb: entry.text }
+	entry.kind === "change" ? { verb: "changed ", field: entry.field, from: entry.from, to: entry.to } : { verb: entry.text, meeting: entry.meeting, linkedNote: entry.linkedNote }
 
 // The timeline's rows; `expanded` holds the group ids whose folded changes are shown.
 export function activityRows(entries, expanded) {
@@ -87,7 +87,8 @@ export function foldedActivityRows(entries, expanded) {
 		const lines = all.map((entry) => ({ id: entry.id, by: entry.by, ago: timeAgo(entry.at), note: entry.note, ...describe(entry) }))
 		return {
 			id,
-			icon: ACTIVITY_ICONS[group.kind],
+			// Field changes and a plain "created" have no icon: the page draws a small dot, as Frappe CRM does.
+			icon: group.icon || (["change", "created"].includes(group.kind) ? "" : ACTIVITY_ICONS[group.kind]),
 			isLast: index === groups.length - 1,
 			summary: isFolded ? { by: group.by, count: `${all.length} changes`, over: spanLabel(group.at - all.at(-1).at), ago: timeAgo(group.at), isOpen } : null,
 			lines: isFolded ? (isOpen ? lines.map((line) => ({ ...line, by: "", verb: "Changed " })) : []) : lines,
