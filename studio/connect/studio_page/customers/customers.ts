@@ -11,10 +11,8 @@ import { matchesFilters } from "@app/utils/listFilters"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
 
-const STAGE_CHOICES = Object.keys(STAGES).map((stage) => ({ label: stage, value: stage }))
-const STAGE_OPTIONS = [{ label: "Any stage", value: "" }, ...STAGE_CHOICES]
-const BILLING_CHOICES = Object.entries(BILLING).map(([value, label]) => ({ label, value }))
-const PAYS_OPTIONS = [{ label: "Anyone pays", value: "" }, ...BILLING_CHOICES]
+const STAGE_OPTIONS = Object.keys(STAGES).map((stage) => ({ label: stage, value: stage }))
+const PAYS_OPTIONS = Object.entries(BILLING).map(([value, label]) => ({ label, value }))
 const SORTS = [
 	{ value: "name", label: "Name" },
 	{ value: "mrr", label: "MRR" },
@@ -39,8 +37,8 @@ function filterFields(owners) {
 	return [
 		{ fieldname: "name", label: "Customer", type: "text" },
 		{ fieldname: "contact", label: "Contact", type: "text" },
-		{ fieldname: "stage", label: "Stage", type: "select", options: STAGE_CHOICES },
-		{ fieldname: "billing", label: "Who pays", type: "select", options: BILLING_CHOICES },
+		{ fieldname: "stage", label: "Stage", type: "select", options: STAGE_OPTIONS },
+		{ fieldname: "billing", label: "Who pays", type: "select", options: PAYS_OPTIONS },
 		{ fieldname: "ownerName", label: "Owner", type: "select", options: owners.map((name) => ({ label: name, value: name })) },
 	]
 }
@@ -83,14 +81,7 @@ export default function setup(context) {
 	const sortMenu = computed(() =>
 		SORTS.map((o) => ({ label: o.label, selected: sort.value === o.value, onClick: () => (sort.value = o.value) })),
 	)
-	const columnsMenu = computed(() =>
-		COLUMNS.map((c) => ({ label: c.label, selected: isShown(c.key), onClick: () => toggleColumn(c.key) })),
-	)
 	const sortLabel = computed(() => SORTS.find((o) => o.value === sort.value).label)
-
-	function toggleColumn(key) {
-		shownColumns.value = isShown(key) ? shownColumns.value.filter((k) => k !== key) : [...shownColumns.value, key]
-	}
 
 	const gridColumns = computed(() => ({
 		base: ["minmax(0,1fr)", "auto", "2rem"],
@@ -184,7 +175,8 @@ export default function setup(context) {
 		filterFields: computed(() => filterFields(owners.value)),
 		sortMenu,
 		sortLabel,
-		columnsMenu,
+		columns: COLUMNS,
+		shownColumns,
 		gridColumns,
 		isShown,
 		pageSize,

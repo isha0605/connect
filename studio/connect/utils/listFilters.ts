@@ -4,7 +4,7 @@ import { toTime } from "@app/utils/partnerRecords"
 // the rows it already has. A field is { fieldname, label, type: "text" | "select" | "date", options };
 // a filter is { fieldname, operator, value }.
 
-const option = (value) => ({ label: value, value })
+const option = (value) => ({ label: value[0].toUpperCase() + value.slice(1), value })
 const SET_OPERATORS = ["is set", "is not set"]
 
 export const OPERATORS = {

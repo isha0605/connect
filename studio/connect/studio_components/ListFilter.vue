@@ -1,9 +1,9 @@
 <script setup>
-// A list's Filter button, as Frappe CRM's: the number of filters on it, and a popover of
-// "Where field / operator / value" rows with Add Filter and Clear all filters. It only builds the
-// filters (v-model); the page applies them with utils/listFilters.
-import { computed } from "vue"
-import { Button, Combobox, DatePicker, Icon, Popover, Select, TextInput } from "frappe-ui"
+// A list's Filter button, as Frappe's shared Filter (CRM's list): with no filters it opens the
+// field list; picking a field opens a popover of "Where field / operator / value" rows. It only
+// builds the filters (v-model); the page applies them with utils/listFilters.
+import { computed, nextTick, ref } from "vue"
+import { Button, Combobox, DatePicker, Popover, Select, TextInput } from "frappe-ui"
 import { OPERATORS, needsValue, newFilter } from "@app/utils/listFilters"
 
 const props = defineProps({
@@ -15,6 +15,7 @@ const emit = defineEmits(["update:modelValue"])
 
 const TYPING_DELAY_MS = 300
 let typingTimer = null
+const popover = ref(null)
 
 const fieldOptions = computed(() => props.fields.map((field) => ({ label: field.label, value: field.fieldname })))
 const fieldOf = (fieldname) => props.fields.find((field) => field.fieldname === fieldname)
@@ -29,8 +30,11 @@ function replace(index, filter) {
 	update(props.modelValue.map((current, i) => (i === index ? filter : current)))
 }
 
+// The first filter mounts the popover, which then opens on its row.
 function addFilter(fieldname) {
-	if (fieldname) update([...props.modelValue, newFilter(fieldOf(fieldname))])
+	if (!fieldname) return
+	update([...props.modelValue, newFilter(fieldOf(fieldname))])
+	nextTick(() => popover.value?.open())
 }
 
 function setField(index, fieldname) {
@@ -53,48 +57,68 @@ function remove(index) {
 </script>
 
 <template>
-	<div class="flex items-center">
-		<Popover align="end">
-			<template #trigger>
-				<Button
-					label="Filter"
-					icon-left="lucide-list-filter"
-					:class="modelValue.length ? 'rounded-r-none' : ''"
-				>
-					<template v-if="modelValue.length" #suffix>
+	<Combobox
+		v-if="!modelValue.length"
+		align="end"
+		placeholder="Search"
+		:model-value="null"
+		:options="fieldOptions"
+		@update:model-value="addFilter"
+	>
+		<template #trigger>
+			<Button class="[--menu-max-width:20rem]" label="Filter" icon-left="lucide-list-filter" />
+		</template>
+	</Combobox>
+
+	<Popover v-else ref="popover" side="bottom" align="end">
+		<template #trigger>
+			<div class="flex items-center">
+				<Button label="Filter" icon-left="lucide-list-filter" class="relative rounded-r-none focus-visible:z-10">
+					<template #suffix>
 						<span
-							class="grid size-5 place-items-center rounded-[5px] bg-surface-base text-xs font-medium text-ink-gray-8 shadow-sm"
+							class="grid size-5 place-items-center rounded-[5px] bg-surface-base text-xs-medium text-ink-gray-8 shadow-sm"
 						>
 							{{ modelValue.length }}
 						</span>
 					</template>
 				</Button>
-			</template>
+				<Button
+					class="relative rounded-l-none border-l focus-visible:z-10"
+					icon="lucide-x"
+					tooltip="Clear all filters"
+					aria-label="Clear all filters"
+					@click.stop="update([])"
+				/>
+			</div>
+		</template>
 
-			<div class="min-w-72 p-2 sm:min-w-[400px]">
-				<div
-					v-for="(filter, index) in modelValue"
-					:key="index"
-					class="mb-4 flex flex-wrap items-center gap-2 sm:mb-3 sm:flex-nowrap"
-				>
-					<span class="w-12 shrink-0 text-end text-base text-ink-gray-5">
+		<div class="p-2 max-sm:w-[calc(100vw-1.25rem)] sm:min-w-[400px]">
+			<!-- One grid for every row, so the columns line up; each row wraps on a phone. -->
+			<div class="mb-3 grid gap-x-2 gap-y-4 sm:grid-cols-[repeat(5,auto)] sm:items-center sm:gap-y-3">
+				<div v-for="(filter, index) in modelValue" :key="index" class="flex flex-wrap items-center gap-2 sm:contents">
+					<span class="w-13 shrink-0 pl-2 text-end text-base text-ink-gray-5">
 						{{ index === 0 ? "Where" : "And" }}
 					</span>
-					<Combobox
-						class="w-36"
-						aria-label="Field"
-						:model-value="filter.fieldname"
-						:options="fieldOptions"
-						@update:model-value="setField(index, $event)"
-					/>
-					<Select
-						class="w-32"
-						aria-label="Operator"
-						:model-value="filter.operator"
-						:options="operatorsOf(filter)"
-						@update:model-value="setPart(index, 'operator', $event)"
-					/>
-					<div class="w-40">
+					<div class="w-36 sm:w-auto sm:min-w-[140px]">
+						<Combobox
+							class="w-full"
+							trigger="button"
+							aria-label="Field"
+							:model-value="filter.fieldname"
+							:options="fieldOptions"
+							@update:model-value="setField(index, $event)"
+						/>
+					</div>
+					<div class="order-2 w-32 sm:order-none sm:w-auto">
+						<Select
+							class="w-full"
+							aria-label="Operator"
+							:model-value="filter.operator"
+							:options="operatorsOf(filter)"
+							@update:model-value="setPart(index, 'operator', $event)"
+						/>
+					</div>
+					<div class="order-2 w-[180px] sm:order-none">
 						<template v-if="needsValue(filter.operator)">
 							<Select
 								v-if="typeOf(filter) === 'select'"
@@ -107,6 +131,7 @@ function remove(index) {
 							/>
 							<DatePicker
 								v-else-if="typeOf(filter) === 'date'"
+								class="w-full"
 								aria-label="Date"
 								placeholder="Date"
 								:model-value="filter.value"
@@ -121,44 +146,23 @@ function remove(index) {
 							/>
 						</template>
 					</div>
-					<Button variant="ghost" icon="lucide-x" aria-label="Remove filter" @click="remove(index)" />
-				</div>
-
-				<p v-if="!modelValue.length" class="mb-3 flex h-7 items-center px-3 text-sm text-ink-gray-5">
-					Empty - Choose a field to filter by
-				</p>
-
-				<div class="flex items-center justify-between gap-2">
-					<Combobox
-						trigger="button"
-						variant="ghost"
-						placeholder="Add Filter"
-						:model-value="null"
-						:options="fieldOptions"
-						@update:model-value="addFilter"
-					>
-						<template #prefix>
-							<Icon icon="lucide-plus" class="size-4 text-ink-gray-5" />
-						</template>
-						<!-- no chevron: CRM's Add Filter is a plain button -->
-						<template #suffix><span /></template>
-					</Combobox>
-					<Button
-						v-if="modelValue.length"
-						class="!text-ink-gray-5"
-						variant="ghost"
-						label="Clear all filters"
-						@click="update([])"
-					/>
+					<Button class="order-1 sm:order-none" variant="ghost" icon="lucide-x" aria-label="Remove filter" @click="remove(index)" />
 				</div>
 			</div>
-		</Popover>
-		<Button
-			v-if="modelValue.length"
-			class="rounded-l-none border-l"
-			icon="lucide-x"
-			aria-label="Clear all filters"
-			@click="update([])"
-		/>
-	</div>
+
+			<div class="flex items-center justify-between gap-2">
+				<Combobox placeholder="Search" :model-value="null" :options="fieldOptions" @update:model-value="addFilter">
+					<template #trigger>
+						<Button
+							class="!text-ink-gray-5 [--menu-max-width:20rem]"
+							variant="ghost"
+							label="Add filter"
+							icon-left="lucide-plus"
+						/>
+					</template>
+				</Combobox>
+				<Button class="!text-ink-gray-5" variant="ghost" label="Clear all filters" @click="update([])" />
+			</div>
+		</div>
+	</Popover>
 </template>

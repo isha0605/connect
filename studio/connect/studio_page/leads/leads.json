@@ -175,79 +175,55 @@
               "sm:w-56"
              ],
              "componentId": "ld-search",
-             "componentName": "TextInput",
+             "componentName": "ListSearch",
+             "blockName": "ListSearch",
              "componentProps": {
               "modelValue": {
                "$type": "variable",
                "name": "query"
               },
-              "placeholder": "Lead or company",
-              "type": "search"
+              "placeholder": "Lead or company"
              },
-             "componentSlots": {
-              "prefix": {
-               "parentBlockId": "ld-search",
-               "slotContent": [
-                {
-                 "classes": [
-                  "size-4",
-                  "text-ink-gray-5"
-                 ],
-                 "componentId": "ld-search-icon",
-                 "componentName": "Icon",
-                 "componentProps": {
-                  "icon": "lucide-search"
-                 }
-                }
-               ]
-              }
-             }
+             "componentSlots": {},
+             "isCustomVueComponent": true
             },
             {
              "classes": [
-              "min-w-36"
+              "w-[calc(50%-0.25rem)]",
+              "sm:w-52"
              ],
              "componentId": "ld-stage",
-             "componentName": "Select",
+             "componentName": "ListQuickFilter",
+             "blockName": "ListQuickFilter",
              "componentProps": {
-              "aria-label": "Stage",
+              "label": "Stage",
               "modelValue": {
                "$type": "variable",
                "name": "stage"
               },
               "options": "{{ stageOptions }}"
-             }
+             },
+             "componentSlots": {},
+             "isCustomVueComponent": true
             },
             {
              "classes": [
-              "min-w-36"
+              "w-[calc(50%-0.25rem)]",
+              "sm:w-44"
              ],
              "componentId": "ld-owner",
-             "componentName": "Select",
+             "componentName": "ListQuickFilter",
+             "blockName": "ListQuickFilter",
              "componentProps": {
-              "aria-label": "Assigned to",
+              "label": "Assigned to",
               "modelValue": {
                "$type": "variable",
                "name": "owner"
               },
               "options": "{{ ownerOptions }}"
-             }
-            },
-            {
-             "componentEvents": {
-              "click": {
-               "action": "Run Script",
-               "event": "click",
-               "script": "clearFilters()"
-              }
              },
-             "componentId": "ld-clear",
-             "componentName": "Button",
-             "componentProps": {
-              "label": "Clear",
-              "variant": "ghost"
-             },
-             "visibilityCondition": "isFiltered"
+             "componentSlots": {},
+             "isCustomVueComponent": true
             }
            ],
            "classes": [
@@ -328,22 +304,18 @@
              }
             },
             {
-             "children": [
-              {
-               "componentId": "ld-columns-btn",
-               "componentName": "Button",
-               "componentProps": {
-                "iconLeft": "lucide-columns-3",
-                "label": "Columns"
-               }
-              }
-             ],
-             "componentId": "ld-columns-menu",
-             "componentName": "Dropdown",
+             "componentId": "ld-columns",
+             "componentName": "ListColumns",
+             "blockName": "ListColumns",
              "componentProps": {
-              "align": "end",
-              "options": "{{ columnsMenu }}"
-             }
+              "columns": "{{ columns }}",
+              "modelValue": {
+               "$type": "variable",
+               "name": "shownColumns"
+              }
+             },
+             "componentSlots": {},
+             "isCustomVueComponent": true
             }
            ],
            "classes": [
@@ -977,5 +949,5 @@
  "resources": [],
  "route": "/leads",
  "studio_app": "connect",
- "modified": "2026-12-09 13:09:42.177602"
+ "modified": "2026-12-23 14:56:01.434495"
 }
