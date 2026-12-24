@@ -5406,17 +5406,16 @@
          "visibilityCondition": "meetingMode !== 'reschedule'"
         },
         {
-         "classes": [
-          "text-ink-gray-5"
-         ],
-         "componentId": "de-meeting-note",
-         "componentName": "TextBlock",
+         "componentId": "de-meeting-invite",
+         "componentName": "Checkbox",
          "componentProps": {
-          "fontSize": "text-p-sm",
-          "tag": "p",
-          "text": "Sent to the customer by email, with a calendar invite."
+          "label": "{{ inviteLabel }}",
+          "modelValue": {
+           "$type": "variable",
+           "name": "meetingForm.sendInvite"
+          }
          },
-         "visibilityCondition": "meetingMode === 'schedule'"
+         "visibilityCondition": "canInvite"
         },
         {
          "classes": [
@@ -6791,5 +6790,5 @@
  "resources": [],
  "route": "/deals/:deal_id",
  "studio_app": "connect",
- "modified": "2026-12-23 20:49:29.361442"
+ "modified": "2026-12-24 11:49:14.711725"
 }

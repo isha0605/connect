@@ -7,7 +7,7 @@ import { FOLLOW_UP_MODES, emptyFollowUp, emptyMeeting, followUpValues, isoDay, m
 // stays on the page's deal until the Deal record lands (issue 1), which also sends the invites.
 
 const MEETING_DIALOGS = {
-	schedule: { title: "Schedule meeting", action: "Send invite", done: "Meeting scheduled" },
+	schedule: { title: "Schedule meeting", action: "Schedule", done: "Meeting scheduled" },
 	reschedule: { title: "Reschedule meeting", action: "Reschedule", done: "Meeting rescheduled" },
 	edit: { title: "Edit meeting", action: "Save", done: "Meeting saved" },
 }
@@ -40,7 +40,7 @@ export function useDealFollowUps({ data, myName, contact }) {
 
 	function startFollowUp() {
 		editedFollowUp.value = null
-		followUpForm.value = emptyFollowUp(contact.value)
+		followUpForm.value = emptyFollowUp(contact.value.name)
 		followUpOpen.value = true
 	}
 
@@ -76,9 +76,12 @@ export function useDealFollowUps({ data, myName, contact }) {
 	function openMeeting(mode, row = null) {
 		meetingMode.value = mode
 		editedMeeting.value = row?.id || ""
-		meetingForm.value = row ? toMeetingForm(row) : emptyMeeting()
+		meetingForm.value = row ? toMeetingForm(row) : { ...emptyMeeting(), sendInvite: true }
 		meetingOpen.value = true
 	}
+
+	// Only a new meeting asks. Later changes email the customer only if they were invited.
+	const canInvite = computed(() => meetingMode.value === "schedule" && Boolean(contact.value.email))
 
 	// Reschedule shows only the time, and Edit everything else.
 	const canSaveMeeting = computed(() => {
@@ -92,7 +95,7 @@ export function useDealFollowUps({ data, myName, contact }) {
 		if (!canSaveMeeting.value) return
 		const { followed_up_on, duration_minutes, ...details } = meetingValues(meetingForm.value)
 		const time = { at: followed_up_on, duration_minutes }
-		if (meetingMode.value === "schedule") add({ ...details, ...time })
+		if (meetingMode.value === "schedule") add({ ...details, ...time, send_invite: canInvite.value && meetingForm.value.sendInvite })
 		else patch(editedMeeting.value, meetingMode.value === "reschedule" ? time : details)
 		meetingOpen.value = false
 		toast.success(MEETING_DIALOGS[meetingMode.value].done)
@@ -151,6 +154,8 @@ export function useDealFollowUps({ data, myName, contact }) {
 		meetingTitle: computed(() => MEETING_DIALOGS[meetingMode.value].title),
 		meetingAction: computed(() => MEETING_DIALOGS[meetingMode.value].action),
 		startMeeting: () => openMeeting("schedule"),
+		canInvite,
+		inviteLabel: computed(() => `Email an invite to ${contact.value.name || contact.value.email}`),
 		canSaveMeeting,
 		saveMeeting,
 		closeMeeting: () => (meetingOpen.value = false),

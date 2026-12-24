@@ -200,7 +200,7 @@ export default function setup(context) {
 	})
 
 	// ── Follow-ups and activity ─────────────────────────────────────────────
-	const followUps = useDealFollowUps({ data, myName, contact: computed(() => deal.value?.contact?.name || "") })
+	const followUps = useDealFollowUps({ data, myName, contact: computed(() => deal.value?.contact || {}) })
 
 	const activityEntries = computed(() =>
 		toActivityEntries([

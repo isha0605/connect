@@ -271,7 +271,7 @@ const SAMPLE_DEALS = [
 			{ id: "n3", title: "Payroll later", text: "Frappe HR can wait for phase two. Keep it out of the first quote.", by_name: "Meera Iyer", at: daysFromNow(-6, 17), pinned: false },
 		],
 		follow_ups: [
-			{ id: "f3", mode: "Meeting", title: "Proposal walkthrough", at: daysFromNow(1), duration_minutes: 45, meeting_link: "https://meet.google.com/abc-defg-hij", notes: "Go through the quote with Kavya and their finance lead.", by_name: "Pragati Kandoi", logged_at: daysFromNow(-1, 10) },
+			{ id: "f3", mode: "Meeting", title: "Proposal walkthrough", at: daysFromNow(1), duration_minutes: 45, meeting_link: "https://meet.google.com/abc-defg-hij", send_invite: true, notes: "Go through the quote with Kavya and their finance lead.", by_name: "Pragati Kandoi", logged_at: daysFromNow(-1, 10) },
 			{ id: "f1", mode: "Call", spoke_to: "Kavya Shah", notes: "Walked through batch tracking. They want a demo with their own data.", by_name: "Pragati Kandoi", at: daysFromNow(-2, 12) },
 			{ id: "f2", mode: "Demo", spoke_to: "Kavya Shah", notes: "", by_name: "Arjun Rao", at: daysFromNow(-8, 16) },
 		],
@@ -313,7 +313,7 @@ const SAMPLE_DEALS = [
 		}),
 		notes: [],
 		follow_ups: [
-			{ id: "g1", mode: "Meeting", title: "Store walkthrough demo", at: daysFromNow(-2, 15), duration_minutes: 30, meeting_link: "https://meet.google.com/klm-nopq-rst", notes: "", by_name: "Arjun Rao", logged_at: daysFromNow(-4, 11) },
+			{ id: "g1", mode: "Meeting", title: "Store walkthrough demo", at: daysFromNow(-2, 15), duration_minutes: 30, meeting_link: "https://meet.google.com/klm-nopq-rst", send_invite: true, notes: "", by_name: "Arjun Rao", logged_at: daysFromNow(-4, 11) },
 		],
 		activity: [{ id: "b1", kind: "created", icon: "lucide-zap", by: "Arjun Rao", text: "created this deal from a lead", at: daysFromNow(-5, 10) }],
 	},
