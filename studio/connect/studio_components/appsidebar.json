@@ -289,6 +289,37 @@
      },
      {
       "baseStyles": {
+       "display": "{{ (myContext.data && myContext.data.partner && myContext.data.partner.is_approved && myContext.data.partner.can_see_leads) ? 'flex' : 'none' }}"
+      },
+      "componentId": "SidebarItem-fpr-deals",
+      "componentName": "SidebarItem",
+      "componentProps": {
+       "active": "{{ route.path === '/deals' || route.path.startsWith('/deals/') }}",
+       "label": "Deals",
+       "route": "/deals"
+      },
+      "componentSlots": {
+       "prefix": {
+        "parentBlockId": "SidebarItem-fpr-deals",
+        "slotContent": [
+         {
+          "blockName": "DealsIcon",
+          "classes": [
+           "size-4",
+           "text-ink-gray-6"
+          ],
+          "componentId": "SidebarItem-fpr-deals-icon",
+          "componentName": "DealsIcon",
+          "componentProps": {},
+          "componentSlots": {},
+          "isCustomVueComponent": true
+         }
+        ]
+       }
+      }
+     },
+     {
+      "baseStyles": {
        "display": "{{ (myContext.data && myContext.data.partner && myContext.data.partner.is_approved && myContext.data.partner.can_see_customers) ? 'flex' : 'none' }}"
       },
       "componentId": "SidebarItem-fpr-customers",
@@ -484,7 +515,7 @@
  "idx": 0,
  "is_disabled": 0,
  "is_standard": 1,
- "modified": "2026-12-08 11:54:11.000000",
+ "modified": "2026-12-22 14:49:13.269698",
  "modified_by": "Administrator",
  "name": "connect/appsidebar",
  "owner": "Administrator",

@@ -1,0 +1,980 @@
+{
+ "allow_guest": 0,
+ "blocks": [
+  {
+   "baseStyles": {
+    "height": "100vh"
+   },
+   "children": [
+    {
+     "baseStyles": {
+      "display": "flex"
+     },
+     "componentId": "dl-sidebar",
+     "componentName": "appsidebar",
+     "isStudioComponent": true
+    },
+    {
+     "baseStyles": {
+      "height": "100%"
+     },
+     "children": [
+      {
+       "baseStyles": {
+        "height": "48px",
+        "padding": "0 20px"
+       },
+       "children": [
+        {
+         "children": [
+          {
+           "componentId": "dl-breadcrumbs",
+           "componentName": "Breadcrumbs",
+           "componentProps": {
+            "items": [
+             {
+              "label": "Deals"
+             }
+            ]
+           }
+          }
+         ],
+         "classes": [
+          "flex",
+          "min-w-0",
+          "items-center",
+          "pr-3"
+         ],
+         "componentId": "dl-crumbs",
+         "componentName": "container",
+         "componentProps": {},
+         "originalElement": "div"
+        },
+        {
+         "classes": [
+          "flex",
+          "shrink-0",
+          "items-center",
+          "gap-2"
+         ],
+         "componentId": "dl-actions",
+         "componentName": "container",
+         "componentProps": {},
+         "originalElement": "div"
+        }
+       ],
+       "classes": [
+        "flex",
+        "shrink-0",
+        "items-center",
+        "justify-between",
+        "border-b",
+        "border-outline-gray-1"
+       ],
+       "componentId": "dl-header",
+       "componentName": "container",
+       "componentProps": {},
+       "originalElement": "div"
+      },
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "children": [
+            {
+             "blockName": "ListSearch",
+             "componentId": "dl-search",
+             "componentName": "ListSearch",
+             "isCustomVueComponent": true,
+             "componentSlots": {},
+             "classes": [
+              "w-full",
+              "sm:w-auto",
+              "sm:min-w-40",
+              "sm:max-w-56",
+              "sm:flex-1"
+             ],
+             "componentProps": {
+              "modelValue": {
+               "$type": "variable",
+               "name": "query"
+              }
+             },
+             "children": []
+            },
+            {
+             "classes": [
+              "w-[calc(50%-0.25rem)]",
+              "sm:w-52"
+             ],
+             "componentId": "dl-stage",
+             "componentName": "ListQuickFilter",
+             "componentProps": {
+              "label": "Stage",
+              "modelValue": {
+               "$type": "variable",
+               "name": "stage"
+              },
+              "options": "{{ stageOptions }}"
+             },
+             "blockName": "ListQuickFilter",
+             "componentSlots": {},
+             "isCustomVueComponent": true
+            },
+            {
+             "classes": [
+              "w-[calc(50%-0.25rem)]",
+              "sm:w-44"
+             ],
+             "componentId": "dl-owner",
+             "componentName": "ListQuickFilter",
+             "componentProps": {
+              "label": "Assigned to",
+              "modelValue": {
+               "$type": "variable",
+               "name": "owner"
+              },
+              "options": "{{ ownerOptions }}"
+             },
+             "blockName": "ListQuickFilter",
+             "componentSlots": {},
+             "isCustomVueComponent": true
+            }
+           ],
+           "classes": [
+            "flex",
+            "min-w-0",
+            "flex-1",
+            "flex-wrap",
+            "items-center",
+            "gap-2"
+           ],
+           "componentId": "dl-filters-left",
+           "componentName": "container",
+           "componentProps": {},
+           "originalElement": "div"
+          },
+          {
+           "children": [
+            {
+             "classes": [
+              "hidden",
+              "h-5",
+              "border-l",
+              "border-outline-gray-2",
+              "sm:block"
+             ],
+             "componentId": "dl-divider",
+             "componentName": "container",
+             "componentProps": {},
+             "originalElement": "div"
+            },
+            {
+             "componentEvents": {
+              "click": {
+               "action": "Run Script",
+               "event": "click",
+               "script": "refresh()"
+              }
+             },
+             "componentId": "dl-refresh",
+             "componentName": "Button",
+             "componentProps": {
+              "aria-label": "Refresh",
+              "icon": "lucide-refresh-ccw",
+              "loading": "{{ refreshing }}",
+              "tooltip": "Refresh"
+             }
+            },
+            {
+             "blockName": "ListFilter",
+             "componentId": "dl-filter",
+             "componentName": "ListFilter",
+             "componentProps": {
+              "fields": "{{ filterFields }}",
+              "modelValue": {
+               "$type": "variable",
+               "name": "filters"
+              }
+             },
+             "componentSlots": {},
+             "isCustomVueComponent": true
+            },
+            {
+             "children": [
+              {
+               "componentId": "dl-sort-btn",
+               "componentName": "Button",
+               "componentProps": {
+                "iconLeft": "lucide-arrow-down-up",
+                "label": "{{ sortLabel }}"
+               }
+              }
+             ],
+             "componentId": "dl-sort-menu",
+             "componentName": "Dropdown",
+             "componentProps": {
+              "align": "end",
+              "options": "{{ sortMenu }}"
+             }
+            },
+            {
+             "blockName": "ListColumns",
+             "componentId": "dl-columns",
+             "componentName": "ListColumns",
+             "componentProps": {
+              "columns": "{{ columns }}",
+              "modelValue": {
+               "$type": "variable",
+               "name": "shownColumns"
+              }
+             },
+             "componentSlots": {},
+             "isCustomVueComponent": true
+            }
+           ],
+           "classes": [
+            "flex",
+            "flex-wrap",
+            "items-center",
+            "gap-2"
+           ],
+           "componentId": "dl-filters-right",
+           "componentName": "container",
+           "componentProps": {},
+           "originalElement": "div"
+          }
+         ],
+         "classes": [
+          "flex",
+          "shrink-0",
+          "flex-wrap",
+          "items-center",
+          "justify-between",
+          "gap-2",
+          "px-3",
+          "py-4",
+          "sm:px-5"
+         ],
+         "componentId": "dl-filters",
+         "componentName": "container",
+         "componentProps": {},
+         "originalElement": "div"
+        },
+        {
+         "blockName": "ConnectScrollArea",
+         "componentId": "dl-table-sa",
+         "componentName": "ConnectScrollArea",
+         "componentProps": {
+          "orientation": "both"
+         },
+         "baseStyles": {
+          "flex": "1",
+          "minHeight": "0px",
+          "minWidth": "0px"
+         },
+         "componentSlots": {
+          "default": {
+           "parentBlockId": "dl-table-sa",
+           "slotContent": [
+            {
+             "baseStyles": {},
+             "children": [
+              {
+               "baseStyles": {
+                "--list-row-padding-x": "8px"
+               },
+               "children": [
+                {
+                 "children": [
+                  {
+                   "children": [
+                    {
+                     "classes": [
+                      "text-ink-gray-5"
+                     ],
+                     "componentId": "dl-h-company-text",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-sm",
+                      "tag": "span",
+                      "text": "Company"
+                     }
+                    }
+                   ],
+                   "componentId": "dl-h-company",
+                   "componentName": "ListHeaderCell",
+                   "componentProps": {}
+                  },
+                  {
+                   "children": [
+                    {
+                     "classes": [
+                      "text-ink-gray-5"
+                     ],
+                     "componentId": "dl-h-stage-text",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-sm",
+                      "tag": "span",
+                      "text": "Stage"
+                     }
+                    }
+                   ],
+                   "classes": [
+                    "hidden",
+                    "md:flex"
+                   ],
+                   "componentId": "dl-h-stage",
+                   "componentName": "ListHeaderCell",
+                   "componentProps": {},
+                   "visibilityCondition": "isShown('stage')"
+                  },
+                  {
+                   "children": [
+                    {
+                     "classes": [
+                      "text-ink-gray-5"
+                     ],
+                     "componentId": "dl-h-probability-text",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-sm",
+                      "tag": "span",
+                      "text": "Probability"
+                     }
+                    }
+                   ],
+                   "classes": [
+                    "hidden",
+                    "md:flex"
+                   ],
+                   "componentId": "dl-h-probability",
+                   "componentName": "ListHeaderCell",
+                   "componentProps": {},
+                   "visibilityCondition": "isShown('probability')"
+                  },
+                  {
+                   "children": [
+                    {
+                     "classes": [
+                      "text-ink-gray-5"
+                     ],
+                     "componentId": "dl-h-owner-text",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-sm",
+                      "tag": "span",
+                      "text": "Assigned to"
+                     }
+                    }
+                   ],
+                   "classes": [
+                    "hidden",
+                    "md:flex"
+                   ],
+                   "componentId": "dl-h-owner",
+                   "componentName": "ListHeaderCell",
+                   "componentProps": {},
+                   "visibilityCondition": "isShown('owner')"
+                  },
+                  {
+                   "children": [
+                    {
+                     "classes": [
+                      "text-ink-gray-5"
+                     ],
+                     "componentId": "dl-h-followup-text",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-sm",
+                      "tag": "span",
+                      "text": "Next follow-up"
+                     }
+                    }
+                   ],
+                   "classes": [
+                    "hidden",
+                    "md:flex"
+                   ],
+                   "componentId": "dl-h-followup",
+                   "componentName": "ListHeaderCell",
+                   "componentProps": {},
+                   "visibilityCondition": "isShown('followup')"
+                  },
+                  {
+                   "children": [
+                    {
+                     "classes": [
+                      "text-ink-gray-5"
+                     ],
+                     "componentId": "dl-h-frappe-owner-text",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-sm",
+                      "tag": "span",
+                      "text": "Frappe owner"
+                     }
+                    }
+                   ],
+                   "classes": [
+                    "hidden",
+                    "md:flex"
+                   ],
+                   "componentId": "dl-h-frappe-owner",
+                   "componentName": "ListHeaderCell",
+                   "componentProps": {},
+                   "visibilityCondition": "isShown('frappe_owner')"
+                  },
+                  {
+                   "children": [
+                    {
+                     "classes": [
+                      "text-ink-gray-5"
+                     ],
+                     "componentId": "dl-h-updated-text",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-sm",
+                      "tag": "span",
+                      "text": "Updated"
+                     }
+                    }
+                   ],
+                   "classes": [
+                    "justify-end"
+                   ],
+                   "componentId": "dl-h-updated",
+                   "componentName": "ListHeaderCell",
+                   "componentProps": {}
+                  }
+                 ],
+                 "classes": [
+                  "mb-2",
+                  "rounded-4",
+                  "bg-surface-gray-2",
+                  "px-2"
+                 ],
+                 "componentId": "dl-list-header",
+                 "componentName": "ListHeader",
+                 "componentProps": {}
+                },
+                {
+                 "componentId": "dl-rows",
+                 "componentName": "ListRows",
+                 "componentProps": {
+                  "items": "{{ page }}",
+                  "rowKey": "id"
+                 },
+                 "componentSlots": {
+                  "default": {
+                   "parentBlockId": "dl-rows",
+                   "slotContent": [
+                    {
+                     "children": [
+                      {
+                       "children": [
+                        {
+                         "baseStyles": {
+                          "backgroundColor": "{{ item.stageColor }}"
+                         },
+                         "classes": [
+                          "mx-1",
+                          "size-2",
+                          "shrink-0",
+                          "rounded-full",
+                          "md:hidden"
+                         ],
+                         "componentId": "dl-c-company-dot",
+                         "componentName": "container",
+                         "componentProps": {},
+                         "originalElement": "div"
+                        },
+                        {
+                         "baseStyles": {
+                          "fontWeight": "420"
+                         },
+                         "classes": [
+                          "truncate",
+                          "text-ink-gray-8"
+                         ],
+                         "componentId": "dl-c-company-text",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "{{ item.company }}"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "min-w-0",
+                        "gap-2"
+                       ],
+                       "componentId": "dl-c-company",
+                       "componentName": "ListCell",
+                       "componentProps": {}
+                      },
+                      {
+                       "children": [
+                        {
+                         "baseStyles": {
+                          "backgroundColor": "{{ item.stageColor }}"
+                         },
+                         "classes": [
+                          "mx-1",
+                          "size-2",
+                          "shrink-0",
+                          "rounded-full"
+                         ],
+                         "componentId": "dl-c-stage-dot",
+                         "componentName": "container",
+                         "componentProps": {},
+                         "originalElement": "div"
+                        },
+                        {
+                         "classes": [
+                          "truncate",
+                          "text-ink-gray-7"
+                         ],
+                         "componentId": "dl-c-stage-text",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "{{ item.stage }}"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "hidden",
+                        "md:flex",
+                        "min-w-0",
+                        "gap-1.5"
+                       ],
+                       "componentId": "dl-c-stage",
+                       "componentName": "ListCell",
+                       "componentProps": {},
+                       "visibilityCondition": "isShown('stage')"
+                      },
+                      {
+                       "children": [
+                        {
+                         "classes": [
+                          "text-ink-gray-7"
+                         ],
+                         "componentId": "dl-c-probability-text",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "{{ item.probabilityLabel }}"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "hidden",
+                        "md:flex"
+                       ],
+                       "componentId": "dl-c-probability",
+                       "componentName": "ListCell",
+                       "componentProps": {},
+                       "visibilityCondition": "isShown('probability')"
+                      },
+                      {
+                       "children": [
+                        {
+                         "componentId": "dl-c-owner-avatar",
+                         "componentName": "Avatar",
+                         "componentProps": {
+                          "label": "{{ item.ownerName }}",
+                          "size": "sm"
+                         },
+                         "visibilityCondition": "item.ownerName"
+                        },
+                        {
+                         "componentId": "dl-c-owner-none",
+                         "componentName": "container",
+                         "originalElement": "div",
+                         "classes": [
+                          "flex",
+                          "size-5",
+                          "shrink-0",
+                          "items-center",
+                          "justify-center"
+                         ],
+                         "visibilityCondition": "!item.ownerName",
+                         "children": [
+                          {
+                           "componentId": "dl-c-owner-none-icon",
+                           "componentName": "Icon",
+                           "componentProps": {
+                            "icon": "lucide-circle-dashed"
+                           },
+                           "classes": [
+                            "size-4",
+                            "text-ink-gray-5"
+                           ]
+                          }
+                         ]
+                        },
+                        {
+                         "baseStyles": {
+                          "color": "{{ item.ownerName ? 'var(--ink-gray-7)' : 'var(--ink-gray-5)' }}"
+                         },
+                         "classes": [
+                          "truncate"
+                         ],
+                         "componentId": "dl-c-owner-name",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "{{ item.ownerName || 'Unassigned' }}"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "hidden",
+                        "md:flex",
+                        "min-w-0",
+                        "gap-2"
+                       ],
+                       "componentId": "dl-c-owner",
+                       "componentName": "ListCell",
+                       "componentProps": {},
+                       "visibilityCondition": "isShown('owner')"
+                      },
+                      {
+                       "componentId": "dl-c-followup",
+                       "componentName": "ListCell",
+                       "componentProps": {},
+                       "classes": [
+                        "hidden",
+                        "md:flex",
+                        "min-w-0"
+                       ],
+                       "visibilityCondition": "isShown('followup')",
+                       "children": [
+                        {
+                         "componentId": "dl-c-followup-link",
+                         "componentName": "container",
+                         "componentProps": {},
+                         "originalElement": "div",
+                         "children": [
+                          {
+                           "componentId": "dl-c-followup-link-text",
+                           "componentName": "TextBlock",
+                           "componentProps": {
+                            "fontSize": "text-base",
+                            "tag": "span",
+                            "text": "{{ item.followUpLabel }}"
+                           },
+                           "classes": [
+                            "truncate"
+                           ],
+                           "baseStyles": {
+                            "color": "{{ item.followUpColor }}"
+                           }
+                          }
+                         ],
+                         "classes": [
+                          "flex",
+                          "min-w-0",
+                          "cursor-pointer",
+                          "rounded-2",
+                          "hover:underline",
+                          "focus-visible:ring-0",
+                          "focus-visible:focus-ring"
+                         ],
+                         "baseStyles": {
+                          "color": "{{ item.followUpColor }}"
+                         },
+                         "attributes": {
+                          "role": "link",
+                          "tabindex": "0",
+                          "aria-label": "{{ 'Next follow-up: ' + item.followUpLabel + '. Open ' + item.company + ' follow-ups' }}"
+                         },
+                         "componentEvents": {
+                          "click": {
+                           "action": "Run Script",
+                           "event": "click",
+                           "script": "openFollowUps(eventArgs[0], item)"
+                          },
+                          "keydown": {
+                           "action": "Run Script",
+                           "event": "keydown",
+                           "script": "if (eventArgs[0].key === 'Enter') openFollowUps(eventArgs[0], item)"
+                          }
+                         },
+                         "visibilityCondition": "item.hasFollowUp"
+                        },
+                        {
+                         "componentId": "dl-c-followup-text",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "{{ item.followUpLabel }}"
+                         },
+                         "classes": [
+                          "truncate"
+                         ],
+                         "baseStyles": {
+                          "color": "{{ item.followUpColor }}"
+                         },
+                         "visibilityCondition": "!item.hasFollowUp"
+                        }
+                       ]
+                      },
+                      {
+                       "children": [
+                        {
+                         "componentId": "dl-c-frappe-owner-avatar",
+                         "componentName": "Avatar",
+                         "componentProps": {
+                          "label": "{{ item.frappeOwner }}",
+                          "size": "sm"
+                         },
+                         "visibilityCondition": "item.frappeOwner"
+                        },
+                        {
+                         "componentId": "dl-c-frappe-owner-none",
+                         "componentName": "container",
+                         "originalElement": "div",
+                         "classes": [
+                          "flex",
+                          "size-5",
+                          "shrink-0",
+                          "items-center",
+                          "justify-center"
+                         ],
+                         "visibilityCondition": "!item.frappeOwner",
+                         "children": [
+                          {
+                           "componentId": "dl-c-frappe-owner-none-icon",
+                           "componentName": "Icon",
+                           "componentProps": {
+                            "icon": "lucide-circle-dashed"
+                           },
+                           "classes": [
+                            "size-4",
+                            "text-ink-gray-5"
+                           ]
+                          }
+                         ]
+                        },
+                        {
+                         "baseStyles": {
+                          "color": "{{ item.frappeOwner ? 'var(--ink-gray-7)' : 'var(--ink-gray-5)' }}"
+                         },
+                         "classes": [
+                          "truncate"
+                         ],
+                         "componentId": "dl-c-frappe-owner-name",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "{{ item.frappeOwner || 'Unassigned' }}"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "hidden",
+                        "md:flex",
+                        "min-w-0",
+                        "gap-2"
+                       ],
+                       "componentId": "dl-c-frappe-owner",
+                       "componentName": "ListCell",
+                       "componentProps": {},
+                       "visibilityCondition": "isShown('frappe_owner')"
+                      },
+                      {
+                       "children": [
+                        {
+                         "classes": [
+                          "text-ink-gray-5"
+                         ],
+                         "componentId": "dl-c-updated-text",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "{{ item.updated }}"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "justify-end",
+                        "whitespace-nowrap"
+                       ],
+                       "componentId": "dl-c-updated",
+                       "componentName": "ListCell",
+                       "componentProps": {}
+                      }
+                     ],
+                     "componentId": "dl-row",
+                     "componentName": "ListRow",
+                     "componentProps": {
+                      "route": "{{ item.route }}",
+                      "value": "{{ value }}"
+                     }
+                    }
+                   ]
+                  }
+                 }
+                },
+                {
+                 "blockName": "DealRowSkeleton",
+                 "componentId": "dl-loading",
+                 "componentName": "DealRowSkeleton",
+                 "componentProps": {
+                  "columns": "{{ shownOptionalColumns }}"
+                 },
+                 "isCustomVueComponent": true,
+                 "children": [],
+                 "visibilityCondition": "loading"
+                }
+               ],
+               "componentId": "dl-list",
+               "componentName": "List",
+               "componentProps": {
+                "columns": "{{ gridColumns }}",
+                "rowHeight": 40
+               }
+              }
+             ],
+             "classes": [
+              "flex",
+              "flex-col",
+              "px-3",
+              "sm:px-5"
+             ],
+             "componentId": "dl-table",
+             "componentName": "container",
+             "componentProps": {},
+             "originalElement": "div"
+            }
+           ],
+           "slotId": "ld-table-sa:default",
+           "slotName": "default"
+          }
+         },
+         "isCustomVueComponent": true,
+         "visibilityCondition": "page.length || loading"
+        },
+        {
+         "componentId": "dl-empty",
+         "componentName": "emptystate",
+         "isStudioComponent": true,
+         "componentProps": {
+          "message": "{{ emptyTitle }}",
+          "icon": "{{ emptyIcon }}",
+          "description": "{{ emptyDescription }}",
+          "actionLabel": "{{ isFiltered ? 'Clear filters' : '' }}",
+          "action": "{{ clearFilters }}"
+         },
+         "componentSlots": {},
+         "visibilityCondition": "!page.length && !loading",
+         "baseStyles": {
+          "flex": "1",
+          "minHeight": "0px"
+         }
+        },
+        {
+         "children": [
+          {
+           "componentId": "dl-page-size",
+           "componentName": "TabButtons",
+           "componentProps": {
+            "modelValue": {
+             "$type": "variable",
+             "name": "pageSize"
+            },
+            "options": "{{ pageSizes }}"
+           }
+          },
+          {
+           "classes": [
+            "tabular-nums",
+            "text-ink-gray-5"
+           ],
+           "componentId": "dl-footer-count",
+           "componentName": "TextBlock",
+           "componentProps": {
+            "fontSize": "text-base",
+            "tag": "span",
+            "text": "{{ footerCount }}"
+           }
+          }
+         ],
+         "classes": [
+          "flex",
+          "shrink-0",
+          "items-center",
+          "justify-between",
+          "border-t",
+          "border-outline-gray-1",
+          "px-3",
+          "py-2",
+          "sm:px-5"
+         ],
+         "componentId": "dl-footer",
+         "componentName": "container",
+         "componentProps": {},
+         "originalElement": "div"
+        }
+       ],
+       "classes": [
+        "flex",
+        "min-h-0",
+        "min-w-0",
+        "flex-1",
+        "flex-col"
+       ],
+       "componentId": "dl-content",
+       "componentName": "container",
+       "componentProps": {},
+       "originalElement": "div"
+      }
+     ],
+     "classes": [
+      "flex",
+      "min-w-0",
+      "flex-1",
+      "flex-col",
+      "bg-surface-base"
+     ],
+     "componentId": "dl-main",
+     "componentName": "container",
+     "componentProps": {},
+     "originalElement": "div"
+    }
+   ],
+   "classes": [
+    "flex",
+    "w-full",
+    "overflow-hidden",
+    "bg-surface-base"
+   ],
+   "componentId": "dl-root",
+   "componentName": "container",
+   "componentProps": {},
+   "originalElement": "div"
+  }
+ ],
+ "doctype": "Studio Page",
+ "frappe_app": "connect",
+ "is_standard": 1,
+ "name": "deals",
+ "page_name": "page-7d2c51e9",
+ "page_title": "Deals",
+ "published": 1,
+ "resources": [],
+ "route": "/deals",
+ "studio_app": "connect",
+ "modified": "2026-12-23 15:10:02.635545"
+}
