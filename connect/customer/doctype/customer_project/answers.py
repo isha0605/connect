@@ -15,6 +15,12 @@ def answer_label(question: str, value: str | None) -> str:
 	return _(label) if label else ""
 
 
+def company_size_label(value: str | None) -> str:
+	""""51 to 200 people", or "" when the company hasn't said."""
+	size = answer_label("employees", value)
+	return _("{0} people").format(size) if size else ""
+
+
 @cache
 def _answer_labels(question: str) -> dict[str, str]:
 	"""The questionnaire's options, from the file the frontend imports too, so the customer

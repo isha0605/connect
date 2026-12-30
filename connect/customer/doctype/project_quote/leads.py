@@ -9,7 +9,7 @@ from frappe import _
 from frappe.query_builder import Order
 
 from connect.crm_integration import crm_settings
-from connect.customer.doctype.customer_project.answers import answer_label
+from connect.customer.doctype.customer_project.answers import company_size_label
 from connect.customer.doctype.customer_project.brief import requirement_card
 from connect.customer.doctype.customer_project.reasons import reasons_text
 from connect.notifications import _message_preview_text
@@ -89,6 +89,7 @@ def get_lead(name: str) -> dict:
 			"thread_closed": row.thread_status == "Closed",
 			"company_name": row.company_name,
 			"contact": _contact(latest.customer_user),
+			"company_facts": _company_facts(row.customer),
 			"requirements": [_requirement_row(requirement) for requirement in requirements],
 			**_decline(row, requirements),
 			**_crm_owner(row),
@@ -377,13 +378,10 @@ def _brief_fields(card: dict) -> dict:
 	"""The latest requirements as the side panel's Project rows, in Pragati's order, and the
 	card itself for View requirements."""
 	apps = card.get("apps")
-	size = answer_label("employees", card.get("company_size"))
 	rows = [
 		(_("Apps"), ", ".join(apps) if isinstance(apps, list) else apps),
 		(_("Budget"), card.get("budget")),
 		(_("Timeline"), card.get("timeline")),
-		(_("Industry"), card.get("industry")),
-		(_("Size"), size and _("{0} people").format(size)),
 	]
 	return {
 		"scope": _scope(card),
@@ -396,6 +394,17 @@ def _brief_fields(card: dict) -> dict:
 
 def _scope(card: dict) -> str:
 	return card.get("description") or card.get("looking_for") or ""
+
+
+def _company_facts(customer: str) -> dict:
+	"""The company as it is today, for the side panel's Company rows. Industries stay a list: some
+	names have commas in them."""
+	facts = frappe.get_doc("Customer", customer).get_company_facts()
+	return {
+		"industries": facts["industries"],
+		"size": company_size_label(facts["company_size"]),
+		"country": facts["country"],
+	}
 
 
 def _contact(user: str) -> dict:
