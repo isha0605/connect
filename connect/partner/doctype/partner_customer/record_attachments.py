@@ -3,9 +3,11 @@
 
 import mimetypes
 import os
+from urllib.parse import urlsplit
 
 import frappe
 from frappe import _
+from frappe.utils import validate_url
 from pypdf.errors import PyPdfError
 
 from connect.partner.doctype.partner_customer.customer_records import _user_names, file_records
@@ -28,7 +30,8 @@ def list_attachments(page: str, name: str) -> list[dict]:
 			"size": file.file_size,
 			"at": file.creation,
 			"by_name": names.get(file.owner),
-			"is_image": _is_image(file.file_name),
+			"is_image": not _is_link(file.file_url) and _is_image(file.file_name),
+			"link": file.file_url if _is_link(file.file_url) else None,
 		}
 		for file in files
 	]
@@ -58,6 +61,26 @@ def add_attachment(page: str, name: str) -> list[dict]:
 	return list_attachments(page, name)
 
 
+def add_link(page: str, name: str, url: str) -> list[dict]:
+	row = _get_row(page, name)
+	url = (url or "").strip()
+	if not validate_url(url, valid_schemes=["http", "https"]):
+		frappe.throw(_("Enter a link that starts with http:// or https://."))
+
+	address = urlsplit(url)
+	# Only the partner's team works with these records; _get_row has checked the user is on it.
+	frappe.get_doc(
+		{
+			"doctype": "File",
+			"file_name": _fitted_name(address.path.rstrip("/").rsplit("/", 1)[-1] or address.netloc),
+			"file_url": url,
+			"attached_to_doctype": row.doctype,
+			"attached_to_name": row.name,
+		}
+	).insert(ignore_permissions=True)
+	return list_attachments(page, name)
+
+
 def remove_attachment(page: str, name: str, file: str) -> list[dict]:
 	doc = _get_file(page, name, file)
 	# Any teammate may delete the team's files; _get_file has checked this is one of them.
@@ -69,6 +92,10 @@ def open_attachment(page: str, name: str, file: str) -> None:
 	"""Sends the file itself. The team has no permission on these records, so a private file's
 	own URL would only open for whoever uploaded it."""
 	doc = _get_file(page, name, file)
+	if _is_link(doc.file_url):
+		frappe.response.type = "redirect"
+		frappe.response.location = doc.file_url
+		return
 	mime_type = mimetypes.guess_type(doc.file_name)[0]
 	with open(doc.get_full_path(), "rb") as content:
 		frappe.response.filecontent = content.read()
@@ -109,7 +136,7 @@ def _files_of(row) -> list:
 		files += frappe.get_all(
 			"File",
 			filters={"attached_to_doctype": doctype, "attached_to_name": ["in", names]},
-			fields=["name", "file_name", "file_size", "owner", "creation"],
+			fields=["name", "file_name", "file_url", "file_size", "owner", "creation"],
 		)
 	return sorted(files, key=lambda file: file.creation, reverse=True)
 
@@ -118,6 +145,10 @@ def _get_file(page: str, name: str, file: str):
 	if file not in {row.name for row in _files_of(_get_row(page, name))}:
 		frappe.throw(_("File not found."), frappe.DoesNotExistError)
 	return frappe.get_doc("File", file)
+
+
+def _is_link(file_url: str) -> bool:
+	return (file_url or "").startswith(("http://", "https://"))
 
 
 def _is_image(file_name: str) -> bool:

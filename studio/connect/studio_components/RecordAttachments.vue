@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // The Attachments tab of a lead, customer or deal, after Frappe CRM's: the team's files on the
 // record, newest first. A deal isn't saved anywhere yet, so its files live in this browser tab.
-import { FileUploadDialog, registerUploadSource } from "@framework/ui/FileUpload"
 import { Button, Dialog, call, toast, useFileUpload } from "frappe-ui"
 import { List, ListCell, ListRow, ListRows } from "frappe-ui/list"
 import { computed, ref, watch } from "vue"
+import AttachDialog from "./AttachDialog.vue"
 import ChatFilePreview from "./ChatFilePreview.vue"
 import ConnectEmptyState from "./ConnectEmptyState.vue"
 import { announceChange, fileIcon, fileUrl, recordFiles } from "@app/utils/recordAttachments"
@@ -18,9 +18,6 @@ interface RecordAttachmentsProps {
 }
 
 const props = defineProps<RecordAttachmentsProps>()
-
-// Only files can be attached here, so the dialog offers no links.
-registerUploadSource({ key: "link", label: "Link", icon: "lucide-link", isAvailable: () => false })
 
 const API = "connect.api.record_attachments"
 const isSample = computed(() => props.page === "deal")
@@ -45,41 +42,34 @@ async function load() {
 }
 watch(() => [props.page, props.record], load, { immediate: true })
 
-// The dialog's uploader, sending each file through the record's own access check.
-async function send(file, args, { signal, onProgress }) {
-	const target = state.value
-	if (isSample.value) return addSample(target, file)
-	if (!args.isPrivate) throw new Error("Files here are always private.")
-	const saved = await useFileUpload().upload(file, {
+async function sendFile(file, onProgress) {
+	if (isSample.value) return addSample({ name: file.name, size: file.size, url: URL.createObjectURL(file), is_image: file.type.startsWith("image/") })
+	const files = await useFileUpload().upload(file, {
 		upload_endpoint: `/api/method/${API}.add_attachment`,
 		params: { page: props.page, name: props.record },
-		signal,
-		onProgress: ({ loaded, total }) => onProgress(loaded, total),
+		onProgress: ({ percent }) => onProgress(percent),
 	})
-	// Files attached together answer in any order, each listing only what was saved by then.
-	const listed = new Set(saved.map((row) => row.id))
-	const others = (target.files || []).filter((row) => !listed.has(row.id))
-	target.files = [...saved, ...others].sort((a, b) => toTime(b.at) - toTime(a.at))
-	announceChange(`attached ${file.name}`)
-	return { file_url: fileUrl(props.page, props.record, saved[0].id) }
+	saved(files, file.name)
 }
 
-function addSample(target, file) {
-	const url = URL.createObjectURL(file)
-	target.files.unshift({
-		id: `sample-${crypto.randomUUID()}`,
-		name: file.name,
-		size: file.size,
-		at: new Date().toISOString(),
-		by_name: "You",
-		is_image: file.type.startsWith("image/"),
-		url,
-	})
-	announceChange(`attached ${file.name}`)
-	return { file_url: url }
+async function sendLink(url) {
+	if (isSample.value) return addSample({ name: url, link: url })
+	saved(await call(`${API}.add_link`, { page: props.page, name: props.record, url }), url)
 }
 
-const hrefOf = (row) => (isSample.value ? row.url : fileUrl(props.page, props.record, row.id))
+function saved(files, name) {
+	state.value.files = files
+	announceChange(`attached ${name}`)
+}
+
+// A deal has nowhere to send a file yet.
+function addSample(file) {
+	const sample = { id: `sample-${crypto.randomUUID()}`, at: new Date().toISOString(), by_name: "You", ...file }
+	state.value.files.unshift(sample)
+	announceChange(`attached ${file.name}`)
+}
+
+const hrefOf = (row) => row.link || (isSample.value ? row.url : fileUrl(props.page, props.record, row.id))
 
 // Images, PDFs, video and audio open over the page; anything else downloads.
 const canView = (name) => {
@@ -88,6 +78,7 @@ const canView = (name) => {
 }
 
 function open(row) {
+	if (row.link) return window.open(row.link, "_blank", "noopener")
 	if (!hrefOf(row)) return toast.info("This is a sample file.")
 	if (canView(row.name)) viewing.value = row
 	else download(row)
@@ -123,7 +114,13 @@ async function remove() {
 	<div class="flex flex-1 flex-col">
 		<div class="mb-3 mt-3 flex items-center justify-between gap-3 sm:mb-4 sm:mt-8">
 			<h2 class="flex h-8 items-center text-2xl-semibold text-ink-gray-8">Attachments</h2>
-			<Button v-if="rows.length" variant="solid" icon-left="lucide-paperclip" label="Attach file" @click="attaching = true" />
+			<Button
+				v-if="rows.length"
+				variant="solid"
+				icon-left="lucide-paperclip"
+				label="Attach file"
+				@click="attaching = true"
+			/>
 		</div>
 
 		<div v-if="state.error" class="flex flex-col items-start gap-2">
@@ -138,12 +135,12 @@ async function remove() {
 						<div class="flex min-w-0 flex-1 items-center gap-3">
 							<span class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-4 border border-outline-gray-2">
 								<img v-if="item.is_image" :src="hrefOf(item)" alt="" loading="lazy" class="size-full rounded-4 object-cover" />
-								<span v-else class="size-4 text-ink-gray-6" :class="fileIcon(item.name)" aria-hidden="true" />
+								<span v-else class="size-4 text-ink-gray-6" :class="item.link ? 'lucide-link' : fileIcon(item.name)" aria-hidden="true" />
 							</span>
 							<div class="flex min-w-0 flex-col items-start gap-1">
 								<span class="max-w-full truncate text-left text-base text-ink-gray-8" :title="item.name">{{ item.name }}</span>
 								<span class="max-w-full truncate text-sm text-ink-gray-5">
-									{{ formatFileSize(item.size) }} · {{ item.by_name }} · {{ timeAgo(toTime(item.at)) }}
+									{{ item.link ? 'Link' : formatFileSize(item.size) }} · {{ item.by_name }} · {{ timeAgo(toTime(item.at)) }}
 								</span>
 							</div>
 						</div>
@@ -170,7 +167,7 @@ async function remove() {
 			@action="attaching = true"
 		/>
 
-		<FileUploadDialog v-if="attaching" v-model:open="attaching" title="Attach files" multiple progress-mode="inline" :transport="send" />
+		<AttachDialog v-if="attaching" v-model:open="attaching" :send-file="sendFile" :send-link="sendLink" />
 
 		<Dialog :open="Boolean(viewing)" :title="viewing?.name" size="4xl" @update:open="!$event && (viewing = null)">
 			<template #default>
@@ -202,12 +199,3 @@ async function remove() {
 		</Dialog>
 	</div>
 </template>
-
-<style>
-/* The dialog has no option to leave these out: files here are always private, and the server
-   doesn't compress images. */
-[role="dialog"] button:is([aria-label="Private"], [aria-label="Optimize image"], [aria-label="Optimization on"]),
-[role="dialog"] button[aria-haspopup="menu"]:has(.lucide-lock, .lucide-globe) {
-	display: none;
-}
-</style>

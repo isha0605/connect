@@ -14,6 +14,11 @@ def add_attachment(page: str, name: str):
 
 
 @frappe.whitelist(methods=["POST"])
+def add_link(page: str, name: str, url: str):
+	return record_attachments.add_link(page, name, url)
+
+
+@frappe.whitelist(methods=["POST"])
 def remove_attachment(page: str, name: str, file: str):
 	return record_attachments.remove_attachment(page, name, file)
 

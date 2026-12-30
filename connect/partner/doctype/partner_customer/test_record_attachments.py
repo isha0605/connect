@@ -14,6 +14,7 @@ from connect.customer.doctype.customer_project.test_hiring import make_buyer, ma
 from connect.customer.doctype.project_quote.leads import get_lead
 from connect.partner.doctype.partner_customer.record_attachments import (
 	add_attachment,
+	add_link,
 	list_attachments,
 	open_attachment,
 	remove_attachment,
@@ -107,3 +108,14 @@ class TestRecordAttachments(IntegrationTestCase):
 
 		texts = [entry["text"] for entry in get_lead(self.lead)["lead"]["activity"] if entry["kind"] == "file"]
 		self.assertCountEqual(texts, ["attached scope.txt", "deleted scope.txt"])
+
+	def test_a_web_link_can_be_attached_and_nothing_else_as_one(self):
+		frappe.set_user(OWNER)
+		row = add_link("lead", self.lead, "https://example.com/docs/scope.pdf")[0]
+
+		self.assertEqual((row["name"], row["link"]), ("scope.pdf", "https://example.com/docs/scope.pdf"))
+		for url in ("javascript:alert(1)", "/private/files/other.pdf"):
+			self.assertRaises(frappe.ValidationError, add_link, "lead", self.lead, url)
+
+		frappe.set_user(BUYER)
+		self.assertRaises(frappe.PermissionError, add_link, "lead", self.lead, "https://example.com")
