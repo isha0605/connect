@@ -292,8 +292,8 @@ export default function setup(context) {
 		linkedLabel: computed(() => {
 			const c = customer.value
 			if (!c) return ""
-			if (isAwaitingApproval(c)) return "Waiting for your approval"
-			return c.linkedOn ? longDate(c.linkedOn) : "Linked"
+			if (isAwaitingApproval(c)) return "Not yet"
+			return c.linkedOn ? longDate(c.linkedOn) : "Yes"
 		}),
 		isDemo: computed(() => Boolean(customer.value?.isDemo && customer.value.sites.length)),
 		emailHref: computed(() => (customer.value?.email ? `mailto:${customer.value.email}` : "")),
