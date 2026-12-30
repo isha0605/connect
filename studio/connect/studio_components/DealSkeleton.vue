@@ -27,7 +27,8 @@ const CONTACT_WIDTHS = ["w-24", "w-40", "w-28"]
 					class="flex shrink-0 items-center gap-2 whitespace-nowrap text-base"
 					:class="index ? 'text-ink-gray-5' : 'text-ink-gray-8 shadow-[inset_0_-1px_var(--ink-gray-8)]'"
 				>
-					<span class="size-4" :class="tab.iconLeft" aria-hidden="true" />
+					<span v-if="typeof tab.iconLeft === 'string'" class="size-4" :class="tab.iconLeft" aria-hidden="true" />
+					<component :is="tab.iconLeft" v-else class="size-4" aria-hidden="true" />
 					{{ tab.label }}
 				</span>
 			</div>

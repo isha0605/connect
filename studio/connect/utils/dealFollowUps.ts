@@ -1,6 +1,6 @@
 import { computed, ref } from "vue"
 import { dialog, toast } from "frappe-ui"
-import { toDealFollowUps } from "@app/utils/partnerDeals"
+import { isDealClosed, toDealFollowUps } from "@app/utils/partnerDeals"
 import { FOLLOW_UP_MODES, emptyFollowUp, emptyMeeting, followUpValues, isoDay, meetingValues, toTime } from "@app/utils/partnerRecords"
 
 // A deal's Follow-ups tab: log, schedule, mark done, reschedule, edit and delete. Every change
@@ -133,7 +133,7 @@ export function useDealFollowUps({ data, myName, contact }) {
 	const followUps = computed(() => {
 		const rows = data.value?.follow_ups || []
 		const byId = new Map(rows.map((row) => [row.id, row]))
-		return toDealFollowUps(rows).map((card) => ({ ...card, menu: menuOf(byId.get(card.id), card.title) }))
+		return toDealFollowUps(rows, Boolean(data.value) && isDealClosed(data.value)).map((card) => ({ ...card, menu: menuOf(byId.get(card.id), card.title) }))
 	})
 
 	return {

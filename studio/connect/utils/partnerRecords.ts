@@ -40,13 +40,15 @@ export const FOLLOW_UP_ICONS = { Call: "lucide-phone", Demo: "lucide-presentatio
 export const FOLLOW_UP_MODES = Object.keys(FOLLOW_UP_ICONS).map((mode) => ({ label: mode, value: mode }))
 const ACTIVITY_ICONS = { created: "lucide-sparkles", change: "lucide-pencil", note: "lucide-link", help: "lucide-life-buoy" }
 
-// Consecutive changes by one person fold into one entry with "Show +N changes".
-function groupActivity(entries, longestGap = Infinity) {
+// Consecutive changes by one person fold into one entry with "Show +N changes". A change that
+// `standsAlone` never folds.
+function groupActivity(entries, longestGap = Infinity, standsAlone = (entry) => false) {
 	const groups = []
 	for (const entry of entries) {
 		const last = groups.at(-1)
 		const isNear = last && (last.rest.at(-1) || last).at - entry.at <= longestGap
-		if (entry.kind === "change" && last?.kind === "change" && last.by === entry.by && isNear) last.rest.push(entry)
+		const canFold = entry.kind === "change" && last?.kind === "change" && !standsAlone(entry) && !standsAlone(last)
+		if (canFold && last.by === entry.by && isNear) last.rest.push(entry)
 		else groups.push({ ...entry, rest: [] })
 	}
 	return groups
@@ -73,11 +75,12 @@ export function activityRows(entries, expanded) {
 }
 
 // Frappe CRM's timeline, used on the deal page: one person's changes made within 10 minutes of each
-// other fold into "Pragati made 3 changes over 5 minutes", and open into a line each.
+// other fold into "Pragati made 3 changes over 5 minutes", and open into a line each. A
+// stage change always keeps its own line: it is what people look for in a deal's history.
 const SAME_SITTING = 10 * 60000
 
 export function foldedActivityRows(entries, expanded) {
-	const groups = groupActivity(entries, SAME_SITTING)
+	const groups = groupActivity(entries, SAME_SITTING, (entry) => entry.field === "stage")
 	return groups.map((group, index) => {
 		const all = [group, ...group.rest]
 		// The oldest change's id, which stays the same when a new change joins the group.

@@ -1,8 +1,8 @@
-// One deal, the same shape as a lead: tabs (Activity, Follow-ups, Notes) and a docked panel of
+// One deal, the same shape as a lead: tabs (Activity, Data, Follow-ups, Notes) and a docked panel of
 // facts on the right. Messages is copied from the lead but hidden until messaging returns.
 // Reads a sample deal until the Deal record lands (issue 1): every change stays in the page.
 
-import { computed, nextTick, ref, watch } from "vue"
+import { computed, markRaw, nextTick, ref, watch } from "vue"
 import { dialog, toast } from "frappe-ui"
 import {
 	DEAL_HELP_TYPES,
@@ -26,16 +26,19 @@ import {
 	toActivityEntries,
 	toTime,
 } from "@app/utils/partnerRecords"
+import { STAGES_WITH_HOSTING, useDealData } from "@app/utils/dealData"
 import { useDealFollowUps } from "@app/utils/dealFollowUps"
 import { useConversation } from "@app/utils/partnerConversation"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
 import { withOwnerIcon } from "@app/utils/listFilters"
+import DetailsIcon from "@app/studio_components/DetailsIcon.vue"
 
 // Messaging comes back in the next release; until then the deal has no Messages tab.
 const SHOW_MESSAGES = false
 const TABS = [
 	{ value: "activity", label: "Activity", iconLeft: "lucide-sparkle" },
+	{ value: "data", label: "Data", iconLeft: markRaw(DetailsIcon) },
 	{ value: "followups", label: "Follow-ups", iconLeft: "lucide-phone" },
 	{ value: "notes", label: "Notes", iconLeft: "lucide-file-text" },
 	...(SHOW_MESSAGES ? [{ value: "messages", label: "Messages", iconLeft: "lucide-message-square" }] : []),
@@ -104,8 +107,10 @@ export default function setup(context) {
 
 	// ── Changes ─────────────────────────────────────────────────────────────
 	// Each change is kept on the sample deal and logged in its Activity, as the server will.
+	let logged = 0
 	function logActivity(entry) {
-		const id = `local-${Date.now()}`
+		// One save can log several entries in the same millisecond.
+		const id = `local-${Date.now()}-${logged++}`
 		data.value = { ...data.value, activity: [{ id, by: myName.value, at: new Date().toISOString(), ...entry }, ...data.value.activity] }
 	}
 
@@ -133,15 +138,33 @@ export default function setup(context) {
 			lostOpen.value = true
 			return
 		}
-		change("stage", "stage", stage, `Moved to ${stage}`)
+		if (STAGES_WITH_HOSTING.includes(stage)) {
+			stageMove.value = stage
+			stageMoveOpen.value = true
+			return
+		}
+		change("stage", "stage", stage, "Stage updated")
+	}
+
+	const { dealData, lastSaved, saveData, undoData, resetUndo } = useDealData({ data, logActivity })
+	const stageMoveOpen = ref(false)
+	const stageMove = ref("")
+
+	async function confirmStageMove({ dealValue, hosting, hostingReason, hostingReasonNote, hostingCost, notOnCloudReason, expectedClose }) {
+		await saveData({ deal_value: dealValue, hosting, hosting_cost: hostingCost, not_on_cloud_reason: notOnCloudReason, expected_close: expectedClose })
+		data.value = { ...data.value, hosting_reason: hostingReason, hosting_reason_note: hostingReasonNote }
+		resetUndo()
+		change("stage", "stage", stageMove.value, "Stage updated")
+		stageMoveOpen.value = false
 	}
 
 	// The dialog opens from a menu item that is gone by the time it closes, so focus would be lost.
 	const focusStage = () => document.querySelector('[data-component-id="de-stage-dot"]')?.closest("button")?.focus()
 
 	function confirmLost({ reason, note }) {
-		data.value = { ...data.value, lost_reason: reason, lost_note: note }
-		change("stage", "stage", "Lost")
+		const from = data.value.stage
+		data.value = { ...data.value, stage: "Lost", lost_reason: reason, lost_note: note }
+		logActivity({ kind: "change", field: "stage", from, to: "Lost", note: [lostReasonLabel(reason), note].filter(Boolean).join(" · ") })
 		lostOpen.value = false
 		toast.success("Marked as lost")
 	}
@@ -205,7 +228,7 @@ export default function setup(context) {
 	const activityEntries = computed(() =>
 		toActivityEntries([
 			...(data.value?.activity || []),
-			...followUpActivity(data.value?.follow_ups || []),
+			...followUpActivity(data.value?.follow_ups || [], closed.value),
 			...noteActivity(data.value?.notes || []),
 		]).sort((a, b) => b.at - a.at),
 	)
@@ -342,6 +365,8 @@ export default function setup(context) {
 			conversation.resetDraft()
 			noteOpen.value = false
 			helpOpen.value = false
+			stageMoveOpen.value = false
+			resetUndo()
 			// The last deal goes, so the next one shows as loading.
 			data.value = null
 			loading.value = true
@@ -377,7 +402,7 @@ export default function setup(context) {
 		setStage,
 		setOwner,
 		setProbability: (value) => value && change("probability", "probability", value, `Probability set to ${value}`),
-		setExpectedClose: (value) => change("expected_close", "expected close", value || ""),
+		setExpectedClose: (value) => saveData({ expected_close: value || "" }),
 		packOptions,
 		setPacks,
 		setImplementation: (value) => value && change("implementation", "implementation", value),
@@ -422,6 +447,13 @@ export default function setup(context) {
 		lostReasons: DEAL_LOST_REASONS,
 		confirmLost,
 		focusStage,
+		dealData,
+		lastSaved,
+		saveData,
+		undoData,
+		stageMoveOpen,
+		stageMove,
+		confirmStageMove,
 	}
 }
 
@@ -441,8 +473,6 @@ function toDeal(deal) {
 		id: deal.name,
 		title: deal.company,
 		stage: deal.stage,
-		lostReason: lostReasonLabel(deal.lost_reason),
-		lostNote: deal.lost_note,
 		probability: deal.probability || "",
 		expectedClose: deal.expected_close || "",
 		implementation: deal.implementation || "",
