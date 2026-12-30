@@ -18,7 +18,7 @@ export const STAGES = {
 export const BILLING = { Customer: "Customer pays", Partner: "Partner pays" }
 
 const CURRENCY_FORMAT = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 })
-const DAY_YEAR = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" })
+const DAY_YEAR = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short", year: "numeric" })
 
 export const money = (amount) => CURRENCY_FORMAT.format(amount)
 export const longDate = (value) => DAY_YEAR.format(new Date(String(value).replace(" ", "T")))
@@ -32,6 +32,8 @@ export const toCustomer = (row) => ({
 	email: row.email || "",
 	phone: row.phone || "",
 	industry: row.industry || "",
+	industries: row.industries || [],
+	size: row.size || "",
 	country: row.country || "",
 	source: row.source,
 	billing: row.billing_by,

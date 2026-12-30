@@ -4,7 +4,7 @@
 import frappe
 from frappe import _
 
-from connect.customer.doctype.customer_project.answers import answer_label
+from connect.customer.doctype.customer_project.answers import answer_label, company_size_label
 from connect.customer.doctype.customer_project.questions import get_partner_criteria
 from connect.customer.doctype.project_quote.project_quote import QUOTED_STATUSES
 
@@ -147,9 +147,8 @@ def _company_line(company) -> str:
 	""""Northwind · Chemical Manufacturing · 11 to 50 people", as Pragati's design reads."""
 	if not company:
 		return ""
-	size = answer_label("employees", company.company_size)
-	people = size and _("{0} people").format(size)
-	return " · ".join(filter(None, [company.customer_name, _listed(company.get_industries()), people]))
+	size = company_size_label(company.company_size)
+	return " · ".join(filter(None, [company.customer_name, _listed(company.get_industries()), size]))
 
 
 def _listed(values: list[str], joiner: str | None = None) -> str:
