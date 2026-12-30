@@ -3,6 +3,7 @@
 
 from io import BytesIO
 from unittest.mock import patch
+from urllib.parse import quote
 
 import frappe
 from frappe.core.doctype.file.utils import find_file_by_url
@@ -52,6 +53,14 @@ class TestRecordAttachments(IntegrationTestCase):
 		customer = frappe.db.get_value("Customer Team Member", {"user": BUYER}, "customer")
 		send_brief(project, customer, PARTNER)
 		return frappe.db.get_value("Project Quote", {"customer_project": project.name}, "lead")
+
+	def notes(self):
+		return frappe.get_all(
+			"Comment",
+			filters={"reference_name": self.lead, "comment_type": "Attachment"},
+			pluck="content",
+			order_by="creation asc",
+		)
 
 	def add(self, filename="scope.txt", content=b"Scope of work"):
 		builder = EnvironBuilder(method="POST", data={"file": (BytesIO(content), filename)})
@@ -103,7 +112,7 @@ class TestRecordAttachments(IntegrationTestCase):
 		frappe.set_user(OWNER)
 		name = self.add(filename="a" * 200 + ".txt")[0]["name"]
 
-		self.assertEqual((len(name), name[-4:]), (140, ".txt"))
+		self.assertEqual((len(name), name[-4:]), (134, ".txt"))
 
 	def test_a_damaged_pdf_says_why_it_was_refused(self):
 		frappe.set_user(OWNER)
@@ -254,3 +263,41 @@ class TestRecordAttachments(IntegrationTestCase):
 		frappe.set_user(OWNER)
 		self.assertEqual([row["id"] for row in list_attachments("customer", record)], [file])
 		self.assertEqual(remove_attachment("customer", record, file), [])
+
+	def test_a_long_or_quoted_name_can_be_attached_twice(self):
+		frappe.set_user(OWNER)
+		for name in ("q" * 136 + ".txt", "é" * 130 + ".txt", "Bob's scope.txt"):
+			self.add(name, b"first")
+			latest = self.add(name, b"second")[0]
+			self.assertTrue(latest["name"].endswith(".txt"))
+			# The note opens the file that was just added, not the earlier one of that name.
+			address = frappe.db.get_value("File", latest["id"], "file_url")
+			self.assertIn(quote(address), self.notes()[-1])
+
+	def test_a_name_with_folders_keeps_only_its_last_part(self):
+		frappe.set_user(OWNER)
+		self.assertEqual(self.add("../../etc/passwd.txt")[0]["name"], "passwd.txt")
+
+	def test_an_address_without_a_usable_host_is_refused(self):
+		frappe.set_user(OWNER)
+		for url in ("http://[abc", "https:///nohost", "https://exa mple.com/x"):
+			with self.assertRaises(frappe.ValidationError):
+				add_link("lead", self.lead, url)
+
+	def test_what_staff_attach_from_the_desk_stays_with_staff(self):
+		internal = frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": "internal review.txt",
+				"content": b"staff only",
+				"is_private": 1,
+				"attached_to_doctype": "Partner Lead",
+				"attached_to_name": self.lead,
+			}
+		).insert(ignore_permissions=True)
+
+		frappe.set_user(OWNER)
+		self.assertEqual(list_attachments("lead", self.lead), [])
+		with self.assertRaises(frappe.DoesNotExistError):
+			open_attachment("lead", self.lead, internal.name)
+		self.assertNotIn("internal review", str(get_lead(self.lead)["lead"]["activity"]))

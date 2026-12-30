@@ -234,9 +234,15 @@ export default function setup(context) {
 		openSections.value = { ...openSections.value, [key]: !openSections.value[key] }
 	}
 
-	// The Attachments tab says when a file is added or deleted, for the Activity tab.
-	window.addEventListener(FILES_CHANGED, load)
-	onScopeDispose(() => window.removeEventListener(FILES_CHANGED, load))
+	// The Attachments tab says when a file is added or deleted, for the Activity tab. A failed
+	// read leaves the page as it is: the file change itself went through.
+	async function refresh() {
+		const name = customerId.value
+		const result = await call("connect.api.partner_customers.get_customer", { name }).catch(() => null)
+		if (result && name === customerId.value) record.value = result.customer
+	}
+	window.addEventListener(FILES_CHANGED, refresh)
+	onScopeDispose(() => window.removeEventListener(FILES_CHANGED, refresh))
 
 	return {
 		myContext: useMyContext(),

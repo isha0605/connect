@@ -55,6 +55,11 @@ function remove(item) {
 	picked.value = picked.value.filter((other) => other.id !== item.id)
 }
 
+function removeAll() {
+	picked.value.forEach((item) => URL.revokeObjectURL(item.preview))
+	picked.value = []
+}
+
 function add(files) {
 	for (const file of files) {
 		const preview = file.type.startsWith("image/") ? URL.createObjectURL(file) : ""
@@ -238,7 +243,7 @@ async function attach() {
 					<Button v-if="mode !== 'files'" icon-left="lucide-arrow-left" label="Back to file upload" @click="back" />
 					<template v-else>
 						<Button icon-left="lucide-plus" label="Add more" :disabled="busy" @click="input.click()" />
-						<Button v-if="picked.length > 1" variant="ghost" label="Remove all" :disabled="busy" @click="picked = []" />
+						<Button v-if="picked.length > 1" variant="ghost" label="Remove all" :disabled="busy" @click="removeAll" />
 					</template>
 					<Button v-if="mode === 'camera' && !snapshot" label="Switch camera" @click="switchCamera" />
 					<Button v-if="mode === 'camera' && snapshot" label="Retake" @click="snapshot = ''" />

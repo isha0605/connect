@@ -11,7 +11,7 @@ import { announceChange, fileIcon, fileUrl, recordFiles } from "@app/utils/recor
 import { openFile } from "@app/utils/fileViewer"
 import { useMyContext } from "@app/utils/myContext"
 import { timeAgo, toTime } from "@app/utils/partnerRecords"
-import { formatFileSize } from "@app/utils/chatAttachments"
+import { formatFileSize, loadSizeLimit } from "@app/utils/chatAttachments"
 
 interface RecordAttachmentsProps {
 	page: "lead" | "customer" | "deal"
@@ -59,6 +59,7 @@ async function load() {
 		target.error = error?.messages?.[0] || "Couldn't load the files."
 	}
 }
+loadSizeLimit()
 watch(() => [props.page, props.record], load, { immediate: true })
 // The browser's Back button can move to another record with a dialog open; what was picked for
 // one record must not be sent to the next.

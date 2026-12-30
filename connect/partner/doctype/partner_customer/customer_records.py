@@ -1,6 +1,7 @@
 # Copyright (c) 2026, Isha and contributors
 # For license information, please see license.txt
 
+import re
 from html import unescape
 
 import frappe
@@ -98,6 +99,12 @@ def log_follow_up(
 	).insert(ignore_permissions=True)
 
 
+# Marks a File and its Activity notes as the team's own, apart from what staff attach in the Desk.
+TEAM_FILE = "connect_team_file"
+# Which File an Activity note is about.
+NOTED_FILE = re.compile(r"data-file=['\"]([^'\"]+)")
+
+
 def file_records(partner: str, customer: str) -> dict[str, list[str]]:
 	"""The records whose files are the partner's files on this customer: like notes, files added
 	on a lead show on the customer's page, and the other way round."""
@@ -149,12 +156,13 @@ def _file_entries(files: dict[str, list[str]]) -> list[dict]:
 					"reference_doctype": doctype,
 					"reference_name": ["in", names],
 					"comment_type": ["in", ["Attachment", "Attachment Removed"]],
+					"content": ["like", f"%{TEAM_FILE}%"],
 				},
 				fields=["name", "owner", "creation", "comment_type", "content", "reference_name"],
 			)
 	users = _user_names({comment.owner for comment in comments})
 	verbs = {"Attachment": _("attached {0}"), "Attachment Removed": _("deleted {0}")}
-	attached = _attached_files(files)
+	attached = {file.name: file for file in _attached_files(files)}
 	entries = []
 	for comment in comments:
 		file_name = unescape(strip_html(comment.content)).strip()
@@ -179,24 +187,15 @@ def _attached_files(records: dict[str, list[str]]) -> list:
 	return frappe.get_all(
 		"File",
 		filters={"attached_to_doctype": ["in", list(records)], "attached_to_name": ["in", names]},
-		fields=["name", "file_name", "file_url", "attached_to_name", "creation"],
+		fields=["name", "file_url"],
 	)
 
 
-def _file_of(comment, file_name: str, files: list) -> dict | None:
-	"""The File an "Attachment" comment was written for, if it's still there. The comment doesn't
-	name it, so it is the one on that record, by that name, made closest to that moment."""
-
-	def seconds_apart(file) -> float:
-		return abs((get_datetime(comment.creation) - get_datetime(file.creation)).total_seconds())
-
-	matches = [
-		file
-		for file in files
-		if file.attached_to_name == comment.reference_name and file.file_name == file_name
-	]
-	file = min(matches, key=seconds_apart, default=None)
-	if not file or seconds_apart(file) >= 5:
+def _file_of(comment, file_name: str, files: dict) -> dict | None:
+	"""The File the note was written for, if it's still there."""
+	noted = NOTED_FILE.search(comment.content)
+	file = files.get(noted.group(1)) if noted else None
+	if not file:
 		return None
 	link = file.file_url if file.file_url.startswith(("http://", "https://")) else None
 	return {"id": file.name, "name": file_name, "link": link}

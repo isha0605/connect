@@ -274,8 +274,14 @@ export default function setup(context) {
 	)
 
 	// The Attachments tab says when a file is added or deleted, for the Activity tab.
-	window.addEventListener(FILES_CHANGED, load)
-	onScopeDispose(() => window.removeEventListener(FILES_CHANGED, load))
+	// A failed read leaves the page as it is: the file change itself went through.
+	async function refresh() {
+		const name = leadId.value
+		const result = await call("connect.api.leads.get_lead", { name }).catch(() => null)
+		if (result && name === leadId.value) data.value = result.lead
+	}
+	window.addEventListener(FILES_CHANGED, refresh)
+	onScopeDispose(() => window.removeEventListener(FILES_CHANGED, refresh))
 
 	return {
 		myContext: useMyContext(),
