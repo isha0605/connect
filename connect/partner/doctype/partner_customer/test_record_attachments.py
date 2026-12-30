@@ -5,6 +5,7 @@ from io import BytesIO
 from unittest.mock import patch
 
 import frappe
+from frappe.core.doctype.file.utils import find_file_by_url
 from frappe.tests import IntegrationTestCase
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
@@ -56,15 +57,22 @@ class TestRecordAttachments(IntegrationTestCase):
 		with patch.object(frappe.local, "request", Request(builder.get_environ()), create=True):
 			return add_attachment("lead", self.lead)
 
+	def open_file(self, file):
+		request = Request(EnvironBuilder().get_environ())
+		with patch.object(frappe.local, "request", request, create=True):
+			response = open_attachment("lead", self.lead, file)
+		response.direct_passthrough = False
+		return response.get_data(), response.headers["Content-Disposition"]
+
 	def test_a_teammate_can_list_open_and_delete_a_file(self):
 		frappe.set_user(OWNER)
 		file = self.add()[0]
 
 		frappe.set_user(TEAMMATE)
 		self.assertEqual([row["name"] for row in list_attachments("lead", self.lead)], ["scope.txt"])
-		open_attachment("lead", self.lead, file["id"])
-		self.assertEqual(frappe.response.filecontent, b"Scope of work")
-		self.assertEqual(frappe.response.display_content_as, "attachment")
+		content, disposition = self.open_file(file["id"])
+		self.assertEqual(content, b"Scope of work")
+		self.assertTrue(disposition.startswith("attachment"))
 		self.assertEqual(remove_attachment("lead", self.lead, file["id"]), [])
 
 	def test_the_customer_and_other_partners_are_refused(self):
@@ -113,9 +121,71 @@ class TestRecordAttachments(IntegrationTestCase):
 		frappe.set_user(OWNER)
 		row = add_link("lead", self.lead, "https://example.com/docs/scope.pdf")[0]
 
-		self.assertEqual((row["name"], row["link"]), ("scope.pdf", "https://example.com/docs/scope.pdf"))
-		for url in ("javascript:alert(1)", "/private/files/other.pdf"):
+		self.assertEqual((row["name"], row["link"]), ("example.com · scope.pdf", "https://example.com/docs/scope.pdf"))
+		encoded = "https://example.com/share?q=a%26b&x=1%232"
+		self.assertEqual(add_link("lead", self.lead, encoded)[0]["link"], encoded)
+		own_file = frappe.utils.get_url("/private/files/other.pdf")
+		for url in ("javascript:alert(1)", "/private/files/other.pdf", own_file):
 			self.assertRaises(frappe.ValidationError, add_link, "lead", self.lead, url)
 
 		frappe.set_user(BUYER)
 		self.assertRaises(frappe.PermissionError, add_link, "lead", self.lead, "https://example.com")
+
+	def test_someone_removed_from_the_team_loses_the_files_they_added(self):
+		frappe.set_user(TEAMMATE)
+		file = self.add()[0]["id"]
+		link = add_link("lead", self.lead, "https://example.com/private")[0]["id"]
+		frappe.db.set_value("Connect Partner Member", {"user": TEAMMATE, "partner": PARTNER}, "is_removed", 1)
+
+		for name in (file, link):
+			for ptype in ("read", "delete"):
+				self.assertFalse(frappe.has_permission("File", ptype, name, user=TEAMMATE))
+		for user in (BUYER, OTHER_OWNER):
+			self.assertFalse(frappe.has_permission("File", "read", link, user=user))
+		self.assertTrue(frappe.has_permission("File", "read", file, user="Administrator"))
+		# The /private/files route asks File itself, not the has_permission hooks.
+		file_url = frappe.db.get_value("File", file, "file_url")
+		frappe.set_user(TEAMMATE)
+		self.assertIsNone(find_file_by_url(file_url))
+
+	def test_a_link_can_be_attached_where_public_uploads_are_limited(self):
+		frappe.db.set_single_value("System Settings", "only_allow_system_managers_to_upload_public_files", 1)
+		self.addCleanup(frappe.clear_cache)
+		frappe.set_user(OWNER)
+
+		for _ in range(2):
+			rows = add_link("lead", self.lead, "https://example.com/shared")
+
+		self.assertEqual([row["by_name"] for row in rows], [frappe.utils.get_fullname(OWNER)] * 2)
+		self.assertEqual(remove_attachment("lead", self.lead, rows[0]["id"])[0]["link"], "https://example.com/shared")
+
+	def test_names_keep_their_symbols_and_other_scripts(self):
+		frappe.set_user(OWNER)
+		file = self.add(filename="P&L <draft> योजना.txt")[0]
+
+		self.assertEqual(file["name"], "P&L (draft) योजना.txt")
+		self.assertIn("filename*=UTF-8''", self.open_file(file["id"])[1])
+		texts = [entry["text"] for entry in get_lead(self.lead)["lead"]["activity"] if entry["kind"] == "file"]
+		self.assertEqual(texts, ["attached P&L (draft) योजना.txt"])
+
+	def test_an_empty_file_says_why_it_was_refused(self):
+		frappe.set_user(OWNER)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "empty"):
+			self.add(content=b"")
+
+	def test_a_file_added_on_a_lead_shows_on_the_customers_page(self):
+		frappe.set_user(OWNER)
+		file = self.add()[0]["id"]
+
+		frappe.set_user("Administrator")
+		customer = frappe.db.get_value("Customer Team Member", {"user": BUYER}, "customer")
+		record = frappe.db.get_value("Partner Customer", {"partner": PARTNER, "customer": customer})
+		if not record:
+			record = frappe.get_doc(
+				{"doctype": "Partner Customer", "partner": PARTNER, "customer": customer}
+			).insert(ignore_permissions=True).name
+
+		frappe.set_user(OWNER)
+		self.assertEqual([row["id"] for row in list_attachments("customer", record)], [file])
+		self.assertEqual(remove_attachment("customer", record, file), [])

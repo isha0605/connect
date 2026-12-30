@@ -1,6 +1,8 @@
 # Copyright (c) 2026, Isha and contributors
 # For license information, please see license.txt
 
+from html import unescape
+
 import frappe
 from frappe import _
 from frappe.utils import get_datetime, strip_html
@@ -160,7 +162,7 @@ def _file_entries(files: dict[str, list[str]]) -> list[dict]:
 			"at": comment.creation,
 			"by": users.get(comment.owner) or comment.owner,
 			"kind": "file",
-			"text": verbs[comment.comment_type].format(strip_html(comment.content).strip()),
+			"text": verbs[comment.comment_type].format(unescape(strip_html(comment.content)).strip()),
 		}
 		for comment in comments
 	]

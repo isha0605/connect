@@ -25,4 +25,4 @@ def remove_attachment(page: str, name: str, file: str):
 
 @frappe.whitelist()
 def open_attachment(page: str, name: str, file: str):
-	record_attachments.open_attachment(page, name, file)
+	return record_attachments.open_attachment(page, name, file)

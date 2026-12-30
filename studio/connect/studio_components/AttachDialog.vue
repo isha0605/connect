@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Frappe CRM's "Attach" dialog (its FilesUploader, before it moved to the framework's), without
 // the public/private controls: files here are always private.
-import { Button, Dialog, ErrorMessage, Progress, TextInput, toast } from "frappe-ui"
-import { computed, nextTick, onBeforeUnmount, ref } from "vue"
+import { Button, Dialog, ErrorMessage, Progress, ScrollArea, TextInput, toast } from "frappe-ui"
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
 import { fileIcon } from "@app/utils/recordAttachments"
 import { formatFileSize } from "@app/utils/chatAttachments"
 
@@ -19,22 +19,40 @@ const picked = ref([])
 const busy = ref(false)
 const isDragging = ref(false)
 const input = ref(null)
+const linkField = ref(null)
 const link = ref("")
 const linkError = ref("")
 const video = ref(null)
 const snapshot = ref("")
 const facing = ref("environment")
 let stream = null
+// Counts camera starts, so one that was abandoned or replaced is dropped when it arrives.
+let cameraRun = 0
+// Closing mid-upload leaves the rest of the list unsent.
+let closed = false
 
 const hasCamera = Boolean(navigator.mediaDevices?.getUserMedia)
 const sources = computed(() =>
 	[
 		{ label: "Device", icon: "lucide-monitor", run: () => input.value.click() },
-		{ label: "Link", icon: "lucide-link", run: () => (mode.value = "link") },
+		{ label: "Link", icon: "lucide-link", run: showLink },
 		hasCamera && { label: "Camera", icon: "lucide-camera", run: startCamera },
 	].filter(Boolean),
 )
 const canAttach = computed(() => (mode.value === "link" ? link.value.trim() : picked.value.length))
+
+async function showLink() {
+	mode.value = "link"
+	await nextTick()
+	// After the clicked source button has gone, or focus falls back to the dialog's Close.
+	setTimeout(() => linkField.value?.querySelector("input")?.focus(), 50)
+}
+watch(link, () => (linkError.value = ""))
+
+function remove(item) {
+	URL.revokeObjectURL(item.preview)
+	picked.value = picked.value.filter((other) => other.id !== item.id)
+}
 
 function add(files) {
 	for (const file of files) {
@@ -57,21 +75,37 @@ function drop(event) {
 async function startCamera() {
 	mode.value = "camera"
 	snapshot.value = ""
+	const run = ++cameraRun
 	try {
-		stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing.value }, audio: false })
+		const opened = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing.value }, audio: false })
+		if (run !== cameraRun) return opened.getTracks().forEach((track) => track.stop())
+		stream = opened
 		await nextTick()
 		video.value.srcObject = stream
 	} catch {
+		if (run !== cameraRun) return
 		back()
 		toast.error("Couldn't open the camera.")
 	}
 }
 
 function stopCamera() {
+	cameraRun++
 	stream?.getTracks().forEach((track) => track.stop())
 	stream = null
 }
-onBeforeUnmount(stopCamera)
+
+// A file dropped beside the drop zone would otherwise open in the tab and leave the page.
+const keepDrop = (event) => event.preventDefault()
+window.addEventListener("dragover", keepDrop)
+window.addEventListener("drop", keepDrop)
+onBeforeUnmount(() => {
+	closed = true
+	stopCamera()
+	picked.value.forEach((item) => URL.revokeObjectURL(item.preview))
+	window.removeEventListener("dragover", keepDrop)
+	window.removeEventListener("drop", keepDrop)
+})
 
 function switchCamera() {
 	facing.value = facing.value === "environment" ? "user" : "environment"
@@ -80,6 +114,8 @@ function switchCamera() {
 }
 
 function capture() {
+	// No frame yet: there is nothing to capture.
+	if (!video.value.videoWidth) return
 	const canvas = document.createElement("canvas")
 	canvas.width = video.value.videoWidth
 	canvas.height = video.value.videoHeight
@@ -103,6 +139,7 @@ function back() {
 
 // One at a time; a file that fails stays in the list with its reason, to try again.
 async function attach() {
+	if (busy.value || !canAttach.value) return
 	busy.value = true
 	if (mode.value === "link") {
 		linkError.value = ""
@@ -114,14 +151,16 @@ async function attach() {
 		}
 	} else {
 		for (const item of [...picked.value]) {
+			if (closed) break
 			item.error = ""
 			item.progress = 0
 			try {
 				await props.sendFile(item.file, (percent) => (item.progress = percent))
-				picked.value = picked.value.filter((other) => other.id !== item.id)
+				remove(item)
 			} catch (error) {
 				item.progress = null
 				item.error = error?.messages?.[0] || error?.message || "Couldn't attach the file."
+				if (closed) toast.error(`${item.file.name}: ${item.error}`)
 			}
 		}
 		if (!picked.value.length) open.value = false
@@ -139,8 +178,8 @@ async function attach() {
 				@dragleave.prevent="isDragging = false"
 				@drop.prevent="drop"
 			>
-				<div v-if="mode === 'link'">
-					<TextInput v-model="link" placeholder="https://example.com" @keydown.enter="canAttach && attach()" />
+				<div v-if="mode === 'link'" ref="linkField">
+					<TextInput v-model="link" placeholder="https://example.com" @keydown.enter="attach" />
 					<ErrorMessage v-if="linkError" class="mt-2" :message="linkError" />
 				</div>
 				<div v-else-if="mode === 'camera'">
@@ -155,14 +194,16 @@ async function attach() {
 					<template v-else>
 						<p class="text-base">Drag &amp; Drop files here or upload from</p>
 						<div class="flex justify-center gap-4 text-center text-base">
-							<div v-for="source in sources" :key="source.label">
-								<Button size="md" :icon="source.icon" :label="source.label" @click="source.run" />
+							<!-- The word under an icon works too; the button's click bubbles up to here. -->
+							<div v-for="source in sources" :key="source.label" class="cursor-pointer" @click="source.run">
+								<Button size="md" :icon="source.icon" :label="source.label" />
 								<div class="mt-1" aria-hidden="true">{{ source.label }}</div>
 							</div>
 						</div>
 					</template>
 				</div>
-				<div v-else class="flex flex-col divide-y divide-outline-gray-1">
+				<ScrollArea v-else viewport-class="max-h-[50vh] [&>div]:!block">
+				<div class="flex flex-col divide-y divide-outline-gray-1">
 					<div v-for="item in picked" :key="item.id" class="flex items-center justify-between gap-2 py-3">
 						<div class="flex min-w-0 items-center gap-4">
 							<span class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-4 border border-outline-gray-2">
@@ -177,14 +218,15 @@ async function attach() {
 						</div>
 						<Progress v-if="item.progress !== null" class="w-24 shrink-0" size="sm" :value="item.progress" />
 						<Button
-							v-else
+							v-else-if="!busy"
 							variant="ghost"
 							icon="lucide-trash-2"
 							:label="`Remove ${item.file.name}`"
-							@click="picked = picked.filter((other) => other.id !== item.id)"
+							@click="remove(item)"
 						/>
 					</div>
 				</div>
+				</ScrollArea>
 			</div>
 		</template>
 		<template #actions>
