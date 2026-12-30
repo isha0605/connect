@@ -1,30 +1,17 @@
-// The partner's Leads, styled as Frappe CRM's list: views in the breadcrumb, quick filters with
-// Refresh, Filter, Sort and Columns, a full-width table and a footer with page size and count.
+// The partner's Leads, styled as Frappe CRM's list: quick filters with Refresh, Filter, Sort
+// and Columns, a full-width table and a footer with page size and count.
 // A row opens the lead's page. No Create: every lead here is a customer who sent the partner a
 // brief, with all the briefs they sent since.
 
 import { computed, onScopeDispose, ref } from "vue"
-import { PRM_STAGES, PROBABILITY, lastAt, leadTitle, ownerOptions, requirementBadge, requirementTooltip, stageColor } from "@app/utils/partnerLeads"
-import { matchesFilters } from "@app/utils/listFilters"
+import { toast } from "frappe-ui"
+import { PRM_STAGES, PROBABILITY, lastAt, leadTitle, ownerOptions, requirementBadge, requirementTooltip, stageColor, teamAndPastOwners } from "@app/utils/partnerLeads"
+import { dotIcon, isFilterSet, matchesFilters, withOwnerIcon } from "@app/utils/listFilters"
 import { clockOrDate } from "@app/utils/partnerRecords"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
 
-const VIEWS = [
-	{ label: "All leads", value: "all", icon: "lucide-list" },
-	{ label: "Mine", value: "mine", icon: "lucide-user" },
-]
-const IN_VIEW = {
-	all: () => true,
-	mine: (lead, me) => lead.owner === me,
-}
-const EMPTY_TITLES = { all: "No leads yet", mine: "None assigned to you" }
-const EMPTY_DESCRIPTIONS = {
-	all: "Briefs from customers show up here",
-	mine: "Leads assigned to you show up here",
-}
-
-const STAGE_OPTIONS = PRM_STAGES.map((stage) => ({ label: stage, value: stage }))
+const STAGE_OPTIONS = PRM_STAGES.map((stage) => ({ label: stage, value: stage, icon: dotIcon(stageColor(stage)) }))
 const PROBABILITY_ORDER = ["Hot", "Warm", "Cold", ""]
 const SORTS = [
 	{ value: "reply", label: "Last reply" },
@@ -43,13 +30,12 @@ const PAGE_SIZES = [20, 50, 100].map((n) => ({ label: String(n), value: n }))
 const asOptions = (values) => values.map((value) => ({ label: value, value }))
 
 // What the Filter button can filter on, and each lead's value for it.
-function filterFields(team) {
+function filterFields(owners) {
 	return [
 		{ fieldname: "project_name", label: "Lead", type: "text" },
-		{ fieldname: "company", label: "Company", type: "text" },
-		{ fieldname: "stage", label: "Stage", type: "select", options: asOptions(PRM_STAGES) },
+		{ fieldname: "stage", label: "Stage", type: "select", options: STAGE_OPTIONS },
 		{ fieldname: "communication_status", label: "Status", type: "select", options: asOptions(["Open", "Replied"]) },
-		{ fieldname: "owner", label: "Assigned to", type: "select", options: ownerOptions(team).slice(1) },
+		{ fieldname: "owner", label: "Assigned to", type: "select", options: ownerOptions(owners).slice(1).map(withOwnerIcon) },
 		{ fieldname: "probability", label: "Probability", type: "select", options: asOptions(PROBABILITY) },
 		{ fieldname: "updated", label: "Updated", type: "date" },
 	]
@@ -62,11 +48,9 @@ export default function setup(context) {
 
 	const leads = ref([])
 	const team = ref([])
-	const me = ref("")
 	const loading = ref(true)
 	const loadError = ref("")
 
-	const view = ref("all")
 	const query = ref("")
 	const stage = ref("")
 	const owner = ref("")
@@ -74,11 +58,10 @@ export default function setup(context) {
 	const sort = ref("reply")
 	const shownColumns = ref(COLUMNS.map((c) => c.key))
 	const pageSize = ref(20)
-	const refreshing = ref(false)
+
+	const owners = computed(() => teamAndPastOwners(team.value, leads.value))
 
 	const isShown = (key) => shownColumns.value.includes(key)
-	const currentView = computed(() => VIEWS.find((v) => v.value === view.value))
-	const viewMenu = VIEWS.map((v) => ({ label: v.label, icon: v.icon, onClick: () => (view.value = v.value) }))
 
 	const sortMenu = computed(() =>
 		SORTS.map((o) => ({ label: o.label, selected: sort.value === o.value, onClick: () => (sort.value = o.value) })),
@@ -94,11 +77,12 @@ export default function setup(context) {
 			const data = await call("connect.api.leads.list_leads")
 			leads.value = data.leads
 			team.value = data.team
-			me.value = data.me
 			loadError.value = ""
 		} catch (err) {
+			// A failed refresh keeps the rows already on the page.
+			if (leads.value.length) toast.error("Couldn't refresh your leads. Try again.")
 			// A Finance or Member login opening /leads by URL is told why.
-			loadError.value = err?.messages?.[0] || "Couldn't load your leads. Refresh to try again."
+			else loadError.value = err?.messages?.[0] || "Couldn't load your leads. Refresh to try again."
 		} finally {
 			loading.value = false
 		}
@@ -108,12 +92,6 @@ export default function setup(context) {
 	// A message in any lead's thread can change its status or stage, as a customer withdrawing a hire does.
 	context.socket?.on("connect_new_message", load)
 	onScopeDispose(() => context.socket?.off("connect_new_message", load))
-
-	async function refresh() {
-		refreshing.value = true
-		await load()
-		refreshing.value = false
-	}
 
 	// Only the business moves a row: newest reply first unless another sort is picked.
 	function compare(a, b) {
@@ -133,13 +111,12 @@ export default function setup(context) {
 	const rows = computed(() => {
 		const q = query.value.trim().toLowerCase()
 		return leads.value
-			.filter((lead) => IN_VIEW[view.value](lead, me.value))
 			.filter((lead) => matches(lead, q))
 			.sort(compare)
 			.map(toRow)
 	})
 	const page = computed(() => rows.value.slice(0, pageSize.value))
-	const isFiltered = computed(() => Boolean(query.value.trim() || stage.value || owner.value || filters.value.length))
+	const isFiltered = computed(() => Boolean(query.value.trim() || stage.value || owner.value || filters.value.some(isFilterSet)))
 
 	// Bold while a reply waits on you, as CRM bolds an unseen row.
 	function toRow(lead) {
@@ -171,16 +148,13 @@ export default function setup(context) {
 
 	return {
 		myContext: useMyContext(),
-		view,
-		currentView,
-		viewMenu,
 		query,
 		stage,
 		owner,
 		stageOptions: STAGE_OPTIONS,
-		ownerOptions: computed(() => ownerOptions(team.value)),
+		ownerOptions: computed(() => ownerOptions(owners.value).map(withOwnerIcon)),
 		filters,
-		filterFields: computed(() => filterFields(team.value)),
+		filterFields: computed(() => filterFields(owners.value)),
 		sortMenu,
 		sortLabel: computed(() => SORTS.find((o) => o.value === sort.value).label),
 		columns: COLUMNS,
@@ -189,8 +163,7 @@ export default function setup(context) {
 		isShown,
 		pageSize,
 		pageSizes: PAGE_SIZES,
-		refreshing,
-		refresh,
+		refresh: load,
 		page,
 		isFiltered,
 		clearFilters,
@@ -198,10 +171,10 @@ export default function setup(context) {
 		emptyTitle: computed(() => {
 			if (loading.value) return "Loading leads…"
 			if (loadError.value) return loadError.value
-			return isFiltered.value ? "No leads match" : EMPTY_TITLES[view.value]
+			return isFiltered.value ? "No leads match" : "No leads yet"
 		}),
 		emptyDescription: computed(() =>
-			loading.value || loadError.value || isFiltered.value ? "" : EMPTY_DESCRIPTIONS[view.value],
+			loading.value || loadError.value || isFiltered.value ? "" : "Briefs from customers show up here",
 		),
 		emptyIcon: "lucide-users",
 	}

@@ -28,19 +28,10 @@
         {
          "children": [
           {
-           "classes": [
-            "shrink-0",
-            "whitespace-nowrap",
-            "px-0.5",
-            "py-1",
-            "text-ink-gray-9"
-           ],
-           "componentId": "cu-crumb-root",
-           "componentName": "TextBlock",
+           "componentId": "cu-breadcrumbs",
+           "componentName": "Breadcrumbs",
            "componentProps": {
-            "fontSize": "text-lg-medium",
-            "tag": "span",
-            "text": "Customers"
+            "items": "{{ view === 'past' ? [{ label: 'Customers', route: '/customers' }, { label: 'Past projects' }] : [{ label: 'Customers' }] }}"
            }
           }
          ],
@@ -57,19 +48,6 @@
         },
         {
          "children": [
-          {
-           "componentId": "cu-view",
-           "componentName": "TabButtons",
-           "componentProps": {
-            "modelValue": {
-             "$type": "variable",
-             "name": "view"
-            },
-            "options": "{{ views }}",
-            "size": "sm"
-           },
-           "componentSlots": {}
-          },
           {
            "componentId": "cu-demo-tip",
            "componentName": "Tooltip",
@@ -127,7 +105,10 @@
               {
                "classes": [
                 "w-full",
-                "sm:w-56"
+                "sm:w-auto",
+                "sm:min-w-40",
+                "sm:max-w-56",
+                "sm:flex-1"
                ],
                "componentId": "cu-search",
                "componentName": "ListSearch",
@@ -166,16 +147,16 @@
                 "w-[calc(50%-0.25rem)]",
                 "sm:w-44"
                ],
-               "componentId": "cu-pays",
+               "componentId": "cu-owner",
                "componentName": "ListQuickFilter",
                "blockName": "ListQuickFilter",
                "componentProps": {
-                "label": "Who pays",
+                "label": "Assigned to",
                 "modelValue": {
                  "$type": "variable",
-                 "name": "pays"
+                 "name": "owner"
                 },
-                "options": "{{ paysOptions }}"
+                "options": "{{ ownerOptions }}"
                },
                "componentSlots": {},
                "isCustomVueComponent": true
@@ -222,7 +203,6 @@
                "componentProps": {
                 "aria-label": "Refresh",
                 "icon": "lucide-refresh-ccw",
-                "loading": "{{ refreshing }}",
                 "tooltip": "Refresh"
                }
               },
@@ -430,7 +410,7 @@
                          "componentProps": {
                           "fontSize": "text-sm",
                           "tag": "span",
-                          "text": "Owner"
+                          "text": "Assigned to"
                          }
                         }
                        ],
@@ -693,6 +673,32 @@
                              "visibilityCondition": "item.ownerName"
                             },
                             {
+                             "componentId": "cu-c-owner-none",
+                             "componentName": "container",
+                             "originalElement": "div",
+                             "classes": [
+                              "flex",
+                              "size-5",
+                              "shrink-0",
+                              "items-center",
+                              "justify-center"
+                             ],
+                             "visibilityCondition": "!item.ownerName",
+                             "children": [
+                              {
+                               "componentId": "cu-c-owner-none-icon",
+                               "componentName": "Icon",
+                               "componentProps": {
+                                "icon": "lucide-circle-dashed"
+                               },
+                               "classes": [
+                                "size-4",
+                                "text-ink-gray-5"
+                               ]
+                              }
+                             ]
+                            },
+                            {
                              "baseStyles": {
                               "color": "{{ item.ownerName ? 'var(--ink-gray-7)' : 'var(--ink-gray-5)' }}"
                              },
@@ -704,7 +710,7 @@
                              "componentProps": {
                               "fontSize": "text-base",
                               "tag": "span",
-                              "text": "{{ item.ownerName || '\u2014' }}"
+                              "text": "{{ item.ownerName || 'Unassigned' }}"
                              }
                             }
                            ],
@@ -1014,5 +1020,5 @@
  "resources": [],
  "route": "/customers",
  "studio_app": "connect",
- "modified": "2026-12-23 14:56:01.435561"
+ "modified": "2026-12-29 15:04:59.241099"
 }

@@ -28,101 +28,14 @@
         {
          "children": [
           {
-           "classes": [
-            "shrink-0",
-            "cursor-pointer",
-            "whitespace-nowrap",
-            "rounded",
-            "px-0.5",
-            "py-1",
-            "text-ink-gray-5",
-            "transition-colors",
-            "hover:text-ink-gray-7"
-           ],
-           "componentEvents": {
-            "click": {
-             "action": "Run Script",
-             "event": "click",
-             "script": "router.push('/leads')"
-            }
-           },
-           "componentId": "ld-crumb-root",
-           "componentName": "TextBlock",
+           "componentId": "ld-breadcrumbs",
+           "componentName": "Breadcrumbs",
            "componentProps": {
-            "fontSize": "text-lg-medium",
-            "tag": "span",
-            "text": "Leads"
-           }
-          },
-          {
-           "classes": [
-            "mx-0.5",
-            "text-ink-gray-4"
-           ],
-           "componentId": "ld-crumb-slash",
-           "componentName": "TextBlock",
-           "componentProps": {
-            "fontSize": "text-base",
-            "tag": "span",
-            "text": "/"
-           }
-          },
-          {
-           "children": [
-            {
-             "classes": [
-              "text-nowrap"
-             ],
-             "componentId": "ld-view-btn",
-             "componentName": "Button",
-             "componentProps": {
-              "aria-label": "{{ currentView.label }}",
-              "iconRight": "lucide-chevron-down",
-              "variant": "ghost"
-             },
-             "componentSlots": {
-              "default": {
-               "parentBlockId": "ld-view-btn",
-               "slotContent": [
-                {
-                 "baseStyles": {
-                  "lineHeight": "1.15"
-                 },
-                 "classes": [
-                  "text-ink-gray-8"
-                 ],
-                 "componentId": "ld-view-label",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-base",
-                  "tag": "span",
-                  "text": "{{ currentView.label }}"
-                 }
-                }
-               ]
-              },
-              "prefix": {
-               "parentBlockId": "ld-view-btn",
-               "slotContent": [
-                {
-                 "classes": [
-                  "size-4"
-                 ],
-                 "componentId": "ld-view-icon",
-                 "componentName": "Icon",
-                 "componentProps": {
-                  "icon": "{{ currentView.icon }}"
-                 }
-                }
-               ]
-              }
+            "items": [
+             {
+              "label": "Leads"
              }
-            }
-           ],
-           "componentId": "ld-view-menu",
-           "componentName": "Dropdown",
-           "componentProps": {
-            "options": "{{ viewMenu }}"
+            ]
            }
           }
          ],
@@ -172,7 +85,10 @@
             {
              "classes": [
               "w-full",
-              "sm:w-56"
+              "sm:w-auto",
+              "sm:min-w-40",
+              "sm:max-w-56",
+              "sm:flex-1"
              ],
              "componentId": "ld-search",
              "componentName": "ListSearch",
@@ -267,7 +183,6 @@
              "componentProps": {
               "aria-label": "Refresh",
               "icon": "lucide-refresh-ccw",
-              "loading": "{{ refreshing }}",
               "tooltip": "Refresh"
              }
             },
@@ -725,6 +640,32 @@
                          "visibilityCondition": "item.ownerName"
                         },
                         {
+                         "componentId": "ld-c-owner-none",
+                         "componentName": "container",
+                         "originalElement": "div",
+                         "classes": [
+                          "flex",
+                          "size-5",
+                          "shrink-0",
+                          "items-center",
+                          "justify-center"
+                         ],
+                         "visibilityCondition": "!item.ownerName",
+                         "children": [
+                          {
+                           "componentId": "ld-c-owner-none-icon",
+                           "componentName": "Icon",
+                           "componentProps": {
+                            "icon": "lucide-circle-dashed"
+                           },
+                           "classes": [
+                            "size-4",
+                            "text-ink-gray-5"
+                           ]
+                          }
+                         ]
+                        },
+                        {
                          "baseStyles": {
                           "color": "{{ item.ownerName ? 'var(--ink-gray-7)' : 'var(--ink-gray-5)' }}"
                          },
@@ -949,5 +890,5 @@
  "resources": [],
  "route": "/leads",
  "studio_app": "connect",
- "modified": "2026-12-23 14:56:01.434495"
+ "modified": "2026-12-29 15:53:49.007991"
 }
