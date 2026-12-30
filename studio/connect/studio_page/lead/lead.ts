@@ -10,6 +10,7 @@ import { LOST_REASONS, PRM_STAGES, PROBABILITY, isClosed, leadTitle, ownerOption
 import {
 	FOLLOW_UP_MODES,
 	activityRows,
+	companyRows,
 	copyText,
 	emptyFollowUp,
 	followUpValues,
@@ -18,6 +19,7 @@ import {
 	toNoteRows,
 } from "@app/utils/partnerRecords"
 import { revealLatestMessage, useConversation } from "@app/utils/partnerConversation"
+import { useSidePanel } from "@app/utils/sidePanel"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
 
@@ -158,7 +160,12 @@ export default function setup(context) {
 	watch([tab, loading], ([current, busy]) => {
 		if (current === "messages" && !busy) revealLatestMessage("le-msg")
 	})
-	const sideOpen = ref(false)
+	const { sideOpen, openSide, closeSide } = useSidePanel({
+		panel: "le-aside",
+		openButton: "le-details-btn",
+		closeButton: "le-aside-close",
+		page: "le-timeline",
+	})
 
 	// ── Messages ────────────────────────────────────────────────────────────
 	const conversation = useConversation({
@@ -242,21 +249,10 @@ export default function setup(context) {
 	}
 
 	// ── The panel ───────────────────────────────────────────────────────────
-	const openSections = ref({ lead: true, project: true, company: true })
+	const openSections = ref({ lead: true, project: true, company: true, contact: true })
 	function toggleSection(key) {
 		openSections.value = { ...openSections.value, [key]: !openSections.value[key] }
 	}
-
-	const companyRows = computed(() => {
-		const company = lead.value?.company
-		if (!company) return []
-		return [
-			{ label: "Name", value: company.name },
-			{ label: "Contact", value: company.contact },
-			{ label: "Email", value: company.email },
-			{ label: "Phone", value: company.phone },
-		].filter((row) => row.value)
-	})
 
 	const ownerChoices = computed(() => ownerOptions(team.value))
 
@@ -303,8 +299,8 @@ export default function setup(context) {
 		tab,
 		tabs: TABS,
 		sideOpen,
-		openSide: () => (sideOpen.value = true),
-		closeSide: () => (sideOpen.value = false),
+		openSide,
+		closeSide,
 		companyLabel: computed(() => lead.value?.company?.name || data.value?.company || ""),
 		...conversation,
 		followUps: computed(() => toFollowUpRows(data.value?.follow_ups || [])),
@@ -325,7 +321,7 @@ export default function setup(context) {
 		addNote,
 		openSections,
 		toggleSection,
-		companyRows,
+		companyRows: computed(() => (lead.value ? companyRows(lead.value.companyFacts) : [])),
 		emailHref: computed(() => (lead.value?.company?.email ? `mailto:${lead.value.company.email}` : "")),
 		emailTooltip: computed(() => `Email ${lead.value?.company?.contact || ""}`),
 		copyLink: () => copyText(window.location.href, toast, "Link copied"),
@@ -344,6 +340,7 @@ function toLead(lead) {
 		title: leadTitle(lead),
 		project: lead.project_name,
 		projectRows: lead.project_rows,
+		companyFacts: lead.company_facts,
 		requirementCard: lead.requirement_card,
 		stage: lead.stage,
 		// The customer's own reasons when their decline lost the lead, else the lead's lost reason.

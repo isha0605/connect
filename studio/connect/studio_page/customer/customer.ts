@@ -19,6 +19,7 @@ import {
 import {
 	FOLLOW_UP_MODES,
 	activityRows,
+	companyRows,
 	copyText,
 	emptyFollowUp,
 	followUpValues,
@@ -27,18 +28,10 @@ import {
 	toNoteRows,
 } from "@app/utils/partnerRecords"
 import { revealLatestMessage, useConversation } from "@app/utils/partnerConversation"
+import { useSidePanel } from "@app/utils/sidePanel"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
 
-const CONTACT_FIELDS = [
-	{ key: "contact", label: "Name", type: "text" },
-	{ key: "email", label: "Email", type: "email" },
-	{ key: "phone", label: "Phone", type: "tel" },
-]
-const DETAIL_FIELDS = [
-	{ key: "industry", label: "Industry", type: "text" },
-	{ key: "country", label: "Country", type: "text" },
-]
 // A linked customer moves between these by hand; Awaiting approval only leaves through Approve link.
 const LINKED_STAGES = Object.keys(STAGES).filter((stage) => stage !== AWAITING_APPROVAL)
 
@@ -86,20 +79,19 @@ export default function setup(context) {
 
 	// ── Top bar: owner, stage and Approve link ──────────────────────────────
 	const isWaiting = computed(() => Boolean(customer.value && isAwaitingApproval(customer.value)))
-	const stageMenu = computed(() =>
-		LINKED_STAGES.map((stage) => ({
-			label: stage,
-			onClick: () => stage !== customer.value.stage && save({ stage }, `Moved to ${stage}`),
-		})),
+	const ownerOptions = computed(() =>
+		team.value.map((member) => ({ label: member.full_name || member.user, value: member.user })),
 	)
-	const ownerMenu = computed(() =>
-		team.value.map((member) => ({
-			label: member.full_name || member.user,
-			onClick: () =>
-				member.user !== customer.value.owner &&
-				save({ assigned_to: member.user }, `Assigned to ${member.full_name || member.user}`),
-		})),
-	)
+
+	function setStage(stage) {
+		if (stage !== customer.value.stage) save({ stage }, `Moved to ${stage}`)
+	}
+
+	function setOwner(user) {
+		if (user === customer.value.owner) return
+		const owner = ownerOptions.value.find((option) => option.value === user)
+		save({ assigned_to: user }, `Assigned to ${owner.label}`)
+	}
 
 	const approving = ref(false)
 	async function approve() {
@@ -135,6 +127,7 @@ export default function setup(context) {
 	const hasThread = computed(() => Boolean(record.value?.thread))
 	watch(customerId, () => {
 		tab.value = "sites"
+		sideOpen.value = false
 		conversation.resetDraft()
 	})
 	const tabs = [
@@ -227,21 +220,14 @@ export default function setup(context) {
 		toast.success("Note added")
 	}
 
-	// ── Side panel: the customer's details come from their Connect account ─
-	const draft = ref({})
-	watch(
-		customer,
-		(value) => (draft.value = value ? Object.fromEntries([...CONTACT_FIELDS, ...DETAIL_FIELDS].map((f) => [f.key, value[f.key] || ""])) : {}),
-		{ immediate: true },
-	)
-
-	function commit(key) {
-		const current = customer.value[key] || ""
-		if (draft.value[key].trim() !== current) toast.info("Their details come from their Connect account.")
-		draft.value[key] = current
-	}
-
-	const openSections = ref({ contact: true, details: true, billing: true })
+	// ── Side panel ──────────────────────────────────────────────────────────
+	const { sideOpen, openSide, closeSide } = useSidePanel({
+		panel: "cd-aside",
+		openButton: "cd-details-btn",
+		closeButton: "cd-aside-close",
+		page: "cd-record",
+	})
+	const openSections = ref({ customer: true, billing: true, company: true, contact: true })
 	function toggleSection(key) {
 		openSections.value = { ...openSections.value, [key]: !openSections.value[key] }
 	}
@@ -254,8 +240,15 @@ export default function setup(context) {
 		ownerName: computed(() => customer.value?.ownerName || "Assign"),
 		hasOwner: computed(() => Boolean(customer.value?.owner)),
 		stageLabel: computed(() => customer.value?.stage || ""),
-		stageMenu,
-		ownerMenu,
+		stageMenu: LINKED_STAGES.map((stage) => ({ label: stage, onClick: () => setStage(stage) })),
+		ownerMenu: computed(() =>
+			ownerOptions.value.map((option) => ({ label: option.label, onClick: () => setOwner(option.value) })),
+		),
+		stageOptions: LINKED_STAGES.map((stage) => ({ label: stage, value: stage })),
+		ownerOptions,
+		ownerValue: computed(() => customer.value?.owner || ""),
+		setStage,
+		setOwner,
 		isWaiting,
 		approving,
 		approve,
@@ -287,20 +280,20 @@ export default function setup(context) {
 		openNote,
 		closeNote: () => (noteOpen.value = false),
 		addNote,
-		draft,
-		commit,
-		contactFields: CONTACT_FIELDS,
-		detailFields: DETAIL_FIELDS,
+		sideOpen,
+		openSide,
+		closeSide,
 		openSections,
 		toggleSection,
+		companyRows: computed(() => (customer.value ? companyRows(customer.value) : [])),
 		sourceLabel: computed(() => customer.value?.source || ""),
 		mrrLabel: computed(() => (customer.value?.mrr ? money(customer.value.mrr) : "—")),
 		whoPaysLabel: computed(() => BILLING[customer.value?.billing] || "—"),
 		linkedLabel: computed(() => {
 			const c = customer.value
 			if (!c) return ""
-			if (isAwaitingApproval(c)) return "Waiting for your approval"
-			return c.linkedOn ? longDate(c.linkedOn) : "Linked"
+			if (isAwaitingApproval(c)) return "Not yet"
+			return c.linkedOn ? longDate(c.linkedOn) : "Yes"
 		}),
 		isDemo: computed(() => Boolean(customer.value?.isDemo && customer.value.sites.length)),
 		emailHref: computed(() => (customer.value?.email ? `mailto:${customer.value.email}` : "")),
