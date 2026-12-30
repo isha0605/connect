@@ -7,14 +7,13 @@
 import { computed, ref } from "vue"
 import { toast } from "frappe-ui"
 import { BILLING, STAGES, approveLink, isAwaitingApproval, money, toCustomer } from "@app/utils/partnerCustomers"
-import { matchesFilters } from "@app/utils/listFilters"
+import { ownerOptions, teamAndPastOwners } from "@app/utils/partnerLeads"
+import { dotIcon, isFilterSet, matchesFilters, withOwnerIcon } from "@app/utils/listFilters"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
 
-const STAGE_CHOICES = Object.keys(STAGES).map((stage) => ({ label: stage, value: stage }))
-const STAGE_OPTIONS = [{ label: "Any stage", value: "" }, ...STAGE_CHOICES]
-const BILLING_CHOICES = Object.entries(BILLING).map(([value, label]) => ({ label, value }))
-const PAYS_OPTIONS = [{ label: "Anyone pays", value: "" }, ...BILLING_CHOICES]
+const STAGE_OPTIONS = Object.keys(STAGES).map((stage) => ({ label: stage, value: stage, icon: dotIcon(STAGES[stage].color) }))
+const PAYS_OPTIONS = Object.entries(BILLING).map(([value, label]) => ({ label, value }))
 const SORTS = [
 	{ value: "name", label: "Name" },
 	{ value: "mrr", label: "MRR" },
@@ -24,20 +23,20 @@ const COLUMNS = [
 	{ key: "contact", label: "Contact", width: "minmax(0,1fr)" },
 	{ key: "stage", label: "Stage", width: "10rem" },
 	{ key: "pays", label: "Who pays", width: "8rem" },
-	{ key: "owner", label: "Owner", width: "10rem" },
+	{ key: "owner", label: "Assigned to", width: "10rem" },
 	{ key: "sites", label: "Sites", width: "5rem" },
 	{ key: "mrr", label: "MRR", width: "7rem" },
 ]
 const PAGE_SIZES = [20, 50, 100].map((n) => ({ label: String(n), value: n }))
 
-// What the Filter button can filter on. Owners are whoever owns a customer on the list.
+// What the Filter button can filter on.
 function filterFields(owners) {
 	return [
 		{ fieldname: "name", label: "Customer", type: "text" },
 		{ fieldname: "contact", label: "Contact", type: "text" },
-		{ fieldname: "stage", label: "Stage", type: "select", options: STAGE_CHOICES },
-		{ fieldname: "billing", label: "Who pays", type: "select", options: BILLING_CHOICES },
-		{ fieldname: "ownerName", label: "Owner", type: "select", options: owners.map((name) => ({ label: name, value: name })) },
+		{ fieldname: "stage", label: "Stage", type: "select", options: STAGE_OPTIONS },
+		{ fieldname: "billing", label: "Who pays", type: "select", options: PAYS_OPTIONS },
+		{ fieldname: "owner", label: "Assigned to", type: "select", options: ownerOptions(owners).slice(1).map(withOwnerIcon) },
 	]
 }
 
@@ -59,71 +58,62 @@ export default function setup(context) {
 
 	const query = ref("")
 	const stage = ref("")
-	const pays = ref("")
+	const owner = ref("")
 	const filters = ref([])
 	const sort = ref("name")
 	const shownColumns = ref(COLUMNS.map((c) => c.key))
 	const pageSize = ref(20)
-	const refreshing = ref(false)
 	const customers = ref([])
+	const team = ref([])
+
+	const owners = computed(() => teamAndPastOwners(team.value, customers.value.map((c) => ({ owner: c.owner, owner_name: c.ownerName }))))
 
 	const isShown = (key) => shownColumns.value.includes(key)
 	const sortMenu = computed(() =>
 		SORTS.map((o) => ({ label: o.label, selected: sort.value === o.value, onClick: () => (sort.value = o.value) })),
 	)
-	const columnsMenu = computed(() =>
-		COLUMNS.map((c) => ({ label: c.label, selected: isShown(c.key), onClick: () => toggleColumn(c.key) })),
-	)
 	const sortLabel = computed(() => SORTS.find((o) => o.value === sort.value).label)
-
-	function toggleColumn(key) {
-		shownColumns.value = isShown(key) ? shownColumns.value.filter((k) => k !== key) : [...shownColumns.value, key]
-	}
 
 	const gridColumns = computed(() => ({
 		base: ["minmax(0,1fr)", "auto", "2rem"],
 		md: ["minmax(0,1.5fr)", ...COLUMNS.filter((c) => isShown(c.key)).map((c) => c.width), "2rem"],
 	}))
 
-	// A Member opening /customers by URL sees why instead of an empty list.
-	const noAccess = ref("")
-	// Only the first load: Refresh keeps the rows and shows its own spinner.
+	const loadError = ref("")
+	// Only the first load: Refresh keeps the rows.
 	const loading = ref(true)
 	async function load() {
 		try {
 			const data = await context.call("connect.api.partner_customers.list_customers")
 			customers.value = data.customers.map(toCustomer)
+			team.value = data.team
+			loadError.value = ""
 		} catch (err) {
-			if (err?.exc_type === "PermissionError") noAccess.value = err.messages?.[0] || "You can't see customers."
-			else toast.error("Couldn't load your customers.")
+			// A failed refresh keeps the rows already on the page.
+			if (customers.value.length) toast.error("Couldn't refresh your customers. Try again.")
+			// A Member opening /customers by URL is told why.
+			else loadError.value = err?.messages?.[0] || "Couldn't load customers. Refresh to try again."
 		} finally {
 			loading.value = false
 		}
 	}
 	load()
 
-	async function refresh() {
-		refreshing.value = true
-		await load()
-		refreshing.value = false
-	}
-
 	const rank = (customer) => (isAwaitingApproval(customer) ? 0 : 1)
 	const allRows = computed(() =>
 		[...customers.value].sort((a, b) => rank(a) - rank(b) || bySort[sort.value](a, b)).map(toRow),
 	)
-	const owners = computed(() => [...new Set(allRows.value.map((row) => row.ownerName).filter(Boolean))].sort())
 
 	const rows = computed(() => {
 		const q = query.value.trim().toLowerCase()
 		return allRows.value
 			.filter((c) => matchesQuery(q, c.name, c.contact))
 			.filter((c) => !stage.value || c.stage === stage.value)
-			.filter((c) => !pays.value || c.billing === pays.value)
+			.filter((c) => !owner.value || (owner.value === "none" ? !c.owner : c.owner === owner.value))
 			.filter((c) => matchesFilters(c, filters.value))
 	})
 	const page = computed(() => rows.value.slice(0, pageSize.value))
-	const isFiltered = computed(() => Boolean(query.value.trim() || stage.value || pays.value || filters.value.length))
+	const isFiltered = computed(() => Boolean(query.value.trim() || stage.value || owner.value || filters.value.some(isFilterSet)))
 	const footerCount = computed(() => `${page.value.length} of ${rows.value.length}`)
 
 	// Everything a row shows, worked out once so the template only reads fields.
@@ -155,7 +145,7 @@ export default function setup(context) {
 	function clearFilters() {
 		query.value = ""
 		stage.value = ""
-		pays.value = ""
+		owner.value = ""
 		filters.value = []
 	}
 
@@ -164,30 +154,31 @@ export default function setup(context) {
 		view,
 		query,
 		stage,
-		pays,
+		owner,
 		stageOptions: STAGE_OPTIONS,
-		paysOptions: PAYS_OPTIONS,
+		ownerOptions: computed(() => ownerOptions(owners.value).map(withOwnerIcon)),
 		filters,
 		filterFields: computed(() => filterFields(owners.value)),
 		sortMenu,
 		sortLabel,
-		columnsMenu,
+		columns: COLUMNS,
+		shownColumns,
 		gridColumns,
 		isShown,
 		pageSize,
 		pageSizes: PAGE_SIZES,
-		refreshing,
-		refresh,
+		refresh: load,
 		page,
 		isFiltered,
 		clearFilters,
 		footerCount,
 		emptyTitle: computed(() => {
 			if (loading.value) return "Loading customers…"
-			return noAccess.value || (isFiltered.value ? "No customers match" : "No customers yet")
+			if (loadError.value) return loadError.value
+			return isFiltered.value ? "No customers match" : "No customers yet"
 		}),
 		emptyDescription: computed(() =>
-			loading.value || noAccess.value || isFiltered.value
+			loading.value || loadError.value || isFiltered.value
 				? ""
 				: "Customers who link with you show up here",
 		),

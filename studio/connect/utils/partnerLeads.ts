@@ -23,8 +23,19 @@ export const lastAt = (lead) => toTime(lead.last_message_at)
 // without a CRM user is marked: they can't take a lead until they're on the CRM.
 export const ownerOptions = (team) => [
 	{ label: "Unassigned", value: "none" },
-	...team.map((member) => ({ label: ownerLabel(member), value: member.user })),
+	...team.map((member) => ({ label: ownerLabel(member), value: member.user, isPast: member.is_past })),
 ]
+
+// The team, then anyone who left it but still has one of these records: a list's filters offer both.
+// Assigning offers only the team. A record here is { owner, owner_name }.
+export function teamAndPastOwners(team, records) {
+	const users = new Set(team.map((member) => member.user))
+	const past = new Map()
+	for (const { owner, owner_name } of records) {
+		if (owner && !users.has(owner)) past.set(owner, { user: owner, full_name: owner_name, is_past: true })
+	}
+	return [...team, ...past.values()]
+}
 
 const ownerLabel = (member) => {
 	const name = member.full_name || member.user
