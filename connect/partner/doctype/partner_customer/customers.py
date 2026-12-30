@@ -10,6 +10,7 @@ from connect.customer.doctype.project_quote.leads import lead_messages, partner_
 from connect.partner.central_billing import customer_billing
 from connect.partner.doctype.partner_customer.customer_records import (
 	activity_of,
+	file_records,
 	add_note,
 	follow_ups_of,
 	log_follow_up,
@@ -58,7 +59,7 @@ def get_customer(name: str) -> dict:
 			**_customer_dict(row, customer_billing([row])[row.name]),
 			"notes": notes_of(row.partner, row.customer),
 			"follow_ups": follow_ups,
-			"activity": activity_of(records, briefs, follow_ups),
+			"activity": activity_of(records, briefs, follow_ups, file_records(row.partner, row.customer)),
 			**_conversation(row, threads, quotes),
 		},
 	}

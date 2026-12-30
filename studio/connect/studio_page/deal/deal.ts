@@ -2,7 +2,8 @@
 // facts on the right. Messages is copied from the lead but hidden until messaging returns.
 // Reads a sample deal until the Deal record lands (issue 1): every change stays in the page.
 
-import { computed, nextTick, ref, watch } from "vue"
+import { computed, onScopeDispose, nextTick, ref, watch } from "vue"
+import { FILES_CHANGED } from "@app/utils/recordAttachments"
 import { dialog, toast } from "frappe-ui"
 import {
 	DEAL_HELP_TYPES,
@@ -350,6 +351,11 @@ export default function setup(context) {
 		},
 		{ immediate: true },
 	)
+
+	const logFileChange = (event) => logActivity({ kind: "file", text: event.detail })
+	// The Attachments tab says when a file is added or deleted, for the Activity tab.
+	window.addEventListener(FILES_CHANGED, logFileChange)
+	onScopeDispose(() => window.removeEventListener(FILES_CHANGED, logFileChange))
 
 	return {
 		myContext: useMyContext(),

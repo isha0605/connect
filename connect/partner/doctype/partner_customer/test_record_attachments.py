@@ -11,6 +11,7 @@ from werkzeug.wrappers import Request
 
 from connect.customer.doctype.customer_project.brief import send_brief
 from connect.customer.doctype.customer_project.test_hiring import make_buyer, make_partner, make_partner_admin
+from connect.customer.doctype.project_quote.leads import get_lead
 from connect.partner.doctype.partner_customer.record_attachments import (
 	add_attachment,
 	list_attachments,
@@ -99,3 +100,10 @@ class TestRecordAttachments(IntegrationTestCase):
 
 		with self.assertRaisesRegex(frappe.ValidationError, "damaged"):
 			self.add(filename="broken.pdf", content=b"%PDF-1.4 not really")
+
+	def test_attaching_and_deleting_show_in_the_leads_activity(self):
+		frappe.set_user(OWNER)
+		remove_attachment("lead", self.lead, self.add()[0]["id"])
+
+		texts = [entry["text"] for entry in get_lead(self.lead)["lead"]["activity"] if entry["kind"] == "file"]
+		self.assertCountEqual(texts, ["attached scope.txt", "deleted scope.txt"])

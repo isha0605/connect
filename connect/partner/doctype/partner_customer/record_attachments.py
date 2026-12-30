@@ -8,7 +8,7 @@ import frappe
 from frappe import _
 from pypdf.errors import PyPdfError
 
-from connect.partner.doctype.partner_customer.customer_records import _user_names
+from connect.partner.doctype.partner_customer.customer_records import _user_names, file_records
 
 # File's own limit; a longer name is refused.
 MAX_NAME_LENGTH = 140
@@ -99,13 +99,8 @@ def _get_row(page: str, name: str):
 
 
 def _files_of(row) -> list:
-	"""Like notes and follow-ups, files belong to the customer: the ones added on their lead show
-	on their customer page, and the other way round."""
-	records = {row.doctype: [row.name]}
-	if row.customer:
-		scope = {"partner": row.partner, "customer": row.customer}
-		for doctype in ("Partner Lead", "Partner Customer"):
-			records[doctype] = frappe.get_all(doctype, filters=scope, pluck="name")
+	"""The files on every record this partner keeps for the customer, newest first."""
+	records = file_records(row.partner, row.customer) or {row.doctype: [row.name]}
 
 	files = []
 	for doctype, names in records.items():

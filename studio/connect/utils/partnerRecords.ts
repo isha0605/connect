@@ -54,7 +54,7 @@ export function companyRows({ industries, size, country }) {
 // ── Follow-ups and activity ─────────────────────────────────────────────────
 export const FOLLOW_UP_ICONS = { Call: "lucide-phone", Demo: "lucide-presentation", Email: "lucide-mail", Meeting: "lucide-users" }
 export const FOLLOW_UP_MODES = Object.keys(FOLLOW_UP_ICONS).map((mode) => ({ label: mode, value: mode }))
-const ACTIVITY_ICONS = { created: "lucide-sparkles", change: "lucide-pencil", note: "lucide-link", help: "lucide-life-buoy" }
+const ACTIVITY_ICONS = { file: "lucide-paperclip", created: "lucide-sparkles", change: "lucide-pencil", note: "lucide-link", help: "lucide-life-buoy" }
 
 // Consecutive changes by one person fold into one entry with "Show +N changes".
 function groupActivity(entries, longestGap = Infinity) {

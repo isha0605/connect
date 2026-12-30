@@ -4,7 +4,8 @@
 // Messaging shows, and a reply here goes into it. Notes and follow-ups are the team's own about
 // the customer (only the partner's team sees them); Activity is this lead's history.
 
-import { computed, ref, watch } from "vue"
+import { computed, onScopeDispose, ref, watch } from "vue"
+import { FILES_CHANGED } from "@app/utils/recordAttachments"
 import { toast } from "frappe-ui"
 import { LOST_REASONS, PRM_STAGES, PROBABILITY, isClosed, leadTitle, ownerOptions } from "@app/utils/partnerLeads"
 import {
@@ -271,6 +272,10 @@ export default function setup(context) {
 		},
 		{ immediate: true },
 	)
+
+	// The Attachments tab says when a file is added or deleted, for the Activity tab.
+	window.addEventListener(FILES_CHANGED, load)
+	onScopeDispose(() => window.removeEventListener(FILES_CHANGED, load))
 
 	return {
 		myContext: useMyContext(),

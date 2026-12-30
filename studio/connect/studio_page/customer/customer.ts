@@ -4,7 +4,8 @@
 // to link waits on the team's Approve link; sites and MRR are demo data until they come from
 // Frappe Cloud.
 
-import { computed, ref, watch } from "vue"
+import { computed, onScopeDispose, ref, watch } from "vue"
+import { FILES_CHANGED } from "@app/utils/recordAttachments"
 import { toast } from "frappe-ui"
 import {
 	BILLING,
@@ -232,6 +233,10 @@ export default function setup(context) {
 	function toggleSection(key) {
 		openSections.value = { ...openSections.value, [key]: !openSections.value[key] }
 	}
+
+	// The Attachments tab says when a file is added or deleted, for the Activity tab.
+	window.addEventListener(FILES_CHANGED, load)
+	onScopeDispose(() => window.removeEventListener(FILES_CHANGED, load))
 
 	return {
 		myContext: useMyContext(),

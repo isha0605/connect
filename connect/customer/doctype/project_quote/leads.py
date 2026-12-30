@@ -22,6 +22,7 @@ from connect.partner.doctype.connect_partner_member.connect_partner_member impor
 from connect.partner.doctype.partner_customer.customer_records import (
 	activity_of,
 	add_note,
+	file_records,
 	follow_ups_of,
 	log_follow_up,
 	notes_of,
@@ -286,7 +287,7 @@ def _lead_records(row, requirements: list) -> dict:
 	return {
 		"notes": notes_of(row.partner, row.customer),
 		"follow_ups": follow_ups,
-		"activity": activity_of(records, briefs, follow_ups),
+		"activity": activity_of(records, briefs, follow_ups, file_records(row.partner, row.customer)),
 	}
 
 

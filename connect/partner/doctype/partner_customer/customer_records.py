@@ -3,7 +3,7 @@
 
 import frappe
 from frappe import _
-from frappe.utils import get_datetime
+from frappe.utils import get_datetime, strip_html
 
 from connect.starter_packs.doctype.starter_pack_order.starter_pack_order import site_datetime
 
@@ -96,7 +96,18 @@ def log_follow_up(
 	).insert(ignore_permissions=True)
 
 
-def activity_of(records: dict[str, list[str]], briefs: list[dict], follow_ups: list[dict]) -> list[dict]:
+def file_records(partner: str, customer: str | None) -> dict[str, list[str]]:
+	"""The records whose files are the partner's files on this customer: like notes, files added
+	on a lead show on the customer's page, and the other way round."""
+	if not customer:
+		return {}
+	scope = {"partner": partner, "customer": customer}
+	return {doctype: frappe.get_all(doctype, filters=scope, pluck="name") for doctype in ("Partner Lead", "Partner Customer")}
+
+
+def activity_of(
+	records: dict[str, list[str]], briefs: list[dict], follow_ups: list[dict], files: dict[str, list[str]] | None = None
+) -> list[dict]:
 	"""The Activity tab, newest first: each brief arriving, the changes Frappe recorded on the
 	`records` ({DocType: [names]}), and the follow-ups logged."""
 	entries = [
@@ -112,6 +123,7 @@ def activity_of(records: dict[str, list[str]], briefs: list[dict], follow_ups: l
 	]
 	for doctype, names in records.items():
 		entries += _changes(doctype, names)
+	entries += _file_entries(files or {})
 	entries += [
 		{
 			"id": f"follow-up-{row['id']}",
@@ -124,6 +136,34 @@ def activity_of(records: dict[str, list[str]], briefs: list[dict], follow_ups: l
 		for row in follow_ups
 	]
 	return sorted(entries, key=lambda entry: get_datetime(entry["at"]), reverse=True)
+
+
+def _file_entries(files: dict[str, list[str]]) -> list[dict]:
+	"""Files attached and deleted, which Frappe notes as comments on the record."""
+	comments = []
+	for doctype, names in files.items():
+		if names:
+			comments += frappe.get_all(
+				"Comment",
+				filters={
+					"reference_doctype": doctype,
+					"reference_name": ["in", names],
+					"comment_type": ["in", ["Attachment", "Attachment Removed"]],
+				},
+				fields=["name", "owner", "creation", "comment_type", "content"],
+			)
+	users = _user_names({comment.owner for comment in comments})
+	verbs = {"Attachment": _("attached {0}"), "Attachment Removed": _("deleted {0}")}
+	return [
+		{
+			"id": f"file-{comment.name}",
+			"at": comment.creation,
+			"by": users.get(comment.owner) or comment.owner,
+			"kind": "file",
+			"text": verbs[comment.comment_type].format(strip_html(comment.content).strip()),
+		}
+		for comment in comments
+	]
 
 
 def _changes(doctype: str, names: list[str]) -> list[dict]:
