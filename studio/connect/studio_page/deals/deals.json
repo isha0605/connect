@@ -360,6 +360,56 @@
                      "classes": [
                       "text-ink-gray-5"
                      ],
+                     "componentId": "dl-h-value-text",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-sm",
+                      "tag": "span",
+                      "text": "Deal value"
+                     }
+                    }
+                   ],
+                   "classes": [
+                    "hidden",
+                    "md:flex",
+                    "justify-end",
+                    "pr-6"
+                   ],
+                   "componentId": "dl-h-value",
+                   "componentName": "ListHeaderCell",
+                   "componentProps": {},
+                   "visibilityCondition": "isShown('value')"
+                  },
+                  {
+                   "children": [
+                    {
+                     "classes": [
+                      "text-ink-gray-5"
+                     ],
+                     "componentId": "dl-h-close-text",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-sm",
+                      "tag": "span",
+                      "text": "Expected close"
+                     }
+                    }
+                   ],
+                   "classes": [
+                    "hidden",
+                    "md:flex"
+                   ],
+                   "componentId": "dl-h-close",
+                   "componentName": "ListHeaderCell",
+                   "componentProps": {},
+                   "visibilityCondition": "isShown('close')"
+                  },
+                  {
+                   "children": [
+                    {
+                     "classes": [
+                      "text-ink-gray-5"
+                     ],
                      "componentId": "dl-h-owner-text",
                      "componentName": "TextBlock",
                      "componentProps": {
@@ -580,6 +630,58 @@
                        "componentName": "ListCell",
                        "componentProps": {},
                        "visibilityCondition": "isShown('probability')"
+                      },
+                      {
+                       "children": [
+                        {
+                         "classes": [],
+                         "componentId": "dl-c-value-text",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "{{ item.valueLabel }}"
+                         },
+                         "baseStyles": {
+                          "color": "{{ item.deal_value ? 'var(--ink-gray-7)' : 'var(--ink-gray-5)' }}"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "hidden",
+                        "md:flex",
+                        "justify-end",
+                        "pr-6"
+                       ],
+                       "componentId": "dl-c-value",
+                       "componentName": "ListCell",
+                       "componentProps": {},
+                       "visibilityCondition": "isShown('value')"
+                      },
+                      {
+                       "children": [
+                        {
+                         "classes": [],
+                         "componentId": "dl-c-close-text",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "{{ item.closeLabel }}"
+                         },
+                         "baseStyles": {
+                          "color": "{{ item.expected_close ? 'var(--ink-gray-7)' : 'var(--ink-gray-5)' }}"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "hidden",
+                        "md:flex"
+                       ],
+                       "componentId": "dl-c-close",
+                       "componentName": "ListCell",
+                       "componentProps": {},
+                       "visibilityCondition": "isShown('close')"
                       },
                       {
                        "children": [
@@ -975,5 +1077,5 @@
  "resources": [],
  "route": "/deals",
  "studio_app": "connect",
- "modified": "2026-12-29 14:19:25.069631"
+ "modified": "2026-12-30 17:05:11.252001"
 }

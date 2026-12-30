@@ -71,7 +71,7 @@
                "componentId": "de-owner-btn",
                "componentName": "Button",
                "componentProps": {
-                "aria-label": "{{ 'Assigned to ' + ownerName }}",
+                "aria-label": "{{ deal?.owner ? 'Assigned to ' + ownerName : 'Assign this deal' }}",
                 "variant": "subtle"
                },
                "componentSlots": {
@@ -2238,352 +2238,384 @@
                             {
                              "children": [
                               {
-                               "classes": [
-                                "text-ink-gray-8"
-                               ],
-                               "componentId": "de-act-by",
-                               "componentName": "TextBlock",
-                               "componentProps": {
-                                "fontSize": "text-p-base",
-                                "tag": "span",
-                                "text": "{{ dataItem.by + ' ' }}"
-                               },
-                               "visibilityCondition": "dataItem.by"
-                              },
-                              {
-                               "componentId": "de-act-verb",
-                               "componentName": "TextBlock",
-                               "componentProps": {
-                                "fontSize": "text-p-base",
-                                "tag": "span",
-                                "text": "{{ dataItem.verb }}"
-                               },
-                               "classes": [
-                                "break-words",
-                                "min-w-0"
-                               ]
-                              },
-                              {
-                               "componentId": "de-act-file",
-                               "componentName": "ActivityFile",
-                               "componentProps": {
-                                "file": "{{ dataItem.file }}",
-                                "page": "deal",
-                                "record": "{{ route.params.deal_id }}"
-                               },
-                               "isCustomVueComponent": true,
-                               "visibilityCondition": "dataItem.file"
-                              },
-                              {
-                               "componentId": "de-act-note-link",
-                               "componentName": "container",
-                               "componentProps": {},
-                               "originalElement": "div",
                                "children": [
                                 {
-                                 "componentId": "de-act-note-title",
-                                 "componentName": "TextBlock",
-                                 "componentProps": {
-                                  "fontSize": "text-p-base",
-                                  "tag": "span",
-                                  "text": "{{ '\u201c' + dataItem.linkedNote?.title + '\u201d' }}"
-                                 }
-                                }
-                               ],
-                               "classes": [
-                                "inline",
-                                "cursor-pointer",
-                                "rounded-2",
-                                "hover:underline",
-                                "focus-visible:ring-0",
-                                "focus-visible:focus-ring",
-                                "text-ink-gray-8"
-                               ],
-                               "attributes": {
-                                "role": "button",
-                                "tabindex": "0",
-                                "aria-label": "{{ 'Open the note \u201c' + dataItem.linkedNote?.title + '\u201d' }}"
-                               },
-                               "componentEvents": {
-                                "click": {
-                                 "action": "Run Script",
-                                 "event": "click",
-                                 "script": "openNoteCard(dataItem.linkedNote)"
-                                },
-                                "keydown": {
-                                 "action": "Run Script",
-                                 "event": "keydown",
-                                 "script": "if (['Enter', ' '].includes(eventArgs[0].key)) { eventArgs[0].preventDefault(); openNoteCard(dataItem.linkedNote) }"
-                                }
-                               },
-                               "visibilityCondition": "dataItem.linkedNote"
-                              },
-                              {
-                               "componentId": "de-act-meeting",
-                               "componentName": "container",
-                               "componentProps": {},
-                               "originalElement": "div",
-                               "children": [
-                                {
-                                 "componentId": "de-act-meeting-title",
-                                 "componentName": "TextBlock",
-                                 "componentProps": {
-                                  "fontSize": "text-p-base",
-                                  "tag": "span",
-                                  "text": "{{ dataItem.meeting?.title }}"
-                                 }
-                                }
-                               ],
-                               "classes": [
-                                "inline",
-                                "cursor-pointer",
-                                "rounded-2",
-                                "hover:underline",
-                                "focus-visible:ring-0",
-                                "focus-visible:focus-ring",
-                                "text-ink-gray-8"
-                               ],
-                               "attributes": {
-                                "role": "button",
-                                "tabindex": "0",
-                                "aria-label": "{{ 'Open ' + dataItem.meeting?.title + ' in Follow-ups' }}"
-                               },
-                               "componentEvents": {
-                                "click": {
-                                 "action": "Run Script",
-                                 "event": "click",
-                                 "script": "openFollowUps()"
-                                },
-                                "keydown": {
-                                 "action": "Run Script",
-                                 "event": "keydown",
-                                 "script": "if (['Enter', ' '].includes(eventArgs[0].key)) { eventArgs[0].preventDefault(); openFollowUps() }"
-                                }
-                               },
-                               "visibilityCondition": "dataItem.meeting"
-                              },
-                              {
-                               "componentId": "de-act-meeting-dot",
-                               "componentName": "TextBlock",
-                               "componentProps": {
-                                "fontSize": "text-p-base",
-                                "tag": "span",
-                                "text": " \u00b7 "
-                               },
-                               "visibilityCondition": "dataItem.meeting"
-                              },
-                              {
-                               "componentId": "de-act-meeting-status",
-                               "componentName": "TextBlock",
-                               "componentProps": {
-                                "fontSize": "text-p-base",
-                                "tag": "span",
-                                "text": "{{ dataItem.meeting?.status }}"
-                               },
-                               "visibilityCondition": "dataItem.meeting",
-                               "baseStyles": {
-                                "color": "{{ dataItem.meeting?.isOverdue ? 'var(--ink-red-7)' : 'inherit' }}"
-                               },
-                               "classes": [
-                                "whitespace-nowrap"
-                               ]
-                              },
-                              {
-                               "classes": [
-                                "text-ink-gray-8"
-                               ],
-                               "componentId": "de-act-field",
-                               "componentName": "TextBlock",
-                               "componentProps": {
-                                "fontSize": "text-p-base",
-                                "tag": "span",
-                                "text": "{{ dataItem.field }}"
-                               },
-                               "visibilityCondition": "dataItem.field"
-                              },
-                              {
-                               "componentId": "de-act-from-word",
-                               "componentName": "TextBlock",
-                               "componentProps": {
-                                "fontSize": "text-p-base",
-                                "tag": "span",
-                                "text": " from "
-                               },
-                               "visibilityCondition": "dataItem.field"
-                              },
-                              {
-                               "classes": [
-                                "text-ink-gray-8"
-                               ],
-                               "componentId": "de-act-from",
-                               "componentName": "TextBlock",
-                               "componentProps": {
-                                "fontSize": "text-p-base",
-                                "tag": "span",
-                                "text": "{{ dataItem.from }}"
-                               },
-                               "visibilityCondition": "dataItem.field && !dataItem.fromColor"
-                              },
-                              {
-                               "componentId": "de-act-from-stage",
-                               "componentName": "container",
-                               "originalElement": "div",
-                               "children": [
-                                {
-                                 "componentId": "de-act-from-dot",
-                                 "componentName": "container",
-                                 "originalElement": "div",
-                                 "children": [],
                                  "classes": [
-                                  "ml-1",
-                                  "mr-2.5",
-                                  "inline-block",
-                                  "size-2",
-                                  "rounded-full",
-                                  "align-[1px]"
+                                  "text-ink-gray-8"
                                  ],
-                                 "baseStyles": {
-                                  "backgroundColor": "{{ dataItem.fromColor }}"
+                                 "componentId": "de-act-by",
+                                 "componentName": "TextBlock",
+                                 "componentProps": {
+                                  "fontSize": "text-p-base",
+                                  "tag": "span",
+                                  "text": "{{ dataItem.by + ' ' }}"
                                  },
-                                 "attributes": {
-                                  "aria-hidden": "true"
+                                 "visibilityCondition": "dataItem.by"
+                                },
+                                {
+                                 "componentId": "de-act-verb",
+                                 "componentName": "TextBlock",
+                                 "componentProps": {
+                                  "fontSize": "text-p-base",
+                                  "tag": "span",
+                                  "text": "{{ dataItem.verb }}"
                                  }
                                 },
                                 {
-                                 "componentId": "de-act-from-stage-text",
+                                 "componentId": "de-act-file",
+                                 "componentName": "ActivityFile",
+                                 "componentProps": {
+                                  "file": "{{ dataItem.file }}",
+                                  "page": "deal",
+                                  "record": "{{ route.params.deal_id }}"
+                                 },
+                                 "isCustomVueComponent": true,
+                                 "visibilityCondition": "dataItem.file"
+                                },
+                                {
+                                 "componentId": "de-act-note-link",
+                                 "componentName": "container",
+                                 "componentProps": {},
+                                 "originalElement": "div",
+                                 "children": [
+                                  {
+                                   "componentId": "de-act-note-title",
+                                   "componentName": "TextBlock",
+                                   "componentProps": {
+                                    "fontSize": "text-p-base",
+                                    "tag": "span",
+                                    "text": "{{ '\u201c' + dataItem.linkedNote?.title + '\u201d' }}"
+                                   }
+                                  }
+                                 ],
+                                 "classes": [
+                                  "inline",
+                                  "cursor-pointer",
+                                  "rounded-2",
+                                  "hover:underline",
+                                  "focus-visible:ring-0",
+                                  "focus-visible:focus-ring",
+                                  "text-ink-gray-8"
+                                 ],
+                                 "attributes": {
+                                  "role": "button",
+                                  "tabindex": "0",
+                                  "aria-label": "{{ 'Open the note \u201c' + dataItem.linkedNote?.title + '\u201d' }}"
+                                 },
+                                 "componentEvents": {
+                                  "click": {
+                                   "action": "Run Script",
+                                   "event": "click",
+                                   "script": "openNoteCard(dataItem.linkedNote)"
+                                  },
+                                  "keydown": {
+                                   "action": "Run Script",
+                                   "event": "keydown",
+                                   "script": "if (['Enter', ' '].includes(eventArgs[0].key)) { eventArgs[0].preventDefault(); openNoteCard(dataItem.linkedNote) }"
+                                  }
+                                 },
+                                 "visibilityCondition": "dataItem.linkedNote"
+                                },
+                                {
+                                 "componentId": "de-act-meeting",
+                                 "componentName": "container",
+                                 "componentProps": {},
+                                 "originalElement": "div",
+                                 "children": [
+                                  {
+                                   "componentId": "de-act-meeting-title",
+                                   "componentName": "TextBlock",
+                                   "componentProps": {
+                                    "fontSize": "text-p-base",
+                                    "tag": "span",
+                                    "text": "{{ dataItem.meeting?.title }}"
+                                   }
+                                  }
+                                 ],
+                                 "classes": [
+                                  "inline",
+                                  "cursor-pointer",
+                                  "rounded-2",
+                                  "hover:underline",
+                                  "focus-visible:ring-0",
+                                  "focus-visible:focus-ring",
+                                  "text-ink-gray-8"
+                                 ],
+                                 "attributes": {
+                                  "role": "button",
+                                  "tabindex": "0",
+                                  "aria-label": "{{ 'Open ' + dataItem.meeting?.title + ' in Follow-ups' }}"
+                                 },
+                                 "componentEvents": {
+                                  "click": {
+                                   "action": "Run Script",
+                                   "event": "click",
+                                   "script": "openFollowUps()"
+                                  },
+                                  "keydown": {
+                                   "action": "Run Script",
+                                   "event": "keydown",
+                                   "script": "if (['Enter', ' '].includes(eventArgs[0].key)) { eventArgs[0].preventDefault(); openFollowUps() }"
+                                  }
+                                 },
+                                 "visibilityCondition": "dataItem.meeting"
+                                },
+                                {
+                                 "componentId": "de-act-meeting-space",
+                                 "componentName": "TextBlock",
+                                 "componentProps": {
+                                  "fontSize": "text-p-base",
+                                  "tag": "span",
+                                  "text": " "
+                                 },
+                                 "visibilityCondition": "dataItem.meeting"
+                                },
+                                {
+                                 "componentId": "de-act-meeting-when",
+                                 "componentName": "container",
+                                 "componentProps": {},
+                                 "originalElement": "div",
+                                 "children": [
+                                  {
+                                   "componentId": "de-act-meeting-dot",
+                                   "componentName": "TextBlock",
+                                   "componentProps": {
+                                    "fontSize": "text-p-base",
+                                    "tag": "span",
+                                    "text": "\u00b7 "
+                                   }
+                                  },
+                                  {
+                                   "componentId": "de-act-meeting-status",
+                                   "componentName": "TextBlock",
+                                   "componentProps": {
+                                    "fontSize": "text-p-base",
+                                    "tag": "span",
+                                    "text": "{{ dataItem.meeting?.status }}"
+                                   },
+                                   "baseStyles": {
+                                    "color": "{{ dataItem.meeting?.isOverdue ? 'var(--ink-red-7)' : 'inherit' }}"
+                                   }
+                                  }
+                                 ],
+                                 "classes": [
+                                  "inline",
+                                  "whitespace-nowrap"
+                                 ],
+                                 "visibilityCondition": "dataItem.meeting"
+                                },
+                                {
+                                 "classes": [
+                                  "text-ink-gray-8"
+                                 ],
+                                 "componentId": "de-act-field",
+                                 "componentName": "TextBlock",
+                                 "componentProps": {
+                                  "fontSize": "text-p-base",
+                                  "tag": "span",
+                                  "text": "{{ dataItem.field }}"
+                                 },
+                                 "visibilityCondition": "dataItem.field"
+                                },
+                                {
+                                 "componentId": "de-act-from-word",
+                                 "componentName": "TextBlock",
+                                 "componentProps": {
+                                  "fontSize": "text-p-base",
+                                  "tag": "span",
+                                  "text": " from "
+                                 },
+                                 "visibilityCondition": "dataItem.field && !dataItem.isLongText"
+                                },
+                                {
+                                 "classes": [
+                                  "text-ink-gray-8"
+                                 ],
+                                 "componentId": "de-act-from",
                                  "componentName": "TextBlock",
                                  "componentProps": {
                                   "fontSize": "text-p-base",
                                   "tag": "span",
                                   "text": "{{ dataItem.from }}"
                                  },
-                                 "classes": [
-                                  "text-ink-gray-8"
-                                 ]
-                                }
-                               ],
-                               "classes": [
-                                "inline-block",
-                                "whitespace-nowrap"
-                               ],
-                               "visibilityCondition": "dataItem.fromColor"
-                              },
-                              {
-                               "componentId": "de-act-to-word",
-                               "componentName": "TextBlock",
-                               "componentProps": {
-                                "fontSize": "text-p-base",
-                                "tag": "span",
-                                "text": " to "
-                               },
-                               "visibilityCondition": "dataItem.field"
-                              },
-                              {
-                               "classes": [
-                                "text-ink-gray-8"
-                               ],
-                               "componentId": "de-act-to",
-                               "componentName": "TextBlock",
-                               "componentProps": {
-                                "fontSize": "text-p-base",
-                                "tag": "span",
-                                "text": "{{ dataItem.to }}"
-                               },
-                               "visibilityCondition": "dataItem.field && !dataItem.toColor"
-                              },
-                              {
-                               "componentId": "de-act-to-stage",
-                               "componentName": "container",
-                               "originalElement": "div",
-                               "children": [
-                                {
-                                 "componentId": "de-act-to-dot",
-                                 "componentName": "container",
-                                 "originalElement": "div",
-                                 "children": [],
-                                 "classes": [
-                                  "ml-1",
-                                  "mr-2.5",
-                                  "inline-block",
-                                  "size-2",
-                                  "rounded-full",
-                                  "align-[1px]"
-                                 ],
-                                 "baseStyles": {
-                                  "backgroundColor": "{{ dataItem.toColor }}"
-                                 },
-                                 "attributes": {
-                                  "aria-hidden": "true"
-                                 }
+                                 "visibilityCondition": "dataItem.field && !dataItem.isLongText && !dataItem.fromColor"
                                 },
                                 {
-                                 "componentId": "de-act-to-stage-text",
+                                 "componentId": "de-act-from-stage",
+                                 "componentName": "container",
+                                 "originalElement": "div",
+                                 "children": [
+                                  {
+                                   "componentId": "de-act-from-dot",
+                                   "componentName": "container",
+                                   "originalElement": "div",
+                                   "children": [],
+                                   "classes": [
+                                    "ml-1",
+                                    "mr-2.5",
+                                    "inline-block",
+                                    "size-2",
+                                    "rounded-full",
+                                    "align-[1px]"
+                                   ],
+                                   "baseStyles": {
+                                    "backgroundColor": "{{ dataItem.fromColor }}"
+                                   },
+                                   "attributes": {
+                                    "aria-hidden": "true"
+                                   }
+                                  },
+                                  {
+                                   "componentId": "de-act-from-stage-text",
+                                   "componentName": "TextBlock",
+                                   "componentProps": {
+                                    "fontSize": "text-p-base",
+                                    "tag": "span",
+                                    "text": "{{ dataItem.from }}"
+                                   },
+                                   "classes": [
+                                    "text-ink-gray-8"
+                                   ]
+                                  }
+                                 ],
+                                 "classes": [
+                                  "inline-block",
+                                  "whitespace-nowrap"
+                                 ],
+                                 "visibilityCondition": "dataItem.fromColor"
+                                },
+                                {
+                                 "componentId": "de-act-to-word",
+                                 "componentName": "TextBlock",
+                                 "componentProps": {
+                                  "fontSize": "text-p-base",
+                                  "tag": "span",
+                                  "text": " to "
+                                 },
+                                 "visibilityCondition": "dataItem.field && !dataItem.isLongText"
+                                },
+                                {
+                                 "classes": [
+                                  "text-ink-gray-8"
+                                 ],
+                                 "componentId": "de-act-to",
                                  "componentName": "TextBlock",
                                  "componentProps": {
                                   "fontSize": "text-p-base",
                                   "tag": "span",
                                   "text": "{{ dataItem.to }}"
                                  },
+                                 "visibilityCondition": "dataItem.field && !dataItem.isLongText && !dataItem.toColor"
+                                },
+                                {
+                                 "componentId": "de-act-to-stage",
+                                 "componentName": "container",
+                                 "originalElement": "div",
+                                 "children": [
+                                  {
+                                   "componentId": "de-act-to-dot",
+                                   "componentName": "container",
+                                   "originalElement": "div",
+                                   "children": [],
+                                   "classes": [
+                                    "ml-1",
+                                    "mr-2.5",
+                                    "inline-block",
+                                    "size-2",
+                                    "rounded-full",
+                                    "align-[1px]"
+                                   ],
+                                   "baseStyles": {
+                                    "backgroundColor": "{{ dataItem.toColor }}"
+                                   },
+                                   "attributes": {
+                                    "aria-hidden": "true"
+                                   }
+                                  },
+                                  {
+                                   "componentId": "de-act-to-stage-text",
+                                   "componentName": "TextBlock",
+                                   "componentProps": {
+                                    "fontSize": "text-p-base",
+                                    "tag": "span",
+                                    "text": "{{ dataItem.to }}"
+                                   },
+                                   "classes": [
+                                    "text-ink-gray-8"
+                                   ]
+                                  }
+                                 ],
                                  "classes": [
-                                  "text-ink-gray-8"
-                                 ]
+                                  "inline-block",
+                                  "whitespace-nowrap"
+                                 ],
+                                 "visibilityCondition": "dataItem.toColor"
                                 }
                                ],
                                "classes": [
-                                "inline-block",
-                                "whitespace-nowrap"
+                                "min-w-0",
+                                "whitespace-pre-wrap",
+                                "text-ink-gray-5"
                                ],
-                               "visibilityCondition": "dataItem.toColor"
+                               "componentId": "de-act-sentence",
+                               "componentName": "container",
+                               "componentProps": {},
+                               "originalElement": "div"
                               },
                               {
                                "classes": [
-                                "mt-1",
-                                "block",
-                                "[overflow-wrap:anywhere]",
-                                "text-ink-gray-6"
+                                "shrink-0",
+                                "text-ink-gray-5"
                                ],
-                               "componentId": "de-act-note",
+                               "componentId": "de-act-ago",
                                "componentName": "TextBlock",
                                "componentProps": {
-                                "fontSize": "text-p-sm",
+                                "fontSize": "text-sm",
                                 "tag": "span",
-                                "text": "{{ dataItem.note }}"
-                               },
-                               "visibilityCondition": "dataItem.note"
+                                "text": "{{ dataItem.ago }}"
+                               }
                               }
                              ],
                              "classes": [
-                              "min-w-0",
-                              "whitespace-pre-wrap",
-                              "text-ink-gray-5"
+                              "flex",
+                              "items-baseline",
+                              "justify-between",
+                              "gap-3"
                              ],
-                             "componentId": "de-act-sentence",
+                             "componentId": "de-act-line",
                              "componentName": "container",
                              "componentProps": {},
                              "originalElement": "div"
                             },
                             {
-                             "classes": [
-                              "shrink-0",
-                              "text-ink-gray-5"
-                             ],
-                             "componentId": "de-act-ago",
-                             "componentName": "TextBlock",
+                             "blockName": "ActivityNote",
+                             "componentId": "de-act-note",
+                             "componentName": "ActivityNote",
+                             "isCustomVueComponent": true,
+                             "componentSlots": {},
                              "componentProps": {
-                              "fontSize": "text-sm",
-                              "tag": "span",
-                              "text": "{{ dataItem.ago }}"
-                             }
+                              "text": "{{ dataItem.note }}"
+                             },
+                             "children": [],
+                             "visibilityCondition": "dataItem.note"
+                            },
+                            {
+                             "blockName": "ActivityOldText",
+                             "componentId": "de-act-old-text",
+                             "componentName": "ActivityOldText",
+                             "isCustomVueComponent": true,
+                             "componentSlots": {},
+                             "componentProps": {
+                              "text": "{{ dataItem.oldText }}"
+                             },
+                             "children": [],
+                             "visibilityCondition": "dataItem.oldText"
                             }
                            ],
                            "classes": [
-                            "flex",
-                            "items-baseline",
-                            "justify-between",
-                            "gap-3",
                             "[&+&]:mt-2"
                            ],
-                           "componentId": "de-act-line",
+                           "componentId": "de-act-entry",
                            "componentName": "container",
                            "componentProps": {},
                            "originalElement": "div"
@@ -2658,7 +2690,6 @@
              ],
              "componentId": "de-attachments",
              "componentName": "container",
-             "componentProps": {},
              "originalElement": "div",
              "visibilityCondition": "tab === 'attachments'"
             },
@@ -3007,6 +3038,36 @@
              "componentProps": {},
              "originalElement": "div",
              "visibilityCondition": "tab === 'notes'"
+            },
+            {
+             "children": [
+              {
+               "blockName": "DealData",
+               "componentId": "de-data-form",
+               "componentName": "DealData",
+               "isCustomVueComponent": true,
+               "componentSlots": {},
+               "componentProps": {
+                "data": "{{ dealData }}",
+                "lastSaved": "{{ lastSaved }}",
+                "save": "{{ saveData }}",
+                "undo": "{{ undoData }}"
+               },
+               "children": []
+              }
+             ],
+             "classes": [
+              "flex",
+              "min-h-full",
+              "flex-col",
+              "px-3",
+              "sm:px-5"
+             ],
+             "componentId": "de-data",
+             "componentName": "container",
+             "componentProps": {},
+             "originalElement": "div",
+             "visibilityCondition": "tab === 'data'"
             }
            ],
            "classes": [
@@ -3578,91 +3639,6 @@
                   },
                   {
                    "children": [
-                    {
-                     "children": [
-                      {
-                       "classes": [
-                        "flex",
-                        "min-h-7",
-                        "w-1/3",
-                        "min-w-20",
-                        "shrink-0",
-                        "items-center",
-                        "break-words",
-                        "text-ink-gray-5"
-                       ],
-                       "componentId": "de-f-reason-label",
-                       "componentName": "TextBlock",
-                       "componentProps": {
-                        "fontSize": "text-sm",
-                        "tag": "span",
-                        "text": "Reason"
-                       }
-                      },
-                      {
-                       "children": [
-                        {
-                         "classes": [
-                          "whitespace-normal",
-                          "[overflow-wrap:anywhere]",
-                          "px-2",
-                          "py-1",
-                          "text-ink-gray-7"
-                         ],
-                         "componentId": "de-f-reason-text",
-                         "componentName": "TextBlock",
-                         "componentProps": {
-                          "fontSize": "text-base",
-                          "tag": "span",
-                          "text": "{{ deal.lostReason }}"
-                         }
-                        },
-                        {
-                         "classes": [
-                          "whitespace-pre-line",
-                          "[overflow-wrap:anywhere]",
-                          "px-2",
-                          "pb-1",
-                          "text-ink-gray-6"
-                         ],
-                         "componentId": "de-f-reason-note",
-                         "componentName": "TextBlock",
-                         "componentProps": {
-                          "fontSize": "text-sm",
-                          "tag": "span",
-                          "text": "{{ '\u201c' + deal.lostNote + '\u201d' }}"
-                         },
-                         "visibilityCondition": "deal.lostNote"
-                        }
-                       ],
-                       "classes": [
-                        "grid",
-                        "min-h-7",
-                        "min-w-0",
-                        "flex-1",
-                        "items-center",
-                        "text-base",
-                        "text-ink-gray-7"
-                       ],
-                       "componentId": "de-f-reason-value",
-                       "componentName": "container",
-                       "componentProps": {},
-                       "originalElement": "div"
-                      }
-                     ],
-                     "classes": [
-                      "flex",
-                      "items-start",
-                      "gap-2",
-                      "px-3",
-                      "leading-5"
-                     ],
-                     "componentId": "de-f-reason",
-                     "componentName": "container",
-                     "componentProps": {},
-                     "originalElement": "div",
-                     "visibilityCondition": "closed && deal.lostReason"
-                    },
                     {
                      "children": [
                       {
@@ -5122,6 +5098,32 @@
       "confirmLabel": "Mark as lost",
       "onConfirm": "{{ confirmLost }}",
       "onClosed": "{{ focusStage }}"
+     },
+     "children": []
+    },
+    {
+     "blockName": "StageMoveDialog",
+     "componentId": "de-stage-move-dialog",
+     "componentName": "StageMoveDialog",
+     "isCustomVueComponent": true,
+     "componentSlots": {},
+     "componentProps": {
+      "modelValue": {
+       "$type": "variable",
+       "name": "stageMoveOpen"
+      },
+      "expectedClose": "{{ dealData.values.expected_close }}",
+      "onConfirm": "{{ confirmStageMove }}",
+      "onClosed": "{{ focusStage }}",
+      "currency": "{{ dealData.currency }}",
+      "hosting": "{{ dealData.values.hosting }}",
+      "hostingCost": "{{ dealData.values.hosting_cost }}",
+      "notOnCloudReason": "{{ dealData.values.not_on_cloud_reason }}",
+      "hostingReason": "{{ dealData.hostingReason }}",
+      "dealValue": "{{ dealData.values.deal_value }}",
+      "hostingReasonNote": "{{ dealData.hostingReasonNote }}",
+      "stage": "{{ stageMove }}",
+      "currentStage": "{{ dealData.stage }}"
      },
      "children": []
     },
@@ -6803,7 +6805,7 @@
        "$type": "variable",
        "name": "helpOpen"
       },
-      "title": "Get help with this deal",
+      "title": "Ask Frappe for help",
       "ownerName": "{{ deal ? deal.frappeOwner : '' }}",
       "types": "{{ helpTypes }}",
       "onSend": "{{ sendHelp }}"
@@ -6832,5 +6834,5 @@
  "resources": [],
  "route": "/deals/:deal_id",
  "studio_app": "connect",
- "modified": "2026-12-30 20:18:59.030129"
+ "modified": "2026-12-30 22:32:28.027892"
 }
