@@ -11,6 +11,26 @@ import { useMyContext } from "@app/utils/myContext"
 
 const BASE_PACKS = ["core", "core-manufacturing"]
 
+// Core and Core + Manufacturing are alternatives, so adding one takes the other out.
+export function addPack(keys, key) {
+	const others = BASE_PACKS.includes(key) ? BASE_PACKS : []
+	return [...keys.filter((k) => !others.includes(k)), key]
+}
+
+const PACK_APPS = { core: "ERPNext", "core-manufacturing": "ERPNext", "hr-payroll": "Frappe HR" }
+
+// Pack options grouped under the app they set up. `pickOne` marks packs that replace each other.
+export function packsByApp(options) {
+	const groups = []
+	for (const pack of options) {
+		const app = PACK_APPS[pack.value] || "Other"
+		const group = groups.find((found) => found.app === app)
+		if (group) group.packs.push(pack)
+		else groups.push({ app, pickOne: BASE_PACKS.includes(pack.value), packs: [pack] })
+	}
+	return groups
+}
+
 export function packBasket(context) {
 	const { route, router, catalog, pickedPacks, scopePackKey, showScope } = context
 	const myContext = useMyContext()
@@ -31,15 +51,13 @@ export function packBasket(context) {
 		return pickedPacks.value.includes(key)
 	}
 
-	// Core and Core + Manufacturing are alternatives, so ticking one unticks the other.
 	function togglePack(key) {
 		if (isPicked(key)) {
 			pickedPacks.value = pickedPacks.value.filter((k) => k !== key)
 			track("pack_removed_from_cart", { pack: key, cart: pickedPacks.value.join(",") })
 			return
 		}
-		const others = BASE_PACKS.includes(key) ? BASE_PACKS : []
-		pickedPacks.value = [...pickedPacks.value.filter((k) => !others.includes(k)), key]
+		pickedPacks.value = addPack(pickedPacks.value, key)
 		track("pack_added_to_cart", { pack: key, cart: pickedPacks.value.join(",") })
 	}
 

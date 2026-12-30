@@ -1,7 +1,7 @@
 export default {
 	props: {
 		message: { type: String, default: "No data" },
-		icon: { type: String, default: "" },
+		icon: { type: [String, Object], default: "" },
 		description: { type: String, default: "" },
 		actionLabel: { type: String, default: "" },
 		actionRoute: { type: String, default: "" },
