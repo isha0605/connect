@@ -5,9 +5,9 @@
 import { computed, markRaw, ref } from "vue"
 import { toast } from "frappe-ui"
 import DealsIcon from "@app/studio_components/DealsIcon.vue"
-import { DEAL_STAGES, dealStageColor, listDeals, nextFollowUpLabel, stageDot, withOwnerIcon } from "@app/utils/partnerDeals"
-import { PROBABILITY, ownerOptions } from "@app/utils/partnerLeads"
-import { matchesFilters } from "@app/utils/listFilters"
+import { DEAL_STAGES, dealStageColor, listDeals, nextFollowUpLabel, stageDot } from "@app/utils/partnerDeals"
+import { PROBABILITY, ownerOptions, teamAndPastOwners } from "@app/utils/partnerLeads"
+import { isFilterSet, matchesFilters, withOwnerIcon } from "@app/utils/listFilters"
 import { clockOrDate, toTime } from "@app/utils/partnerRecords"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
@@ -35,11 +35,11 @@ const PAGE_SIZES = [20, 50, 100].map((n) => ({ label: String(n), value: n }))
 const asOptions = (values) => values.map((value) => ({ label: value, value }))
 
 // What the Filter button can filter on, and each deal's value for it.
-function filterFields(team) {
+function filterFields(owners) {
 	return [
 		{ fieldname: "company", label: "Company", type: "text" },
-		{ fieldname: "stage", label: "Stage", type: "select", options: asOptions(DEAL_STAGES) },
-		{ fieldname: "owner", label: "Assigned to", type: "select", options: ownerOptions(team).slice(1) },
+		{ fieldname: "stage", label: "Stage", type: "select", options: STAGE_OPTIONS },
+		{ fieldname: "owner", label: "Assigned to", type: "select", options: ownerOptions(owners).slice(1).map(withOwnerIcon) },
 		{ fieldname: "probability", label: "Probability", type: "select", options: asOptions(PROBABILITY) },
 		{ fieldname: "frappe_owner", label: "Frappe owner", type: "text" },
 		{ fieldname: "updated", label: "Updated", type: "date" },
@@ -64,7 +64,8 @@ export default function setup(context) {
 	const sort = ref("updated")
 	const shownColumns = ref(COLUMNS.map((c) => c.key).filter((key) => !HIDDEN_AT_FIRST.includes(key)))
 	const pageSize = ref(20)
-	const refreshing = ref(false)
+
+	const owners = computed(() => teamAndPastOwners(team.value, deals.value))
 
 	const isShown = (key) => shownColumns.value.includes(key)
 
@@ -95,12 +96,6 @@ export default function setup(context) {
 	}
 	load()
 
-	async function refresh() {
-		refreshing.value = true
-		await load()
-		refreshing.value = false
-	}
-
 	// A deal with no follow-up sorts last.
 	const followUpTime = (deal) => (deal.next_follow_up ? toTime(deal.next_follow_up) : Infinity)
 
@@ -127,7 +122,7 @@ export default function setup(context) {
 			.map(toRow)
 	})
 	const page = computed(() => rows.value.slice(0, pageSize.value))
-	const isFiltered = computed(() => Boolean(query.value.trim() || stage.value || owner.value || filters.value.length))
+	const isFiltered = computed(() => Boolean(query.value.trim() || stage.value || owner.value || filters.value.some(isFilterSet)))
 
 	function toRow(deal) {
 		const followUp = nextFollowUpLabel(deal.next_follow_up)
@@ -169,9 +164,9 @@ export default function setup(context) {
 		stage,
 		owner,
 		stageOptions: STAGE_OPTIONS,
-		ownerOptions: computed(() => ownerOptions(team.value).map(withOwnerIcon)),
+		ownerOptions: computed(() => ownerOptions(owners.value).map(withOwnerIcon)),
 		filters,
-		filterFields: computed(() => filterFields(team.value)),
+		filterFields: computed(() => filterFields(owners.value)),
 		sortMenu,
 		sortLabel: computed(() => SORTS.find((o) => o.value === sort.value).label),
 		columns: COLUMNS,
@@ -182,8 +177,7 @@ export default function setup(context) {
 		isShown,
 		pageSize,
 		pageSizes: PAGE_SIZES,
-		refreshing,
-		refresh,
+		refresh: load,
 		page,
 		isFiltered,
 		clearFilters,

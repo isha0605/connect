@@ -1,6 +1,5 @@
-import { h } from "vue"
-import { Avatar } from "frappe-ui"
 import { capitalizeFirst } from "@app/utils/partnerLeads"
+import { dotIcon } from "@app/utils/listFilters"
 import { FOLLOW_UP_ICONS, foldedActivityRows, timeAgo, toTime } from "@app/utils/partnerRecords"
 
 // What the partner's Deals pages share. A deal is a lead the partner qualified, followed until
@@ -22,20 +21,7 @@ const STAGE_COLORS = {
 }
 export const dealStageColor = (stage) => STAGE_COLORS[stage] || "var(--surface-gray-6)"
 // The stage's colored dot, as a menu or select option icon. The outer span takes the icon's 16px box.
-export const stageDot = (stage) => () =>
-	h("span", { class: "inline-flex items-center justify-center", "aria-hidden": "true" }, [
-		h("span", { class: "size-2 rounded-full", style: { background: dealStageColor(stage) } }),
-	])
-// The dashed circle is as light as the lists', or its outline looks bigger than an avatar.
-const unassignedIcon = () =>
-	h("span", { class: "inline-flex items-center justify-center", "aria-hidden": "true" }, [
-		h("span", { class: "lucide-circle-dashed size-4 text-ink-gray-5" }),
-	])
-// A person's avatar as an owner option's icon; Unassigned gets an empty dashed circle.
-export const withOwnerIcon = (option) => ({
-	...option,
-	icon: option.value === "none" ? unassignedIcon : () => h(Avatar, { label: option.label, size: "xs" }),
-})
+export const stageDot = (stage) => dotIcon(dealStageColor(stage))
 // The deal's activity, with a circle color for each stage a stage change names.
 export const toDealActivity = (entries, expanded) =>
 	foldedActivityRows(entries, expanded).map((row) => ({ ...row, lines: row.lines.map(withStageColors) }))

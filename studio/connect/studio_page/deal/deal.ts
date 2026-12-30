@@ -12,7 +12,6 @@ import {
 	dealStageColor,
 	stageDot,
 	toDealActivity,
-	withOwnerIcon,
 	firstAndMore,
 	followUpActivity,
 	noteActivity,
@@ -31,6 +30,7 @@ import { useDealFollowUps } from "@app/utils/dealFollowUps"
 import { useConversation } from "@app/utils/partnerConversation"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
+import { withOwnerIcon } from "@app/utils/listFilters"
 
 // Messaging comes back in the next release; until then the deal has no Messages tab.
 const SHOW_MESSAGES = false
