@@ -72,7 +72,7 @@ const describe = (entry) =>
 	{
 	if (entry.kind === "change") return { verb: "changed ", field: entry.field, from: entry.from, to: entry.to }
 	// A file's name is its own link, so the line's words stop before it.
-	const verb = entry.file ? entry.text.slice(0, -entry.file.name.length) : entry.text
+	const verb = entry.file ? `${entry.text.replace(entry.file.name, "").trim()} ` : entry.text
 	return { verb, file: entry.file, meeting: entry.meeting, linkedNote: entry.linkedNote }
 }
 

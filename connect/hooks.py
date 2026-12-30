@@ -188,7 +188,6 @@ has_permission = {
 	"Partner Application": "connect.permissions.has_partner_application_permission",
 	"Partner Resource Folder": "connect.permissions.has_partner_resource_folder_permission",
 	"Partner Resource": "connect.permissions.has_partner_resource_permission",
-	"File": "connect.partner.doctype.partner_customer.record_attachments.has_file_permission",
 }
 
 # Search

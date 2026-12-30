@@ -193,7 +193,7 @@ async function attach() {
 				>
 					<p v-if="isDragging" class="text-base">Drop files here</p>
 					<template v-else>
-						<p class="text-base">Drag &amp; Drop files here or upload from</p>
+						<p class="text-base">Drag and drop files here, or upload from</p>
 						<div class="flex justify-center gap-4 text-center text-base">
 							<!-- The word under an icon works too; the button's click bubbles up to here. -->
 							<div v-for="source in sources" :key="source.label" class="cursor-pointer" @click="source.run">
@@ -235,16 +235,16 @@ async function attach() {
 		<template v-if="mode !== 'files' || picked.length" #actions>
 			<div class="flex justify-between gap-2">
 				<div class="flex gap-2">
-					<Button v-if="mode !== 'files'" icon-left="lucide-arrow-left" label="Back to File Upload" @click="back" />
+					<Button v-if="mode !== 'files'" icon-left="lucide-arrow-left" label="Back to file upload" @click="back" />
 					<template v-else>
 						<Button icon-left="lucide-plus" label="Add more" :disabled="busy" @click="input.click()" />
 						<Button v-if="picked.length > 1" variant="ghost" label="Remove all" :disabled="busy" @click="picked = []" />
 					</template>
-					<Button v-if="mode === 'camera' && !snapshot" label="Switch Camera" @click="switchCamera" />
+					<Button v-if="mode === 'camera' && !snapshot" label="Switch camera" @click="switchCamera" />
 					<Button v-if="mode === 'camera' && snapshot" label="Retake" @click="snapshot = ''" />
 				</div>
 				<Button v-if="mode === 'camera' && !snapshot" variant="solid" label="Capture" @click="capture" />
-				<Button v-else-if="mode === 'camera'" variant="solid" label="Upload" @click="useSnapshot" /> <!-- design-lint-ignore -->
+				<Button v-else-if="mode === 'camera'" variant="solid" label="Use photo" @click="useSnapshot" /> <!-- design-lint-ignore -->
 				<Button v-else variant="solid" label="Attach" :loading="busy" :disabled="!canAttach" @click="attach" /> <!-- design-lint-ignore -->
 			</div>
 		</template>

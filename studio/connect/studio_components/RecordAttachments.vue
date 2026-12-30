@@ -27,7 +27,9 @@ const state = computed(() => recordFiles(props.page, props.record))
 const rows = computed(() => state.value.files || [])
 
 const attaching = ref(false)
+// Kept while the dialog closes, so its words don't change on the way out.
 const removing = ref(null)
+const isRemoveOpen = ref(false)
 const removeBusy = ref(false)
 const removeError = ref("")
 const root = ref(null)
@@ -36,7 +38,7 @@ const root = ref(null)
 // closes: on the button that opened it, or on "Attach file" if that row is gone. After a click it
 // isn't, or the row would be left ringed.
 let opener = null
-const anyOpen = computed(() => Boolean(attaching.value || removing.value))
+const anyOpen = computed(() => attaching.value || isRemoveOpen.value)
 watch(anyOpen, async (isOpen) => {
 	if (isOpen) return (opener = document.activeElement?.matches(":focus-visible") ? document.activeElement : null)
 	if (!opener) return
@@ -58,6 +60,12 @@ async function load() {
 	}
 }
 watch(() => [props.page, props.record], load, { immediate: true })
+// The browser's Back button can move to another record with a dialog open; what was picked for
+// one record must not be sent to the next.
+watch(
+	() => props.record,
+	() => (attaching.value = isRemoveOpen.value = false),
+)
 
 async function sendFile(file, onProgress) {
 	// Held before the upload: the list it lands in is the record it was sent to.
@@ -99,6 +107,8 @@ function addSample(file) {
 
 const hrefOf = (row) => row.link || (isSample.value ? row.url : fileUrl(props.page, props.record, row.id))
 
+const thumbnailOf = (row) => (isSample.value ? row.url : `${hrefOf(row)}&thumbnail=1`)
+
 function open(row) {
 	const toFile = (file) => ({ ...file, href: hrefOf(file), meta: `${file.by_name} · ${timeAgo(toTime(file.at))}` })
 	const files = rows.value.map(toFile)
@@ -108,6 +118,7 @@ function open(row) {
 function askToRemove(row) {
 	removeError.value = ""
 	removing.value = row
+	isRemoveOpen.value = true
 }
 
 async function remove() {
@@ -119,7 +130,7 @@ async function remove() {
 			? target.files.filter((row) => row.id !== id)
 			: await call(`${API}.remove_attachment`, { page: props.page, name: props.record, file: id })
 		if (isSample.value && removing.value.url) URL.revokeObjectURL(removing.value.url)
-		removing.value = null
+		isRemoveOpen.value = false
 		announceChange(`deleted ${name}`)
 		toast.success(`Deleted ${name}`)
 	} catch (error) {
@@ -149,13 +160,20 @@ async function remove() {
 			<Button label="Try again" @click="load" />
 		</div>
 
-		<List v-else-if="rows.length" :columns="['minmax(0,1fr)', '2rem']" :row-height="72">
+		<List v-else-if="rows.length" :columns="['minmax(0,1fr)', '2rem']" :row-height="72" class="-mx-3 [--list-row-padding-x:0.75rem]">
 			<ListRows :items="rows" row-key="id" v-slot="{ item }">
-				<ListRow class="group cursor-pointer focus-visible:-outline-offset-2" @click="open(item)">
+				<ListRow class="group sm:rounded-6 sm:hover:bg-surface-gray-1">
+					<!-- Covers the row, so all of it opens the file while Delete stays its own button. -->
+					<button
+						type="button"
+						class="absolute inset-0 cursor-pointer rounded-6 focus-visible:focus-ring focus-visible:-outline-offset-2"
+						:aria-label="`Open ${item.name}`"
+						@click="open(item)"
+					/>
 					<ListCell>
 						<div class="flex min-w-0 flex-1 items-center gap-3">
 							<span class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-4 border border-outline-gray-2">
-								<img v-if="item.is_image" :src="hrefOf(item)" alt="" loading="lazy" class="size-full rounded-4 object-cover" />
+								<img v-if="item.is_image" :src="thumbnailOf(item)" alt="" loading="lazy" class="size-full rounded-4 object-cover" />
 								<span v-else class="size-4 text-ink-gray-6" :class="item.link ? 'lucide-link' : fileIcon(item.name)" aria-hidden="true" />
 							</span>
 							<div class="flex min-w-0 flex-col items-start gap-1">
@@ -170,11 +188,11 @@ async function remove() {
 						<Button
 							variant="ghost"
 							theme="red"
-							class="focus-visible:!opacity-100 group-focus-within:!opacity-100 group-hover:!opacity-100 [@media(hover:hover)]:opacity-0"
+							class="relative focus-visible:!opacity-100 group-focus-within:!opacity-100 group-hover:!opacity-100 [@media(hover:hover)]:opacity-0"
 							icon="lucide-trash-2"
 							:label="`Delete ${item.name}`"
 							tooltip="Delete"
-							@click.stop="askToRemove(item)"
+							@click="askToRemove(item)"
 						/>
 					</ListCell>
 				</ListRow>
@@ -193,7 +211,7 @@ async function remove() {
 
 		<AttachDialog v-if="attaching" v-model:open="attaching" :send-file="sendFile" :send-link="sendLink" />
 
-		<Dialog :open="Boolean(removing)" title="Delete this file?" size="sm" @update:open="!$event && (removing = null)">
+		<Dialog v-model:open="isRemoveOpen" :title="removing?.link ? 'Delete this link?' : 'Delete this file?'" size="sm">
 			<template #default>
 				<p class="break-words text-p-base text-ink-gray-7">
 					This deletes {{ removing?.name }} for your whole team. You can't get it back.
@@ -202,7 +220,7 @@ async function remove() {
 			</template>
 			<template #actions>
 				<div class="flex justify-end gap-2">
-					<Button label="Cancel" @click="removing = null" />
+					<Button label="Cancel" @click="isRemoveOpen = false" />
 					<Button variant="solid" theme="red" label="Delete" :loading="removeBusy" @click="remove" />
 				</div>
 			</template>

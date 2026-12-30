@@ -7,6 +7,7 @@ from unittest.mock import patch
 import frappe
 from frappe.core.doctype.file.utils import find_file_by_url
 from frappe.tests import IntegrationTestCase
+from PIL import Image
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
@@ -114,13 +115,17 @@ class TestRecordAttachments(IntegrationTestCase):
 		frappe.set_user(OWNER)
 		remove_attachment("lead", self.lead, self.add()[0]["id"])
 
-		texts = [entry["text"] for entry in get_lead(self.lead)["lead"]["activity"] if entry["kind"] == "file"]
+		texts = [
+			entry["text"] for entry in get_lead(self.lead)["lead"]["activity"] if entry["kind"] == "file"
+		]
 		self.assertCountEqual(texts, ["attached scope.txt", "deleted scope.txt"])
 
 	def test_activity_links_a_file_only_while_it_is_attached(self):
 		frappe.set_user(OWNER)
 		file = self.add()[0]["id"]
-		entries = lambda: [entry for entry in get_lead(self.lead)["lead"]["activity"] if entry["kind"] == "file"]
+
+		def entries():
+			return [entry for entry in get_lead(self.lead)["lead"]["activity"] if entry["kind"] == "file"]
 
 		self.assertEqual(entries()[0]["file"], {"id": file, "name": "scope.txt", "link": None})
 		remove_attachment("lead", self.lead, file)
@@ -130,7 +135,9 @@ class TestRecordAttachments(IntegrationTestCase):
 		frappe.set_user(OWNER)
 		row = add_link("lead", self.lead, "https://example.com/docs/scope.pdf")[0]
 
-		self.assertEqual((row["name"], row["link"]), ("example.com · scope.pdf", "https://example.com/docs/scope.pdf"))
+		self.assertEqual(
+			(row["name"], row["link"]), ("example.com · scope.pdf", "https://example.com/docs/scope.pdf")
+		)
 		encoded = "https://example.com/share?q=a%26b&x=1%232"
 		self.assertEqual(add_link("lead", self.lead, encoded)[0]["link"], encoded)
 		own_file = frappe.utils.get_url("/private/files/other.pdf")
@@ -166,7 +173,9 @@ class TestRecordAttachments(IntegrationTestCase):
 			rows = add_link("lead", self.lead, "https://example.com/shared")
 
 		self.assertEqual([row["by_name"] for row in rows], [frappe.utils.get_fullname(OWNER)] * 2)
-		self.assertEqual(remove_attachment("lead", self.lead, rows[0]["id"])[0]["link"], "https://example.com/shared")
+		self.assertEqual(
+			remove_attachment("lead", self.lead, rows[0]["id"])[0]["link"], "https://example.com/shared"
+		)
 
 	def test_names_keep_their_symbols_and_other_scripts(self):
 		frappe.set_user(OWNER)
@@ -174,8 +183,47 @@ class TestRecordAttachments(IntegrationTestCase):
 
 		self.assertEqual(file["name"], "P&L (draft) योजना.txt")
 		self.assertIn("filename*=UTF-8''", self.open_file(file["id"])[1])
-		texts = [entry["text"] for entry in get_lead(self.lead)["lead"]["activity"] if entry["kind"] == "file"]
+		texts = [
+			entry["text"] for entry in get_lead(self.lead)["lead"]["activity"] if entry["kind"] == "file"
+		]
 		self.assertEqual(texts, ["attached P&L (draft) योजना.txt"])
+
+	def test_an_image_row_gets_a_small_copy(self):
+		photo = BytesIO()
+		Image.new("RGB", (900, 600), "red").save(photo, "JPEG")
+		frappe.set_user(OWNER)
+		file = self.add(filename="photo.jpg", content=photo.getvalue())[0]["id"]
+
+		request = Request(EnvironBuilder().get_environ())
+		with patch.object(frappe.local, "request", request, create=True):
+			response = open_attachment("lead", self.lead, file, thumbnail=1)
+
+		self.assertEqual(Image.open(BytesIO(response.get_data())).size, (80, 80))
+
+	def test_a_name_already_taken_is_kept_as_given(self):
+		frappe.set_user(OWNER)
+		self.add(filename="taken.txt", content=b"First")
+		files = self.add(filename="taken.txt", content=b"Second")
+
+		self.assertEqual([file["name"] for file in files], ["taken.txt", "taken.txt"])
+		self.assertEqual(self.open_file(files[0]["id"])[0], b"Second")
+		entries = [entry for entry in get_lead(self.lead)["lead"]["activity"] if entry["kind"] == "file"]
+		self.assertEqual([entry["text"] for entry in entries], ["attached taken.txt"] * 2)
+		self.assertEqual({entry["file"]["id"] for entry in entries}, {file["id"] for file in files})
+
+	def test_files_that_could_run_scripts_are_downloaded_not_shown(self):
+		frappe.set_user(OWNER)
+		for filename in ("page.html", "drawing.svg"):
+			file = self.add(filename=filename, content=b"<svg onload=alert(1)></svg>")[0]["id"]
+
+			self.assertTrue(self.open_file(file)[1].startswith("attachment"), filename)
+
+	def test_an_upper_case_web_address_can_be_attached(self):
+		frappe.set_user(OWNER)
+
+		row = add_link("lead", self.lead, "HTTPS://example.com/a")[0]
+
+		self.assertEqual(row["link"], "https://example.com/a")
 
 	def test_an_empty_file_says_why_it_was_refused(self):
 		frappe.set_user(OWNER)
@@ -191,9 +239,17 @@ class TestRecordAttachments(IntegrationTestCase):
 		customer = frappe.db.get_value("Customer Team Member", {"user": BUYER}, "customer")
 		record = frappe.db.get_value("Partner Customer", {"partner": PARTNER, "customer": customer})
 		if not record:
-			record = frappe.get_doc(
-				{"doctype": "Partner Customer", "partner": PARTNER, "customer": customer}
-			).insert(ignore_permissions=True).name
+			record = (
+				frappe.get_doc({"doctype": "Partner Customer", "partner": PARTNER, "customer": customer})
+				.insert(ignore_permissions=True)
+				.name
+			)
+
+		# Finance works with customers and not with leads.
+		make_partner_admin(PARTNER, "files.finance@example.test", "Finance")
+		frappe.set_user("files.finance@example.test")
+		self.assertRaises(frappe.PermissionError, list_attachments, "lead", self.lead)
+		self.assertEqual([row["id"] for row in list_attachments("customer", record)], [file])
 
 		frappe.set_user(OWNER)
 		self.assertEqual([row["id"] for row in list_attachments("customer", record)], [file])

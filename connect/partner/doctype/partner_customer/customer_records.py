@@ -98,11 +98,9 @@ def log_follow_up(
 	).insert(ignore_permissions=True)
 
 
-def file_records(partner: str, customer: str | None) -> dict[str, list[str]]:
+def file_records(partner: str, customer: str) -> dict[str, list[str]]:
 	"""The records whose files are the partner's files on this customer: like notes, files added
 	on a lead show on the customer's page, and the other way round."""
-	if not customer:
-		return {}
 	scope = {"partner": partner, "customer": customer}
 	return {doctype: frappe.get_all(doctype, filters=scope, pluck="name") for doctype in ("Partner Lead", "Partner Customer")}
 
@@ -187,13 +185,21 @@ def _attached_files(records: dict[str, list[str]]) -> list:
 
 def _file_of(comment, file_name: str, files: list) -> dict | None:
 	"""The File an "Attachment" comment was written for, if it's still there. The comment doesn't
-	name it, so it is the one on that record, by that name, made at that moment."""
-	for file in files:
-		seconds = abs((get_datetime(comment.creation) - get_datetime(file.creation)).total_seconds())
-		if file.attached_to_name == comment.reference_name and file.file_name == file_name and seconds < 5:
-			link = file.file_url if file.file_url.startswith(("http://", "https://")) else None
-			return {"id": file.name, "name": file_name, "link": link}
-	return None
+	name it, so it is the one on that record, by that name, made closest to that moment."""
+
+	def seconds_apart(file) -> float:
+		return abs((get_datetime(comment.creation) - get_datetime(file.creation)).total_seconds())
+
+	matches = [
+		file
+		for file in files
+		if file.attached_to_name == comment.reference_name and file.file_name == file_name
+	]
+	file = min(matches, key=seconds_apart, default=None)
+	if not file or seconds_apart(file) >= 5:
+		return None
+	link = file.file_url if file.file_url.startswith(("http://", "https://")) else None
+	return {"id": file.name, "name": file_name, "link": link}
 
 
 def _changes(doctype: str, names: list[str]) -> list[dict]:

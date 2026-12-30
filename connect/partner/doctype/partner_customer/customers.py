@@ -10,8 +10,8 @@ from connect.customer.doctype.project_quote.leads import lead_messages, partner_
 from connect.partner.central_billing import customer_billing
 from connect.partner.doctype.partner_customer.customer_records import (
 	activity_of,
-	file_records,
 	add_note,
+	file_records,
 	follow_ups_of,
 	log_follow_up,
 	notes_of,
