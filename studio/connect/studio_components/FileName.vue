@@ -1,0 +1,14 @@
+<script setup lang="ts">
+// A file name cut in the middle when it doesn't fit, keeping its end: the version and extension.
+import { computed } from "vue"
+
+const props = defineProps<{ name: string }>()
+const cut = computed(() => (props.name.length > 24 ? props.name.length - 10 : props.name.length))
+</script>
+
+<template>
+	<span class="flex min-w-0 max-w-full text-left text-base text-ink-gray-8" :title="name">
+		<span class="truncate whitespace-pre">{{ name.slice(0, cut) }}</span>
+		<span class="shrink-0 whitespace-pre">{{ name.slice(cut) }}</span>
+	</span>
+</template>

@@ -5,13 +5,13 @@ import { Button, Dialog, LoadingText, call, toast, useFileUpload } from "frappe-
 import { List, ListCell, ListRow, ListRows } from "frappe-ui/list"
 import { computed, nextTick, ref, watch } from "vue"
 import AttachDialog from "./AttachDialog.vue"
-import ChatFilePreview from "./ChatFilePreview.vue"
 import ConnectEmptyState from "./ConnectEmptyState.vue"
+import FileName from "./FileName.vue"
 import { announceChange, fileIcon, fileUrl, recordFiles } from "@app/utils/recordAttachments"
-import { getPreviewKind } from "@app/utils/messageFiles"
+import { openFile } from "@app/utils/fileViewer"
 import { useMyContext } from "@app/utils/myContext"
 import { timeAgo, toTime } from "@app/utils/partnerRecords"
-import { downloadAttachment, formatFileSize } from "@app/utils/chatAttachments"
+import { formatFileSize } from "@app/utils/chatAttachments"
 
 interface RecordAttachmentsProps {
 	page: "lead" | "customer" | "deal"
@@ -27,21 +27,22 @@ const state = computed(() => recordFiles(props.page, props.record))
 const rows = computed(() => state.value.files || [])
 
 const attaching = ref(false)
-const viewing = ref(null)
 const removing = ref(null)
 const removeBusy = ref(false)
 const removeError = ref("")
 const root = ref(null)
 
-// The dialogs are opened from code, so focus is put back by hand when the last one closes: on the
-// row or button that opened it, or on "Attach file" if that row is gone.
+// The dialogs are opened from code, so a keyboard user's focus is put back by hand when one
+// closes: on the button that opened it, or on "Attach file" if that row is gone. After a click it
+// isn't, or the row would be left ringed.
 let opener = null
-const anyOpen = computed(() => Boolean(attaching.value || viewing.value || removing.value))
+const anyOpen = computed(() => Boolean(attaching.value || removing.value))
 watch(anyOpen, async (isOpen) => {
-	if (isOpen) return (opener = document.activeElement)
+	if (isOpen) return (opener = document.activeElement?.matches(":focus-visible") ? document.activeElement : null)
+	if (!opener) return
 	await nextTick()
 	setTimeout(() => {
-		const back = opener?.isConnected && opener !== document.body ? opener : root.value?.querySelector("button")
+		const back = opener.isConnected ? opener : root.value?.querySelector("button")
 		back?.focus()
 	}, 250)
 })
@@ -93,25 +94,16 @@ function saved(target, files, name) {
 function addSample(file) {
 	const sample = { id: `sample-${crypto.randomUUID()}`, at: new Date().toISOString(), by_name: myContext.data?.full_name || "You", ...file }
 	state.value.files.unshift(sample)
-	announceChange(`attached ${file.name}`)
+	announceChange(`attached ${file.name}`, sample)
 }
 
 const hrefOf = (row) => row.link || (isSample.value ? row.url : fileUrl(props.page, props.record, row.id))
 
-// Images, PDFs, video and audio open over the page; anything else downloads.
-const canView = (name) => {
-	const kind = getPreviewKind({ file_name: name })
-	return Boolean(kind) && (kind !== "document" || /\.pdf$/i.test(name))
-}
-
 function open(row) {
-	if (row.link) return window.open(row.link, "_blank", "noopener")
-	if (!hrefOf(row)) return toast.info("This is a sample file.")
-	if (canView(row.name)) viewing.value = row
-	else download(row)
+	const toFile = (file) => ({ ...file, href: hrefOf(file), meta: `${file.by_name} · ${timeAgo(toTime(file.at))}` })
+	const files = rows.value.map(toFile)
+	openFile(files.find((file) => file.id === row.id), files)
 }
-
-const download = (row) => downloadAttachment(hrefOf(row), row.name)
 
 function askToRemove(row) {
 	removeError.value = ""
@@ -157,9 +149,9 @@ async function remove() {
 			<Button label="Try again" @click="load" />
 		</div>
 
-		<List v-else-if="rows.length" :columns="['minmax(0,1fr)', '2rem']" :row-height="60">
+		<List v-else-if="rows.length" :columns="['minmax(0,1fr)', '2rem']" :row-height="72">
 			<ListRows :items="rows" row-key="id" v-slot="{ item }">
-				<ListRow class="cursor-pointer" @click="open(item)">
+				<ListRow class="group cursor-pointer focus-visible:-outline-offset-2" @click="open(item)">
 					<ListCell>
 						<div class="flex min-w-0 flex-1 items-center gap-3">
 							<span class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-4 border border-outline-gray-2">
@@ -167,7 +159,7 @@ async function remove() {
 								<span v-else class="size-4 text-ink-gray-6" :class="item.link ? 'lucide-link' : fileIcon(item.name)" aria-hidden="true" />
 							</span>
 							<div class="flex min-w-0 flex-col items-start gap-1">
-								<span class="max-w-full truncate text-left text-base text-ink-gray-8" :title="item.name">{{ item.name }}</span>
+								<FileName :name="item.name" />
 								<span class="max-w-full truncate text-sm text-ink-gray-5">
 									<span class="max-sm:hidden">{{ item.link ? 'Link' : formatFileSize(item.size) }} · </span>{{ item.by_name }} · {{ timeAgo(toTime(item.at)) }}
 								</span>
@@ -178,6 +170,7 @@ async function remove() {
 						<Button
 							variant="ghost"
 							theme="red"
+							class="focus-visible:!opacity-100 group-focus-within:!opacity-100 group-hover:!opacity-100 [@media(hover:hover)]:opacity-0"
 							icon="lucide-trash-2"
 							:label="`Delete ${item.name}`"
 							tooltip="Delete"
@@ -200,20 +193,6 @@ async function remove() {
 
 		<AttachDialog v-if="attaching" v-model:open="attaching" :send-file="sendFile" :send-link="sendLink" />
 
-		<Dialog :open="Boolean(viewing)" :title="viewing?.name" size="4xl" @update:open="!$event && (viewing = null)">
-			<template #default>
-				<!-- Black in both themes, as the chat's viewer is: the PDF pages and controls expect it. -->
-				<div class="h-[calc(100vh-17rem)] overflow-hidden rounded-5 bg-black">
-					<ChatFilePreview v-if="viewing" class="h-full" :file="{ attachment: hrefOf(viewing), file_name: viewing.name }" />
-				</div>
-			</template>
-			<template #actions>
-				<div class="flex justify-end">
-					<Button label="Download" icon-left="lucide-download" @click="download(viewing)" />
-				</div>
-			</template>
-		</Dialog>
-
 		<Dialog :open="Boolean(removing)" title="Delete this file?" size="sm" @update:open="!$event && (removing = null)">
 			<template #default>
 				<p class="break-words text-p-base text-ink-gray-7">
@@ -223,7 +202,7 @@ async function remove() {
 			</template>
 			<template #actions>
 				<div class="flex justify-end gap-2">
-					<Button variant="outline" label="Cancel" @click="removing = null" />
+					<Button label="Cancel" @click="removing = null" />
 					<Button variant="solid" theme="red" label="Delete" :loading="removeBusy" @click="remove" />
 				</div>
 			</template>

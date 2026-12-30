@@ -117,6 +117,15 @@ class TestRecordAttachments(IntegrationTestCase):
 		texts = [entry["text"] for entry in get_lead(self.lead)["lead"]["activity"] if entry["kind"] == "file"]
 		self.assertCountEqual(texts, ["attached scope.txt", "deleted scope.txt"])
 
+	def test_activity_links_a_file_only_while_it_is_attached(self):
+		frappe.set_user(OWNER)
+		file = self.add()[0]["id"]
+		entries = lambda: [entry for entry in get_lead(self.lead)["lead"]["activity"] if entry["kind"] == "file"]
+
+		self.assertEqual(entries()[0]["file"], {"id": file, "name": "scope.txt", "link": None})
+		remove_attachment("lead", self.lead, file)
+		self.assertEqual([entry.get("file") for entry in entries()], [None, None])
+
 	def test_a_web_link_can_be_attached_and_nothing_else_as_one(self):
 		frappe.set_user(OWNER)
 		row = add_link("lead", self.lead, "https://example.com/docs/scope.pdf")[0]

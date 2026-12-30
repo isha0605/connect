@@ -3,6 +3,7 @@
 // the public/private controls: files here are always private.
 import { Button, Dialog, ErrorMessage, Progress, ScrollArea, TextInput, toast } from "frappe-ui"
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
+import FileName from "./FileName.vue"
 import { fileIcon } from "@app/utils/recordAttachments"
 import { formatFileSize } from "@app/utils/chatAttachments"
 
@@ -211,7 +212,7 @@ async function attach() {
 								<span v-else class="size-4 text-ink-gray-6" :class="fileIcon(item.file.name)" aria-hidden="true" />
 							</span>
 							<div class="flex min-w-0 flex-col gap-1">
-								<span class="truncate text-base text-ink-gray-8" :title="item.file.name">{{ item.file.name }}</span>
+								<FileName :name="item.file.name" />
 								<span class="text-sm text-ink-gray-5">{{ formatFileSize(item.file.size) }}</span>
 								<ErrorMessage v-if="item.error" :message="item.error" />
 							</div>
@@ -220,6 +221,7 @@ async function attach() {
 						<Button
 							v-else-if="!busy"
 							variant="ghost"
+							theme="red"
 							icon="lucide-trash-2"
 							:label="`Remove ${item.file.name}`"
 							@click="remove(item)"
@@ -229,11 +231,15 @@ async function attach() {
 				</ScrollArea>
 			</div>
 		</template>
-		<template #actions>
+		<!-- With nothing picked there is nothing to do but pick, so no buttons. -->
+		<template v-if="mode !== 'files' || picked.length" #actions>
 			<div class="flex justify-between gap-2">
 				<div class="flex gap-2">
 					<Button v-if="mode !== 'files'" icon-left="lucide-arrow-left" label="Back to File Upload" @click="back" />
-					<Button v-else-if="picked.length" label="Remove All" :disabled="busy" @click="picked = []" />
+					<template v-else>
+						<Button icon-left="lucide-plus" label="Add more" :disabled="busy" @click="input.click()" />
+						<Button v-if="picked.length > 1" variant="ghost" label="Remove all" :disabled="busy" @click="picked = []" />
+					</template>
 					<Button v-if="mode === 'camera' && !snapshot" label="Switch Camera" @click="switchCamera" />
 					<Button v-if="mode === 'camera' && snapshot" label="Retake" @click="snapshot = ''" />
 				</div>

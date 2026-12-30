@@ -152,20 +152,48 @@ def _file_entries(files: dict[str, list[str]]) -> list[dict]:
 					"reference_name": ["in", names],
 					"comment_type": ["in", ["Attachment", "Attachment Removed"]],
 				},
-				fields=["name", "owner", "creation", "comment_type", "content"],
+				fields=["name", "owner", "creation", "comment_type", "content", "reference_name"],
 			)
 	users = _user_names({comment.owner for comment in comments})
 	verbs = {"Attachment": _("attached {0}"), "Attachment Removed": _("deleted {0}")}
-	return [
-		{
+	attached = _attached_files(files)
+	entries = []
+	for comment in comments:
+		file_name = unescape(strip_html(comment.content)).strip()
+		entry = {
 			"id": f"file-{comment.name}",
 			"at": comment.creation,
 			"by": users.get(comment.owner) or comment.owner,
 			"kind": "file",
-			"text": verbs[comment.comment_type].format(unescape(strip_html(comment.content)).strip()),
+			"text": verbs[comment.comment_type].format(file_name),
 		}
-		for comment in comments
-	]
+		file = _file_of(comment, file_name, attached) if comment.comment_type == "Attachment" else None
+		if file:
+			entry["file"] = file
+		entries.append(entry)
+	return entries
+
+
+def _attached_files(records: dict[str, list[str]]) -> list:
+	names = [name for record_names in records.values() for name in record_names]
+	if not names:
+		return []
+	return frappe.get_all(
+		"File",
+		filters={"attached_to_doctype": ["in", list(records)], "attached_to_name": ["in", names]},
+		fields=["name", "file_name", "file_url", "attached_to_name", "creation"],
+	)
+
+
+def _file_of(comment, file_name: str, files: list) -> dict | None:
+	"""The File an "Attachment" comment was written for, if it's still there. The comment doesn't
+	name it, so it is the one on that record, by that name, made at that moment."""
+	for file in files:
+		seconds = abs((get_datetime(comment.creation) - get_datetime(file.creation)).total_seconds())
+		if file.attached_to_name == comment.reference_name and file.file_name == file_name and seconds < 5:
+			link = file.file_url if file.file_url.startswith(("http://", "https://")) else None
+			return {"id": file.name, "name": file_name, "link": link}
+	return None
 
 
 def _changes(doctype: str, names: list[str]) -> list[dict]:

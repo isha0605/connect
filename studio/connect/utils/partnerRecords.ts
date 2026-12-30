@@ -69,7 +69,12 @@ function groupActivity(entries, longestGap = Infinity) {
 }
 
 const describe = (entry) =>
-	entry.kind === "change" ? { verb: "changed ", field: entry.field, from: entry.from, to: entry.to } : { verb: entry.text, meeting: entry.meeting, linkedNote: entry.linkedNote }
+	{
+	if (entry.kind === "change") return { verb: "changed ", field: entry.field, from: entry.from, to: entry.to }
+	// A file's name is its own link, so the line's words stop before it.
+	const verb = entry.file ? entry.text.slice(0, -entry.file.name.length) : entry.text
+	return { verb, file: entry.file, meeting: entry.meeting, linkedNote: entry.linkedNote }
+}
 
 // The timeline's rows; `expanded` holds the group ids whose folded changes are shown.
 export function activityRows(entries, expanded) {

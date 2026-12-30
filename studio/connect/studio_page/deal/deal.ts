@@ -355,7 +355,7 @@ export default function setup(context) {
 	// Named as the file's row names them: the person signed in, not the sample deal's team.
 	const signedIn = useMyContext()
 	const logFileChange = (event) =>
-		logActivity({ kind: "file", text: event.detail, by: signedIn.data?.full_name || myName.value })
+		logActivity({ kind: "file", ...event.detail, by: signedIn.data?.full_name || myName.value })
 	// The Attachments tab says when a file is added or deleted, for the Activity tab.
 	window.addEventListener(FILES_CHANGED, logFileChange)
 	onScopeDispose(() => window.removeEventListener(FILES_CHANGED, logFileChange))

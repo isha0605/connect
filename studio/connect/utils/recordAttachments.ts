@@ -25,9 +25,10 @@ export function recordFiles(page, record) {
 	return records.get(key)
 }
 
-// Told to the record's page, whose Activity tab lists the change.
+// Told to the record's page, whose Activity tab lists the change. `file` is passed by a deal,
+// whose Activity is kept in the page and not read back from the server.
 export const FILES_CHANGED = "connect:files-changed"
-export const announceChange = (text) => window.dispatchEvent(new CustomEvent(FILES_CHANGED, { detail: text }))
+export const announceChange = (text, file) => window.dispatchEvent(new CustomEvent(FILES_CHANGED, { detail: { text, file } }))
 
 export const fileUrl = (page, name, file) =>
 	`/api/method/connect.api.record_attachments.open_attachment?${new URLSearchParams({ page, name, file })}`
@@ -35,8 +36,8 @@ export const fileUrl = (page, name, file) =>
 const ICONS = {
 	"lucide-image": ["png", "jpg", "jpeg", "gif", "webp", "svg"],
 	"lucide-file-spreadsheet": ["xls", "xlsx", "csv", "ods"],
-	"lucide-file-video": ["mp4", "mov", "mkv", "avi"],
-	"lucide-file-audio": ["mp3", "wav", "ogg", "flac"],
+	"lucide-file-video": ["mp4", "mov", "mkv", "avi", "webm"],
+	"lucide-file-audio": ["mp3", "wav", "ogg", "flac", "m4a"],
 	"lucide-file-archive": ["zip", "tar", "gz", "rar"],
 }
 
