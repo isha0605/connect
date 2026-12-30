@@ -87,3 +87,15 @@ class TestRecordAttachments(IntegrationTestCase):
 		frappe.set_user(OWNER)
 		self.assertRaises(frappe.DoesNotExistError, open_attachment, "lead", self.lead, other.name)
 		self.assertRaises(frappe.DoesNotExistError, remove_attachment, "lead", self.lead, other.name)
+
+	def test_a_long_name_is_shortened_and_keeps_its_extension(self):
+		frappe.set_user(OWNER)
+		name = self.add(filename="a" * 200 + ".txt")[0]["name"]
+
+		self.assertEqual((len(name), name[-4:]), (140, ".txt"))
+
+	def test_a_damaged_pdf_says_why_it_was_refused(self):
+		frappe.set_user(OWNER)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "damaged"):
+			self.add(filename="broken.pdf", content=b"%PDF-1.4 not really")

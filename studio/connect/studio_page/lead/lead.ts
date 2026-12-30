@@ -27,6 +27,7 @@ const TABS = [
 	{ value: "messages", label: "Messages", iconLeft: "lucide-message-square" },
 	{ value: "followups", label: "Follow-ups", iconLeft: "lucide-phone" },
 	{ value: "activity", label: "Activity", iconLeft: "lucide-history" },
+	{ value: "attachments", label: "Attachments", iconLeft: "lucide-paperclip" },
 	{ value: "notes", label: "Notes", iconLeft: "lucide-sticky-note" },
 ]
 const STAGE_OPTIONS = PRM_STAGES.filter((stage) => stage !== "Won").map((stage) => ({ label: stage, value: stage }))

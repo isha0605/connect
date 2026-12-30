@@ -135,6 +135,7 @@ export default function setup(context) {
 		{ value: "messages", label: "Messages", iconLeft: "lucide-message-square" },
 		{ value: "followups", label: "Follow-ups", iconLeft: "lucide-phone" },
 		{ value: "activity", label: "Activity", iconLeft: "lucide-history" },
+		{ value: "attachments", label: "Attachments", iconLeft: "lucide-paperclip" },
 		{ value: "notes", label: "Notes", iconLeft: "lucide-notebook-pen" },
 	]
 	// ?tab=messages, from a link to this customer's chat (search, a notification), opens on that tab.

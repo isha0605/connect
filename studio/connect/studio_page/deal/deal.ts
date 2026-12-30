@@ -37,6 +37,7 @@ const SHOW_MESSAGES = false
 const TABS = [
 	{ value: "activity", label: "Activity", iconLeft: "lucide-sparkle" },
 	{ value: "followups", label: "Follow-ups", iconLeft: "lucide-phone" },
+	{ value: "attachments", label: "Attachments", iconLeft: "lucide-paperclip" },
 	{ value: "notes", label: "Notes", iconLeft: "lucide-file-text" },
 	...(SHOW_MESSAGES ? [{ value: "messages", label: "Messages", iconLeft: "lucide-message-square" }] : []),
 ]
