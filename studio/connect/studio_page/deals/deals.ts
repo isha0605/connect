@@ -21,18 +21,18 @@ const SORTS = [
 	{ value: "updated", label: "Updated" },
 	{ value: "followup", label: "Next follow-up" },
 	{ value: "stage", label: "Stage" },
-	{ value: "probability", label: "Probability" },
 	{ value: "value", label: "Deal value" },
+	{ value: "probability", label: "Probability" },
 	{ value: "name", label: "Company" },
 ]
 // In the table's order.
 const COLUMNS = [
 	{ key: "stage", label: "Stage", width: "10rem" },
-	{ key: "probability", label: "Probability", width: "6rem" },
+	{ key: "followup", label: "Next follow-up", width: "8rem" },
 	{ key: "value", label: "Deal value", width: "7rem" },
 	{ key: "close", label: "Expected close", width: "8rem" },
 	{ key: "owner", label: "Assigned to", width: "10rem" },
-	{ key: "followup", label: "Next follow-up", width: "8rem" },
+	{ key: "probability", label: "Probability", width: "6rem" },
 	{ key: "frappe_owner", label: "Frappe owner", width: "11rem" },
 ]
 const HIDDEN_AT_FIRST = ["close", "frappe_owner"]
@@ -79,10 +79,11 @@ export default function setup(context) {
 	)
 
 	const visibleColumns = computed(() => COLUMNS.filter((c) => isShown(c.key)))
-	// Company keeps a readable width, so in a narrow window the table scrolls sideways instead.
+	// Spare width is shared by the columns. Company keeps a readable width, so in a narrow window the
+	// table scrolls sideways instead.
 	const gridColumns = computed(() => ({
 		base: ["minmax(0,1fr)", "auto"],
-		md: ["minmax(11.5rem,2fr)", ...visibleColumns.value.map((c) => c.width), "6rem"],
+		md: ["minmax(11.5rem,1.5fr)", ...visibleColumns.value.map((c) => `minmax(${c.width},1fr)`), "6rem"],
 	}))
 
 	async function load() {

@@ -336,12 +336,12 @@
                      "classes": [
                       "text-ink-gray-5"
                      ],
-                     "componentId": "dl-h-probability-text",
+                     "componentId": "dl-h-followup-text",
                      "componentName": "TextBlock",
                      "componentProps": {
                       "fontSize": "text-sm",
                       "tag": "span",
-                      "text": "Probability"
+                      "text": "Next follow-up"
                      }
                     }
                    ],
@@ -349,10 +349,10 @@
                     "hidden",
                     "md:flex"
                    ],
-                   "componentId": "dl-h-probability",
+                   "componentId": "dl-h-followup",
                    "componentName": "ListHeaderCell",
                    "componentProps": {},
-                   "visibilityCondition": "isShown('probability')"
+                   "visibilityCondition": "isShown('followup')"
                   },
                   {
                    "children": [
@@ -434,12 +434,12 @@
                      "classes": [
                       "text-ink-gray-5"
                      ],
-                     "componentId": "dl-h-followup-text",
+                     "componentId": "dl-h-probability-text",
                      "componentName": "TextBlock",
                      "componentProps": {
                       "fontSize": "text-sm",
                       "tag": "span",
-                      "text": "Next follow-up"
+                      "text": "Probability"
                      }
                     }
                    ],
@@ -447,10 +447,10 @@
                     "hidden",
                     "md:flex"
                    ],
-                   "componentId": "dl-h-followup",
+                   "componentId": "dl-h-probability",
                    "componentName": "ListHeaderCell",
                    "componentProps": {},
-                   "visibilityCondition": "isShown('followup')"
+                   "visibilityCondition": "isShown('probability')"
                   },
                   {
                    "children": [
@@ -608,28 +608,86 @@
                        "visibilityCondition": "isShown('stage')"
                       },
                       {
+                       "componentId": "dl-c-followup",
+                       "componentName": "ListCell",
+                       "componentProps": {},
+                       "classes": [
+                        "hidden",
+                        "md:flex",
+                        "min-w-0"
+                       ],
+                       "visibilityCondition": "isShown('followup')",
                        "children": [
                         {
-                         "classes": [
-                          "text-ink-gray-7"
+                         "componentId": "dl-c-followup-link",
+                         "componentName": "container",
+                         "componentProps": {},
+                         "originalElement": "div",
+                         "children": [
+                          {
+                           "componentId": "dl-c-followup-link-text",
+                           "componentName": "TextBlock",
+                           "componentProps": {
+                            "fontSize": "text-base",
+                            "tag": "span",
+                            "text": "{{ item.followUpLabel }}"
+                           },
+                           "classes": [
+                            "truncate"
+                           ],
+                           "baseStyles": {
+                            "color": "{{ item.followUpColor }}"
+                           }
+                          }
                          ],
-                         "componentId": "dl-c-probability-text",
+                         "classes": [
+                          "flex",
+                          "min-w-0",
+                          "cursor-pointer",
+                          "rounded-2",
+                          "hover:underline",
+                          "focus-visible:ring-0",
+                          "focus-visible:focus-ring"
+                         ],
+                         "baseStyles": {
+                          "color": "{{ item.followUpColor }}"
+                         },
+                         "attributes": {
+                          "role": "link",
+                          "tabindex": "0",
+                          "aria-label": "{{ 'Next follow-up: ' + item.followUpLabel + '. Open ' + item.company + ' follow-ups' }}"
+                         },
+                         "componentEvents": {
+                          "click": {
+                           "action": "Run Script",
+                           "event": "click",
+                           "script": "openFollowUps(eventArgs[0], item)"
+                          },
+                          "keydown": {
+                           "action": "Run Script",
+                           "event": "keydown",
+                           "script": "if (eventArgs[0].key === 'Enter') openFollowUps(eventArgs[0], item)"
+                          }
+                         },
+                         "visibilityCondition": "item.hasFollowUp"
+                        },
+                        {
+                         "componentId": "dl-c-followup-text",
                          "componentName": "TextBlock",
                          "componentProps": {
                           "fontSize": "text-base",
                           "tag": "span",
-                          "text": "{{ item.probabilityLabel }}"
-                         }
+                          "text": "{{ item.followUpLabel }}"
+                         },
+                         "classes": [
+                          "truncate"
+                         ],
+                         "baseStyles": {
+                          "color": "{{ item.followUpColor }}"
+                         },
+                         "visibilityCondition": "!item.hasFollowUp"
                         }
-                       ],
-                       "classes": [
-                        "hidden",
-                        "md:flex"
-                       ],
-                       "componentId": "dl-c-probability",
-                       "componentName": "ListCell",
-                       "componentProps": {},
-                       "visibilityCondition": "isShown('probability')"
+                       ]
                       },
                       {
                        "children": [
@@ -748,86 +806,28 @@
                        "visibilityCondition": "isShown('owner')"
                       },
                       {
-                       "componentId": "dl-c-followup",
-                       "componentName": "ListCell",
-                       "componentProps": {},
-                       "classes": [
-                        "hidden",
-                        "md:flex",
-                        "min-w-0"
-                       ],
-                       "visibilityCondition": "isShown('followup')",
                        "children": [
                         {
-                         "componentId": "dl-c-followup-link",
-                         "componentName": "container",
-                         "componentProps": {},
-                         "originalElement": "div",
-                         "children": [
-                          {
-                           "componentId": "dl-c-followup-link-text",
-                           "componentName": "TextBlock",
-                           "componentProps": {
-                            "fontSize": "text-base",
-                            "tag": "span",
-                            "text": "{{ item.followUpLabel }}"
-                           },
-                           "classes": [
-                            "truncate"
-                           ],
-                           "baseStyles": {
-                            "color": "{{ item.followUpColor }}"
-                           }
-                          }
-                         ],
                          "classes": [
-                          "flex",
-                          "min-w-0",
-                          "cursor-pointer",
-                          "rounded-2",
-                          "hover:underline",
-                          "focus-visible:ring-0",
-                          "focus-visible:focus-ring"
+                          "text-ink-gray-7"
                          ],
-                         "baseStyles": {
-                          "color": "{{ item.followUpColor }}"
-                         },
-                         "attributes": {
-                          "role": "link",
-                          "tabindex": "0",
-                          "aria-label": "{{ 'Next follow-up: ' + item.followUpLabel + '. Open ' + item.company + ' follow-ups' }}"
-                         },
-                         "componentEvents": {
-                          "click": {
-                           "action": "Run Script",
-                           "event": "click",
-                           "script": "openFollowUps(eventArgs[0], item)"
-                          },
-                          "keydown": {
-                           "action": "Run Script",
-                           "event": "keydown",
-                           "script": "if (eventArgs[0].key === 'Enter') openFollowUps(eventArgs[0], item)"
-                          }
-                         },
-                         "visibilityCondition": "item.hasFollowUp"
-                        },
-                        {
-                         "componentId": "dl-c-followup-text",
+                         "componentId": "dl-c-probability-text",
                          "componentName": "TextBlock",
                          "componentProps": {
                           "fontSize": "text-base",
                           "tag": "span",
-                          "text": "{{ item.followUpLabel }}"
-                         },
-                         "classes": [
-                          "truncate"
-                         ],
-                         "baseStyles": {
-                          "color": "{{ item.followUpColor }}"
-                         },
-                         "visibilityCondition": "!item.hasFollowUp"
+                          "text": "{{ item.probabilityLabel }}"
+                         }
                         }
-                       ]
+                       ],
+                       "classes": [
+                        "hidden",
+                        "md:flex"
+                       ],
+                       "componentId": "dl-c-probability",
+                       "componentName": "ListCell",
+                       "componentProps": {},
+                       "visibilityCondition": "isShown('probability')"
                       },
                       {
                        "children": [
@@ -1077,5 +1077,5 @@
  "resources": [],
  "route": "/deals",
  "studio_app": "connect",
- "modified": "2026-12-30 17:05:11.252001"
+ "modified": "2026-12-31 14:00:00.000000"
 }
