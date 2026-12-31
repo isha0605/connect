@@ -101,19 +101,19 @@ def get_lead(name: str) -> dict:
 	}
 
 
-def add_lead_note(name: str, content: str) -> list[dict]:
+def add_lead_note(name: str, title: str, content: str = "") -> list[dict]:
 	"""Adds the team's note on the lead's customer and returns the customer's notes."""
 	row = _get_lead_row(name)
-	add_note(row.partner, row.customer, content)
+	add_note(row.partner, row.customer, title, content)
 	return notes_of(row.partner, row.customer)
 
 
 def log_lead_follow_up(name: str, values: dict) -> dict:
-	"""Logs a follow-up on the lead's customer, or with a meeting link, invites them to a meeting
+	"""Logs a follow-up on the lead's customer, or with `send_invite`, invites them to a meeting
 	in their thread."""
 	row = _get_lead_row(name)
 	values = frappe.parse_json(values)
-	if values.get("meeting_link"):
+	if frappe.utils.cint(values.get("send_invite")):
 		# The invite is posted in the customer's thread as this person. Anyone who can work the
 		# lead may invite, so they join the thread first, as a lead's owner does.
 		from connect.messaging.doctype.connect_thread.connect_thread import ensure_partner_member
@@ -287,7 +287,7 @@ def _lead_records(row, requirements: list) -> dict:
 	return {
 		"notes": notes_of(row.partner, row.customer),
 		"follow_ups": follow_ups,
-		"activity": activity_of(records, briefs, follow_ups, file_records(row.partner, row.customer)),
+		"activity": activity_of(records, briefs, file_records(row.partner, row.customer)),
 	}
 
 

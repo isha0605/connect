@@ -4,7 +4,7 @@
 
 import { computed, markRaw, onScopeDispose, nextTick, ref, watch } from "vue"
 import { FILES_CHANGED } from "@app/utils/recordAttachments"
-import { dialog, toast } from "frappe-ui"
+import { toast } from "frappe-ui"
 import {
 	DEAL_HELP_TYPES,
 	DEAL_LOST_REASONS,
@@ -12,23 +12,21 @@ import {
 	IMPLEMENTATIONS,
 	dealStageColor,
 	stageDot,
-	toDealActivity,
 	firstAndMore,
-	followUpActivity,
-	noteActivity,
 	getDeal,
 	isDealClosed,
 	lostReasonLabel,
 } from "@app/utils/partnerDeals"
 import { PROBABILITY, ownerOptions } from "@app/utils/partnerLeads"
 import {
-	clockOrDate,
 	copyText,
 	toActivityEntries,
-	toTime,
 } from "@app/utils/partnerRecords"
 import { STAGES_WITH_HOSTING, useDealData } from "@app/utils/dealData"
-import { useDealFollowUps } from "@app/utils/dealFollowUps"
+import { useFollowUps } from "@app/utils/followUps"
+import { useTeamNotes } from "@app/utils/teamNotes"
+import { followUpActivity, noteActivity, toTimeline } from "@app/utils/partnerTimeline"
+import { localStores } from "@app/utils/localStores"
 import { useConversation } from "@app/utils/partnerConversation"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
@@ -75,7 +73,7 @@ export default function setup(context) {
 			me.value = result.me
 			loadFailed.value = false
 			openLinkedTab()
-			openLinkedNote()
+			teamNotes.openLinkedNote(context.router.currentRoute.value.query.note)
 		} catch (error) {
 			if (isStale()) return
 			data.value = null
@@ -219,13 +217,13 @@ export default function setup(context) {
 		toast,
 		record: data,
 		reload: load,
-		followUpMethod: "",
 		me,
 		socket: context.socket,
 	})
 
 	// ── Follow-ups and activity ─────────────────────────────────────────────
-	const followUps = useDealFollowUps({ data, myName, contact: computed(() => deal.value?.contact || {}) })
+	const stores = localStores({ data, myName })
+	const followUps = useFollowUps({ data, closed, contact: computed(() => deal.value?.contact || {}), store: stores.followUps })
 
 	const activityEntries = computed(() =>
 		toActivityEntries([
@@ -240,91 +238,7 @@ export default function setup(context) {
 	}
 
 	// ── Notes: the team's own about this customer, as Frappe CRM's note cards ──
-	const noteOpen = ref(false)
-	const noteEditing = ref("")
-	const noteTitle = ref("")
-	const noteDraft = ref("")
-
-	const notes = computed(() =>
-		[...(data.value?.notes || [])]
-			.sort((a, b) => Number(b.pinned) - Number(a.pinned) || toTime(b.at) - toTime(a.at))
-			.map((note) => ({
-				...note,
-				byName: note.by_name,
-				time: clockOrDate(toTime(note.at)),
-				pinnedText: "Pinned",
-				menu: noteMenu(note),
-			})),
-	)
-
-	function noteMenu(note) {
-		return [
-			{ label: "Edit", icon: "lucide-pencil", onClick: () => openNoteCard(note) },
-			{ label: note.pinned ? "Unpin" : "Pin to top", icon: note.pinned ? "lucide-pin-off" : "lucide-pin", onClick: () => togglePin(note) },
-			{ label: "Copy link", icon: "lucide-link", onClick: () => copyText(noteLink(note), toast, "Link copied") },
-			{ label: "Delete", icon: "lucide-trash-2", onClick: () => deleteNote(note) },
-		]
-	}
-
-	const noteLink = (note) => `${window.location.origin}${window.location.pathname}?note=${note.id}`
-
-	function openNote() {
-		noteEditing.value = ""
-		noteTitle.value = ""
-		noteDraft.value = ""
-		noteOpen.value = true
-	}
-
-	function openNoteCard(note) {
-		noteEditing.value = note.id
-		noteTitle.value = note.title
-		noteDraft.value = note.text
-		noteOpen.value = true
-	}
-
-	// A copied note link opens that note.
-	function openLinkedNote() {
-		const id = context.router.currentRoute.value.query.note
-		const note = data.value?.notes.find((row) => row.id === id)
-		if (note) openNoteCard(note)
-	}
-
-	function updateNotes(fn) {
-		data.value = { ...data.value, notes: fn(data.value.notes) }
-	}
-
-	function saveNote() {
-		const title = noteTitle.value.trim()
-		if (!title) return
-		const text = noteDraft.value.trim()
-		if (noteEditing.value) {
-			updateNotes((rows) => rows.map((row) => (row.id === noteEditing.value ? { ...row, title, text } : row)))
-			toast.success("Note saved")
-		} else {
-			const note = { id: `local-${Date.now()}`, title, text, by_name: myName.value, at: new Date().toISOString(), pinned: false }
-			updateNotes((rows) => [note, ...rows])
-			toast.success("Note added")
-		}
-		noteOpen.value = false
-	}
-
-	function togglePin(note) {
-		updateNotes((rows) => rows.map((row) => (row.id === note.id ? { ...row, pinned: !row.pinned } : row)))
-	}
-
-	function deleteNote(note) {
-		dialog.confirm({
-			title: "Delete note?",
-			message: `"${note.title}" will be deleted for your whole team.`,
-			confirmLabel: "Delete",
-			theme: "red",
-			onConfirm: ({ close }) => {
-				updateNotes((rows) => rows.filter((row) => row.id !== note.id))
-				close()
-				toast.success("Note deleted")
-			},
-		})
-	}
+	const teamNotes = useTeamNotes({ data, store: stores.notes })
 
 	// ── Requirements ────────────────────────────────────────────────────────
 	const requirementsOpen = ref(false)
@@ -365,7 +279,7 @@ export default function setup(context) {
 			tab.value = "activity"
 			sideOpen.value = false
 			conversation.resetDraft()
-			noteOpen.value = false
+			teamNotes.closeNote()
 			helpOpen.value = false
 			stageMoveOpen.value = false
 			resetUndo()
@@ -435,18 +349,9 @@ export default function setup(context) {
 		...conversation,
 		// after the conversation, whose chat meeting invite these replace
 		...followUps,
-		activity: computed(() => toDealActivity(activityEntries.value, expandedGroups.value)),
+		activity: computed(() => toTimeline(activityEntries.value, expandedGroups.value, dealStageColor)),
 		toggleGroup,
-		noteOpen,
-		noteEditing,
-		noteTitle,
-		noteDraft,
-		savingNote: false,
-		notes,
-		openNote,
-		openNoteCard,
-		saveNote,
-		closeNote: () => (noteOpen.value = false),
+		...teamNotes,
 		openSections,
 		toggleSection,
 		companyRows: computed(() => deal.value?.companyRows || []),
@@ -476,7 +381,7 @@ function toDeal(deal) {
 	].filter((row) => row.value)
 	const companyRows = [
 		{ label: "Industry", value: industry.first, more: industry.more, rest: industry.rest },
-		{ label: "Size", value: deal.size && `${deal.size} people` },
+		{ label: "Size", value: deal.size && `${deal.size} employees` },
 		{ label: "Location", value: [deal.city, deal.country].filter(Boolean).join(", ") },
 	].filter((row) => row.value)
 	return {

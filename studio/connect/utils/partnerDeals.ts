@@ -1,6 +1,7 @@
 import { capitalizeFirst } from "@app/utils/partnerLeads"
 import { dotIcon } from "@app/utils/listFilters"
-import { FOLLOW_UP_ICONS, foldedActivityRows, timeAgo, toTime } from "@app/utils/partnerRecords"
+import { toTime } from "@app/utils/partnerRecords"
+import { isOpenMeeting } from "@app/utils/partnerTimeline"
 
 // What the partner's Deals pages share. A deal is a lead the partner qualified, followed until
 // it is won or lost. The Deal record isn't built yet (issue 1), so `listDeals` and `getDeal`
@@ -22,22 +23,6 @@ const STAGE_COLORS = {
 export const dealStageColor = (stage) => STAGE_COLORS[stage] || "var(--surface-gray-6)"
 // The stage's colored dot, as a menu or select option icon. The outer span takes the icon's 16px box.
 export const stageDot = (stage) => dotIcon(dealStageColor(stage))
-// The deal's activity, with a circle color for each stage a stage change names.
-export const toDealActivity = (entries, expanded) =>
-	foldedActivityRows(entries, expanded).map((row) => ({ ...row, lines: row.lines.map(withStageColors).map(withOldText) }))
-const withStageColors = (line) =>
-	line.field === "stage" ? { ...line, fromColor: dealStageColor(line.from), toColor: dealStageColor(line.to) } : line
-// A long text, such as the company's description, doesn't fit "from … to …": the line says what
-// happened, and the text it replaced goes under it.
-const LONG_TEXT = 60
-const isLongText = (text) => text?.length > LONG_TEXT || text?.includes("\n")
-function withOldText(line) {
-	if (!line.field || !(isLongText(line.from) || isLongText(line.to))) return line
-	const verb = line.from === "not set" ? "added " : line.to === "not set" ? "cleared " : "changed "
-	const oldText = line.from === "not set" ? "" : line.from
-	// A line opened from a folded group has no name before it.
-	return { ...line, verb: line.by ? verb : capitalizeFirst(verb), isLongText: true, oldText }
-}
 export const isDealClosed = (deal) => ["Won", "Lost"].includes(deal.stage)
 
 export const IMPLEMENTATIONS = ["Starter Pack", "Custom"]
@@ -62,16 +47,6 @@ export const lostReasonLabel = (reason) => DEAL_LOST_REASONS.find((option) => op
 // What a partner can ask Frappe for on a deal, as Frappe Cloud's PRM asks it.
 export const DEAL_HELP_TYPES = ["Pre-sales demo", "Plan suggestion", "Proposal", "Closing the deal", "Other"]
 
-// "Tomorrow", "In 3 days", "2 days overdue", or "None": the deal's next follow-up.
-export function nextFollowUpLabel(iso) {
-	if (!iso) return { label: "None", overdue: false }
-	const days = Math.round((startOfDay(toTime(iso)) - startOfDay(Date.now())) / DAY_MS)
-	if (days < 0) return { label: `${-days} ${-days === 1 ? "day" : "days"} overdue`, overdue: true }
-	if (days === 0) return { label: "Today", overdue: false }
-	if (days === 1) return { label: "Tomorrow", overdue: false }
-	return { label: `In ${days} days`, overdue: false }
-}
-
 // "Chemical Manufacturing" and "+2", with the industries behind the +2, one per line, for its tooltip.
 export function firstAndMore(values) {
 	const list = values || []
@@ -89,15 +64,6 @@ export async function getDeal(name) {
 	return { deal: structuredClone(deal), team: SAMPLE_TEAM, me: ME }
 }
 
-// Only a scheduled meeting has a duration; every other follow-up is a log of what happened.
-const isScheduled = (followUp) => Boolean(followUp.duration_minutes)
-
-// A meeting stays open until someone marks it done or logs a follow-up after it.
-function isOpenMeeting(followUp, followUps) {
-	if (!isScheduled(followUp) || followUp.done) return false
-	return !followUps.some((row) => !isScheduled(row) && toTime(row.at) > toTime(followUp.at))
-}
-
 // The next scheduled follow-up: the soonest open meeting from today on, or else the latest open
 // one that has passed (it's overdue). A won or lost deal has nothing overdue.
 function nextFollowUp(deal) {
@@ -105,88 +71,6 @@ function nextFollowUp(deal) {
 	const times = deal.follow_ups.filter((row) => isOpenMeeting(row, deal.follow_ups)).map((row) => toTime(row.at)).sort((a, b) => a - b)
 	const next = times.find((time) => time >= today) || (isDealClosed(deal) ? 0 : times.at(-1))
 	return next ? new Date(next).toISOString() : ""
-}
-
-const followUpIcon = ({ mode }) => (mode === "Meeting" ? "lucide-video" : FOLLOW_UP_ICONS[mode])
-const FOLLOW_UP_VERBS = { Meeting: "logged a meeting", Call: "logged a call", Demo: "logged a demo", Email: "logged an email" }
-
-// The follow-ups' own entries in the Activity, worded as the lead's are (customer_records.py).
-export const followUpActivity = (followUps, isClosed) =>
-	followUps.map((followUp) => ({
-		id: `follow-up-${followUp.id}`,
-		kind: "note",
-		icon: followUpIcon(followUp),
-		by: followUp.by_name || followUp.by,
-		// A meeting's own time is still to come; the entry is for scheduling it.
-		at: isScheduled(followUp) ? followUp.logged_at : followUp.at,
-		text: followUpText(followUp),
-		meeting: isScheduled(followUp) ? { title: `“${followUp.title}”`, ...meetingStatus(followUp, followUps, isClosed) } : null,
-	}))
-
-// A line for each note, read from the notes themselves: a new title shows, and a deleted note's
-// line goes with it, as a follow-up's does.
-export const noteActivity = (notes) =>
-	notes.map((note) => ({
-		id: `note-${note.id}`,
-		kind: "note",
-		icon: "lucide-file-text",
-		by: note.by_name,
-		at: note.at,
-		text: "added a note ",
-		linkedNote: note,
-	}))
-
-// Where a scheduled meeting stands: when it is, how overdue it is, or that it's done. One closed by
-// a later follow-up, or by the deal being won or lost, only says when it was.
-function meetingStatus(followUp, followUps, isClosed) {
-	if (followUp.done) return { status: "Done", isOverdue: false }
-	const next = nextFollowUpLabel(followUp.at)
-	const isOverdue = !isClosed && isOpenMeeting(followUp, followUps) && next.overdue
-	return { status: isOverdue ? next.label : whenLabel(followUp.at), isOverdue }
-}
-
-function followUpText(followUp) {
-	if (isScheduled(followUp)) return "scheduled the meeting "
-	const verb = FOLLOW_UP_VERBS[followUp.mode] || "logged a follow-up"
-	return followUp.spoke_to ? `${verb} with ${followUp.spoke_to}` : verb
-}
-
-// The Follow-ups tab as Frappe CRM's call log, newest first: who did what and when, then a card.
-export function toDealFollowUps(followUps, isClosed) {
-	const rows = [...followUps].sort((a, b) => toTime(b.at) - toTime(a.at))
-	return rows.map((followUp, index) => {
-		const isUpcoming = isScheduled(followUp) && toTime(followUp.at) > Date.now()
-		const isOpen = isOpenMeeting(followUp, followUps)
-		const isOverdue = !isClosed && isOpen && nextFollowUpLabel(followUp.at).overdue
-		const byName = followUp.by_name || followUp.by
-		return {
-			id: followUp.id,
-			icon: followUpIcon(followUp),
-			byName,
-			verb: isScheduled(followUp) ? "scheduled a meeting" : FOLLOW_UP_VERBS[followUp.mode] || "logged a follow-up",
-			ago: timeAgo(Math.min(toTime(followUp.logged_at || followUp.at), Date.now())),
-			title: followUp.title || (followUp.spoke_to ? `${followUp.mode} with ${followUp.spoke_to}` : followUp.mode),
-			notes: followUp.notes,
-			meta: [whenLabel(followUp.at), followUp.duration_minutes && `${followUp.duration_minutes} min`, followUp.done && "Done"].filter(Boolean).join(" · "),
-			metaColor: isOverdue ? "var(--ink-red-7)" : "var(--ink-gray-5)",
-			canMarkDone: isOpen && !isUpcoming,
-			canJoin: isUpcoming && !followUp.done && Boolean(followUp.meeting_link),
-			link: followUp.meeting_link,
-			isLast: index === rows.length - 1,
-		}
-	})
-}
-
-// "Tomorrow, 11:00 am", or "Dec 19" for a follow-up logged with a day and no time.
-function whenLabel(value) {
-	const dayOnly = String(value).length <= 10
-	const date = new Date(dayOnly ? `${value}T00:00` : toTime(value))
-	const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-	const days = Math.round((midnight(date) - midnight(new Date())) / 86400000)
-	const RELATIVE = { "-1": "Yesterday", 0: "Today", 1: "Tomorrow" }
-	const day = RELATIVE[days] || date.toLocaleDateString("en-US", { month: "short", day: "numeric" })
-	if (dayOnly) return day
-	return `${day}, ${date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase()}`
 }
 
 const toListRow = (deal) => ({

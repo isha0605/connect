@@ -1545,8 +1545,7 @@
                     "iconLeft": "lucide-plus",
                     "label": "Log follow-up",
                     "variant": "subtle"
-                   },
-                   "visibilityCondition": "followUps.length"
+                   }
                   },
                   {
                    "componentEvents": {
@@ -1585,7 +1584,8 @@
                "componentId": "de-followups-title",
                "componentName": "container",
                "componentProps": {},
-               "originalElement": "div"
+               "originalElement": "div",
+               "visibilityCondition": "followUps.length"
               },
               {
                "componentId": "de-followups-empty",
@@ -1595,8 +1595,10 @@
                 "message": "No follow-ups yet",
                 "icon": "lucide-phone",
                 "description": "",
-                "actionLabel": "Log follow-up",
-                "action": "{{ startFollowUp }}"
+                "actionLabel": "Schedule meeting",
+                "action": "{{ startMeeting }}",
+                "secondaryLabel": "Log follow-up",
+                "secondaryAction": "{{ startFollowUp }}"
                },
                "componentSlots": {},
                "visibilityCondition": "!followUps.length",
@@ -1955,7 +1957,8 @@
                "componentId": "de-activity-title",
                "componentName": "container",
                "componentProps": {},
-               "originalElement": "div"
+               "originalElement": "div",
+               "visibilityCondition": "activity.length"
               },
               {
                "componentId": "de-activity-empty",
@@ -1964,7 +1967,7 @@
                "componentProps": {
                 "message": "No activity yet",
                 "icon": "lucide-history",
-                "description": "Briefs, changes to this deal and follow-ups you log show up here.",
+                "description": "Changes and follow-ups show up here",
                 "actionLabel": "Log follow-up",
                 "action": "{{ startFollowUp }}"
                },
@@ -2289,13 +2292,16 @@
                                   }
                                  ],
                                  "classes": [
-                                  "inline",
                                   "cursor-pointer",
                                   "rounded-2",
                                   "hover:underline",
                                   "focus-visible:ring-0",
                                   "focus-visible:focus-ring",
-                                  "text-ink-gray-8"
+                                  "text-ink-gray-8",
+                                  "inline-block",
+                                  "max-w-64",
+                                  "truncate",
+                                  "align-bottom"
                                  ],
                                  "attributes": {
                                   "role": "button",
@@ -2383,7 +2389,10 @@
                                     "fontSize": "text-p-base",
                                     "tag": "span",
                                     "text": "\u00b7 "
-                                   }
+                                   },
+                                   "classes": [
+                                    "max-sm:hidden"
+                                   ]
                                   },
                                   {
                                    "componentId": "de-act-meeting-status",
@@ -2580,7 +2589,9 @@
                               "flex",
                               "items-baseline",
                               "justify-between",
-                              "gap-3"
+                              "gap-3",
+                              "max-sm:flex-col",
+                              "max-sm:gap-0"
                              ],
                              "componentId": "de-act-line",
                              "componentName": "container",
@@ -2726,8 +2737,7 @@
                   "iconLeft": "lucide-plus",
                   "label": "Add note",
                   "variant": "solid"
-                 },
-                 "visibilityCondition": "notes.length"
+                 }
                 }
                ],
                "classes": [
@@ -2743,7 +2753,8 @@
                "componentId": "de-notes-title",
                "componentName": "container",
                "componentProps": {},
-               "originalElement": "div"
+               "originalElement": "div",
+               "visibilityCondition": "notes.length"
               },
               {
                "baseStyles": {
@@ -2851,7 +2862,10 @@
                          "classes": [
                           "truncate",
                           "text-ink-gray-8"
-                         ]
+                         ],
+                         "attributes": {
+                          "title": "{{ dataItem.title }}"
+                         }
                         }
                        ]
                       },
@@ -2908,9 +2922,7 @@
                       "text": "{{ dataItem.text }}"
                      },
                      "classes": [
-                      "min-h-0",
-                      "flex-1",
-                      "overflow-hidden",
+                      "line-clamp-5",
                       "whitespace-pre-line",
                       "text-ink-gray-7"
                      ],
@@ -2994,7 +3006,7 @@
                     "keydown": {
                      "action": "Run Script",
                      "event": "keydown",
-                     "script": "if (eventArgs[0].key === 'Enter') openNoteCard(dataItem)"
+                     "script": "if (eventArgs[0].key === 'Enter' && eventArgs[0].target === eventArgs[0].currentTarget) { eventArgs[0].preventDefault(); openNoteCard(dataItem) }"
                     }
                    },
                    "attributes": {
@@ -3015,7 +3027,7 @@
                "componentProps": {
                 "message": "No notes yet",
                 "icon": "lucide-sticky-note",
-                "description": "Notes stay with your team. The customer never sees them.",
+                "description": "Only your team sees these",
                 "actionLabel": "Add note",
                 "action": "{{ openNote }}"
                },
@@ -4978,9 +4990,9 @@
        "visibilityCondition": "deal"
       },
       {
-       "blockName": "DealSkeleton",
+       "blockName": "RecordSkeleton",
        "componentId": "de-loading",
-       "componentName": "DealSkeleton",
+       "componentName": "RecordSkeleton",
        "componentProps": {
         "tabs": "{{ tabs }}"
        },
@@ -5135,14 +5147,15 @@
          "children": [
           {
            "componentId": "de-followup-date-input",
-           "componentName": "FormControl",
+           "componentName": "DatePicker",
            "componentProps": {
             "label": "Date",
+            "max": "{{ meetingMinDate }}",
+            "format": "MMM D, YYYY",
             "modelValue": {
              "$type": "variable",
              "name": "followUpForm.date"
-            },
-            "type": "date"
+            }
            }
           },
           {
@@ -5287,7 +5300,8 @@
           "modelValue": {
            "$type": "variable",
            "name": "noteTitle"
-          }
+          },
+          "maxlength": 140
          }
         },
         {
@@ -5385,22 +5399,36 @@
         {
          "classes": [
           "grid",
-          "grid-cols-2",
-          "gap-3"
+          "grid-cols-3",
+          "gap-3",
+          "max-sm:grid-cols-1"
          ],
          "children": [
           {
            "componentId": "de-meeting-when-input",
-           "componentName": "DateTimePicker",
+           "componentName": "DatePicker",
            "componentProps": {
-            "label": "When",
-            "placeholder": "Pick a date and time",
+            "label": "Date",
+            "placeholder": "Pick a date",
             "min": "{{ meetingMinDate }}",
             "modelValue": {
              "$type": "variable",
-             "name": "meetingForm.startsAt"
+             "name": "meetingForm.date"
             },
-            "format": "D MMM YYYY, h:mm a"
+            "format": "MMM D, YYYY"
+           }
+          },
+          {
+           "componentId": "de-meeting-time-input",
+           "componentName": "TimePicker",
+           "componentProps": {
+            "label": "Time",
+            "placeholder": "Pick a time",
+            "format": "h:mm a",
+            "modelValue": {
+             "$type": "variable",
+             "name": "meetingForm.time"
+            }
            }
           },
           {
@@ -5423,6 +5451,27 @@
          "visibilityCondition": "meetingMode !== 'edit'"
         },
         {
+         "baseStyles": {},
+         "blockName": null,
+         "children": [],
+         "classes": [
+          "-mt-2",
+          "block",
+          "text-ink-red-7"
+         ],
+         "componentId": "de-meeting-time-error",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "fontSize": "text-p-sm",
+          "tag": "p",
+          "text": "{{ meetingTimeError }}"
+         },
+         "attributes": {
+          "role": "alert"
+         },
+         "visibilityCondition": "meetingTimeError"
+        },
+        {
          "componentId": "de-meeting-link-input",
          "componentName": "FormControl",
          "componentProps": {
@@ -5434,6 +5483,27 @@
           }
          },
          "visibilityCondition": "meetingMode !== 'reschedule'"
+        },
+        {
+         "baseStyles": {},
+         "blockName": null,
+         "children": [],
+         "classes": [
+          "-mt-2",
+          "block",
+          "text-ink-red-7"
+         ],
+         "componentId": "de-meeting-link-error",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "fontSize": "text-p-sm",
+          "tag": "p",
+          "text": "{{ meetingLinkError }}"
+         },
+         "attributes": {
+          "role": "alert"
+         },
+         "visibilityCondition": "meetingLinkError"
         },
         {
          "componentId": "de-meeting-agenda-input",
@@ -5460,6 +5530,23 @@
           }
          },
          "visibilityCondition": "canInvite"
+        },
+        {
+         "baseStyles": {},
+         "blockName": null,
+         "children": [],
+         "classes": [
+          "block",
+          "text-ink-gray-6"
+         ],
+         "componentId": "de-meeting-warning",
+         "componentName": "TextBlock",
+         "componentProps": {
+          "fontSize": "text-p-sm",
+          "tag": "p",
+          "text": "{{ meetingWarning }}"
+         },
+         "visibilityCondition": "meetingWarning"
         },
         {
          "classes": [
@@ -6834,5 +6921,5 @@
  "resources": [],
  "route": "/deals/:deal_id",
  "studio_app": "connect",
- "modified": "2026-12-30 22:32:28.027892"
+ "modified": "2026-12-31 12:56:17.860237"
 }

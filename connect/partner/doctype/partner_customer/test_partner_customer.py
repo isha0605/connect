@@ -74,15 +74,14 @@ class TestPartnerCustomer(IntegrationTestCase):
 
 	def test_notes_and_follow_ups_follow_the_customer_from_lead_to_customer(self):
 		self.as_user(OWNER)
-		add_lead_note(self.lead, "Wants a Tally import")
+		add_lead_note(self.lead, "Tally", "Wants a Tally import")
 		log_lead_follow_up(self.lead, {"followed_up_on": "2026-11-01 10:00:00", "mode": "Call", "spoke_to": "Meera"})
 		update_lead(self.lead, probability="Hot")
 
 		lead = get_lead(self.lead)["lead"]
 		self.assertEqual([note["text"] for note in lead["notes"]], ["Wants a Tally import"])
-		texts = [entry.get("text") or entry.get("field") for entry in lead["activity"]]
-		self.assertIn("logged a call with Meera", texts)
-		self.assertIn("Probability", texts)
+		self.assertEqual([row["spoke_to"] for row in lead["follow_ups"]], ["Meera"])
+		self.assertIn("probability", [entry.get("field") for entry in lead["activity"]])
 
 		self.as_user("Administrator")
 		customer = self.hire()
@@ -95,7 +94,7 @@ class TestPartnerCustomer(IntegrationTestCase):
 		customer = self.hire()
 		self.as_user(OTHER_OWNER)
 		self.assertRaises(frappe.DoesNotExistError, get_customer, customer)
-		self.assertRaises(frappe.DoesNotExistError, add_lead_note, self.lead, "Peeking")
+		self.assertRaises(frappe.DoesNotExistError, add_lead_note, self.lead, "Peeking", "")
 		self.as_user(BUYER)
 		self.assertRaises(frappe.PermissionError, my_customers)
 
@@ -110,6 +109,12 @@ class TestPartnerCustomer(IntegrationTestCase):
 		facts = {field: record[field] for field in ("industries", "size", "country")}
 		self.assertEqual(facts, get_lead(self.lead)["lead"]["company_facts"])
 		self.assertEqual(facts["size"], "51 to 200 people")
+
+	def test_a_customer_can_be_unassigned(self):
+		customer = self.hire()
+		self.as_user(OWNER)
+		update_customer(customer, assigned_to=SALES)
+		self.assertIsNone(update_customer(customer, assigned_to="")["assigned_to"])
 
 	def test_sales_sees_and_works_every_team_customer(self):
 		customer = self.hire()
@@ -182,4 +187,4 @@ class TestActivityOrder(IntegrationTestCase):
 			{"name": "older", "at": "2026-11-01 10:00:00", "by": "A", "project_name": "First"},
 			{"name": "newer", "at": "2026-11-20 10:00:00", "by": "A", "project_name": "Second"},
 		]
-		self.assertEqual([entry["id"] for entry in activity_of({}, briefs, [])], ["brief-newer", "brief-older"])
+		self.assertEqual([entry["id"] for entry in activity_of({}, briefs)], ["brief-newer", "brief-older"])

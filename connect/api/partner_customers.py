@@ -25,10 +25,10 @@ def update_customer(name, stage=None, assigned_to=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def add_customer_note(name, content):
+def add_customer_note(name, title, content=""):
 	from connect.partner.doctype.partner_customer.customers import add_customer_note
 
-	return add_customer_note(name, content)
+	return add_customer_note(name, title, content)
 
 
 @frappe.whitelist(methods=["POST"])

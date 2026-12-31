@@ -54,116 +54,12 @@ export function companyRows({ industries, size, country }) {
 // ── Follow-ups and activity ─────────────────────────────────────────────────
 export const FOLLOW_UP_ICONS = { Call: "lucide-phone", Demo: "lucide-presentation", Email: "lucide-mail", Meeting: "lucide-users" }
 export const FOLLOW_UP_MODES = Object.keys(FOLLOW_UP_ICONS).map((mode) => ({ label: mode, value: mode }))
-const ACTIVITY_ICONS = { file: "lucide-paperclip", created: "lucide-sparkles", change: "lucide-pencil", note: "lucide-link", help: "lucide-life-buoy" }
-
-// Consecutive changes by one person fold into one entry with "Show +N changes". A change that
-// `standsAlone` never folds.
-function groupActivity(entries, longestGap = Infinity, standsAlone = (entry) => false) {
-	const groups = []
-	for (const entry of entries) {
-		const last = groups.at(-1)
-		const isNear = last && (last.rest.at(-1) || last).at - entry.at <= longestGap
-		const canFold = entry.kind === "change" && last?.kind === "change" && !standsAlone(entry) && !standsAlone(last)
-		if (canFold && last.by === entry.by && isNear) last.rest.push(entry)
-		else groups.push({ ...entry, rest: [] })
-	}
-	return groups
-}
-
-const describe = (entry) =>
-	{
-	if (entry.kind === "change") return { verb: "changed ", field: entry.field, from: entry.from, to: entry.to }
-	// A file's name is its own link, so the line's words stop before it.
-	const verb = entry.file ? entry.text.slice(0, -entry.file.name.length) : entry.text
-	return { verb, file: entry.file, meeting: entry.meeting, linkedNote: entry.linkedNote }
-}
-
-// The timeline's rows; `expanded` holds the group ids whose folded changes are shown.
-export function activityRows(entries, expanded) {
-	const groups = groupActivity(entries)
-	return groups.map((group, index) => {
-		const isOpen = Boolean(expanded[group.id])
-		const shown = [group, ...(isOpen ? group.rest : [])]
-		const count = group.rest.length
-		return {
-			id: group.id,
-			icon: ACTIVITY_ICONS[group.kind],
-			isLast: index === groups.length - 1,
-			lines: shown.map((entry) => ({ id: entry.id, by: entry.by, ago: timeAgo(entry.at), ...describe(entry) })),
-			toggleLabel: count ? `${isOpen ? "Hide" : "Show"} +${count} ${count === 1 ? "change" : "changes"} from ${group.by}` : "",
-		}
-	})
-}
-
-// Frappe CRM's timeline, used on the deal page: one person's changes made within 10 minutes of each
-// other fold into "Pragati made 3 changes over 5 minutes", and open into a line each. A
-// stage change always keeps its own line: it is what people look for in a deal's history.
-const SAME_SITTING = 10 * 60000
-
-export function foldedActivityRows(entries, expanded) {
-	const groups = groupActivity(entries, SAME_SITTING, (entry) => entry.field === "stage")
-	return groups.map((group, index) => {
-		const all = [group, ...group.rest]
-		// The oldest change's id, which stays the same when a new change joins the group.
-		const id = all.at(-1).id
-		const isFolded = all.length > 1
-		const isOpen = Boolean(expanded[id])
-		const lines = all.map((entry) => ({ id: entry.id, by: entry.by, ago: timeAgo(entry.at), note: entry.note, ...describe(entry) }))
-		return {
-			id,
-			// Field changes and a plain "created" have no icon: the page draws a small dot, as Frappe CRM does.
-			icon: group.icon || (["change", "created"].includes(group.kind) ? "" : ACTIVITY_ICONS[group.kind]),
-			isLast: index === groups.length - 1,
-			summary: isFolded ? { by: group.by, count: `${all.length} changes`, over: spanLabel(group.at - all.at(-1).at), ago: timeAgo(group.at), isOpen } : null,
-			lines: isFolded ? (isOpen ? lines.map((line) => ({ ...line, by: "", verb: "Changed " })) : []) : lines,
-		}
-	})
-}
-
-// " over 5 minutes", or nothing under a minute.
-function spanLabel(milliseconds) {
-	const minutes = Math.round(milliseconds / 60000)
-	if (milliseconds < 60000) return ""
-	if (minutes < 60) return ` over ${minutes} ${minutes === 1 ? "minute" : "minutes"}`
-	const hours = Math.round(minutes / 60)
-	return ` over ${hours} ${hours === 1 ? "hour" : "hours"}`
-}
 
 // Log a follow-up: the dialog's form, starting today with a call to `contact`.
 export const TODAY = new Date().toISOString().slice(0, 10)
 export const emptyFollowUp = (contact = "") => ({ date: TODAY, mode: "Call", spokeTo: contact, notes: "" })
 
-// ── Saved records (connect.partner.doctype.partner_customer.customer_records) ──
-// The same shapes as the sample ones above, so a lead's and a customer's tabs read them alike.
 export const toActivityEntries = (activity) => activity.map((entry) => ({ ...entry, at: toTime(entry.at) }))
-
-export const toNoteRows = (notes) =>
-	notes.map((note) => ({ id: note.id, text: note.text, byName: note.by_name || note.by, time: clockOrDate(toTime(note.at)) }))
-
-export const toFollowUpRows = (followUps) => followUps.map((followUp) => (followUp.meeting_link ? toInviteRow(followUp) : toLoggedRow(followUp)))
-
-const toLoggedRow = (followUp) => ({
-	id: followUp.id,
-	notes: followUp.notes,
-	icon: FOLLOW_UP_ICONS[followUp.mode],
-	title: followUp.spoke_to ? `${followUp.mode} with ${followUp.spoke_to}` : followUp.mode,
-	byName: followUp.by_name || followUp.by,
-	dateLabel: shortDate(String(followUp.at).slice(0, 10)),
-})
-
-// A meeting invite, with Join while it's still to come.
-function toInviteRow(followUp) {
-	const startsAt = toTime(followUp.at)
-	return {
-		...toLoggedRow(followUp),
-		icon: "lucide-video",
-		title: followUp.title,
-		isInvite: true,
-		link: followUp.meeting_link,
-		dateLabel: meetingTimeLabel(startsAt, followUp.duration_minutes),
-		canJoin: startsAt > Date.now(),
-	}
-}
 
 // "Thu, Nov 6, 3:00 PM · 30 min"
 export function meetingTimeLabel(time, minutes) {
@@ -183,7 +79,8 @@ export const isoDay = (date) => {
 
 export const emptyMeeting = () => ({
 	title: "Intro call",
-	startsAt: `${isoDay(new Date(Date.now() + 86400000))} 11:00:00`,
+	date: isoDay(new Date(Date.now() + 86400000)),
+	time: "11:00",
 	duration: "30",
 	link: "",
 	agenda: "",
@@ -192,7 +89,7 @@ export const emptyMeeting = () => ({
 export const meetingValues = (form) => ({
 	mode: "Meeting",
 	title: form.title.trim(),
-	followed_up_on: form.startsAt,
+	followed_up_on: `${form.date} ${form.time}:00`,
 	duration_minutes: Number(form.duration),
 	meeting_link: form.link.trim(),
 	notes: form.agenda.trim(),

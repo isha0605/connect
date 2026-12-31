@@ -10,8 +10,8 @@ from connect.customer.doctype.project_quote.leads import lead_messages, partner_
 from connect.partner.central_billing import customer_billing
 from connect.partner.doctype.partner_customer.customer_records import (
 	activity_of,
-	file_records,
 	add_note,
+	file_records,
 	follow_ups_of,
 	log_follow_up,
 	notes_of,
@@ -59,7 +59,7 @@ def get_customer(name: str) -> dict:
 			**_customer_dict(row, customer_billing([row])[row.name]),
 			"notes": notes_of(row.partner, row.customer),
 			"follow_ups": follow_ups,
-			"activity": activity_of(records, briefs, follow_ups, file_records(row.partner, row.customer)),
+			"activity": activity_of(records, briefs, file_records(row.partner, row.customer)),
 			**_conversation(row, threads, quotes),
 		},
 	}
@@ -93,19 +93,19 @@ def update_customer(name: str, stage=None, assigned_to=None) -> dict:
 	return {"stage": doc.stage, "assigned_to": doc.assigned_to}
 
 
-def add_customer_note(name: str, content: str) -> list[dict]:
+def add_customer_note(name: str, title: str, content: str = "") -> list[dict]:
 	row = _get_customer_row(name)
-	add_note(row.partner, row.customer, content)
+	add_note(row.partner, row.customer, title, content)
 	return notes_of(row.partner, row.customer)
 
 
 def log_customer_follow_up(name: str, values: dict) -> dict:
-	"""Logs a follow-up on the customer, or with a meeting link, invites them to a meeting in
+	"""Logs a follow-up on the customer, or with `send_invite`, invites them to a meeting in
 	their thread."""
 	row = _get_customer_row(name)
 	values = frappe.parse_json(values)
 	thread = None
-	if values.get("meeting_link"):
+	if frappe.utils.cint(values.get("send_invite")):
 		thread = _thread_to_invite_in(row)
 	log_follow_up(row.partner, row.customer, values, thread=thread)
 	return get_customer(name)["customer"]

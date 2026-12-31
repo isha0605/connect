@@ -25,7 +25,7 @@ watch([() => props.text, isOpen], () => nextTick(measure))
 </script>
 
 <template>
-	<div class="mt-1 max-w-xl text-p-sm text-ink-gray-6">
+	<div class="mt-1 max-w-xl text-p-sm text-ink-gray-5">
 		<p ref="paragraph" class="whitespace-pre-wrap [overflow-wrap:anywhere]" :class="{ 'line-clamp-2': !isOpen }">{{ text }}</p>
 		<button
 			v-if="isLong"

@@ -3,40 +3,35 @@
 
 import mimetypes
 import os
-from urllib.parse import urlsplit
+from io import BytesIO
+from urllib.parse import quote, urlsplit
 
 import frappe
 from frappe import _
-from frappe.utils import get_url, validate_url
+from frappe.utils import escape_html, get_url, validate_url
+from PIL import Image, ImageOps, UnidentifiedImageError
 from pypdf.errors import PyPdfError
 from werkzeug.utils import send_file
+from werkzeug.wrappers import Response
 
-from connect.partner.doctype.connect_partner_member.connect_partner_member import CUSTOMER_ACCESS, LEAD_ACCESS
-from connect.partner.doctype.partner_customer.customer_records import _user_names, file_records
-from connect.permissions import _has_partner_access
+from connect.partner.doctype.partner_customer.customer_records import (
+	TEAM_FILE,
+	_user_names,
+	file_records,
+)
 
-# File's own limit; a longer name is refused.
-MAX_NAME_LENGTH = 140
+# File allows 140 characters and a disk 255 bytes, and File adds six to a name already taken.
+MAX_NAME_LENGTH = 134
+MAX_NAME_BYTES = 249
+
+# A larger image is sent as it is: decoding it here could take hundreds of megabytes.
+MAX_THUMBNAIL_PIXELS = 30_000_000
 
 # Only types a browser shows without running anything in them. SVG and HTML are downloaded.
 INLINE_TYPES = ("application/pdf", "image/gif", "image/jpeg", "image/png", "image/webp")
 
-# Who may reach a record's files, by the DocType they are attached to.
-FILE_ACCESS = {"Partner Lead": LEAD_ACCESS, "Partner Customer": CUSTOMER_ACCESS}
-
-
-def has_file_permission(doc, ptype=None, user=None, debug=False) -> bool:
-	"""Frappe lets whoever uploaded a File keep it for good; a teammate who has left must not.
-	Deny-only, as has_permission hooks are: every other File passes."""
-	levels = FILE_ACCESS.get(doc.attached_to_doctype)
-	if not levels or not doc.attached_to_name:
-		return True
-	partner = frappe.db.get_value(doc.attached_to_doctype, doc.attached_to_name, "partner")
-	# A File left behind by a record that is gone is Frappe's own to judge.
-	if not partner or _has_partner_access(partner, user, levels):
-		return True
-	# Staff who can read the record in Desk keep their usual access.
-	return frappe.has_permission(doc.attached_to_doctype, "read", doc.attached_to_name, user=user)
+# Twice the size a row shows it at, for sharp screens.
+THUMBNAIL_SIZE = (80, 80)
 
 
 def list_attachments(page: str, name: str) -> list[dict]:
@@ -66,29 +61,37 @@ def add_attachment(page: str, name: str) -> list[dict]:
 	if not content:
 		frappe.throw(_("This file is empty, so it can't be attached."))
 
+	file_name = _fitted_name(uploaded.filename)
 	file = frappe.get_doc(
 		{
 			"doctype": "File",
-			"file_name": _fitted_name(uploaded.filename),
+			"file_name": file_name,
 			"content": content,
 			"is_private": 1,
 			"attached_to_doctype": row.doctype,
 			"attached_to_name": row.name,
+			"attached_to_field": TEAM_FILE,
 		}
 	)
+	_hold_note(file)
 	try:
 		# Only the partner's team works with these records; _get_row has checked the user is on it.
 		file.insert(ignore_permissions=True)
 	except PyPdfError:
 		frappe.throw(_("This PDF is damaged, so it can't be attached."))
-	_give_to_the_team(file)
+	# File renames an upload whose name is taken on disk, by another partner's file even.
+	address = file.file_url
+	_give_to_the_team(file, file_name=file_name)
+	_note_attached(file, quote(address))
 	return list_attachments(page, name)
 
 
 def add_link(page: str, name: str, url: str) -> list[dict]:
 	row = _get_row(page, name)
-	url = (url or "").strip()
-	if not validate_url(url, valid_schemes=["http", "https"]):
+	# File only knows a web address by a lower-case "http".
+	scheme, colon, rest = (url or "").strip().partition(":")
+	url = f"{scheme.lower()}{colon}{rest}"
+	if not _is_web_address(url):
 		frappe.throw(_("Enter a link that starts with http:// or https://."))
 
 	# File takes this site's own file addresses for files on disk.
@@ -107,9 +110,13 @@ def add_link(page: str, name: str, url: str) -> list[dict]:
 			"is_private": 1,
 			"attached_to_doctype": row.doctype,
 			"attached_to_name": row.name,
+			"attached_to_field": TEAM_FILE,
 		}
-	).insert(ignore_permissions=True)
+	)
+	_hold_note(file)
+	file.insert(ignore_permissions=True)
 	_give_to_the_team(file, file_url=url)
+	_note_attached(file, url)
 	return list_attachments(page, name)
 
 
@@ -120,7 +127,7 @@ def remove_attachment(page: str, name: str, file: str) -> list[dict]:
 	return list_attachments(page, name)
 
 
-def open_attachment(page: str, name: str, file: str):
+def open_attachment(page: str, name: str, file: str, thumbnail: int = 0):
 	"""Sends the file itself. The team has no permission on these records, so a private file's
 	own URL would only open for whoever uploaded it."""
 	doc = _get_file(page, name, file)
@@ -128,6 +135,8 @@ def open_attachment(page: str, name: str, file: str):
 		frappe.response.type = "redirect"
 		frappe.response.location = doc.file_url
 		return None
+	if thumbnail and _is_image(doc.file_name) and (small := _thumbnail(doc)):
+		return small
 	mime_type = mimetypes.guess_type(doc.file_name)[0] or "application/octet-stream"
 	# Streams from disk and answers range requests, which Safari needs to play video.
 	return send_file(
@@ -140,6 +149,38 @@ def open_attachment(page: str, name: str, file: str):
 	)
 
 
+def _thumbnail(doc) -> Response | None:
+	"""The image scaled down for its row, so a list doesn't download every photo in full.
+	None for one that can't be read as an image; it is then sent as it is."""
+	try:
+		with Image.open(doc.get_full_path()) as original:
+			# A large JPEG is decoded already scaled down.
+			original.draft("RGB", THUMBNAIL_SIZE)
+			if original.width * original.height > MAX_THUMBNAIL_PIXELS:
+				return None
+			# A phone photo says which way up it is in its EXIF data, which a resize drops.
+			image = ImageOps.fit(ImageOps.exif_transpose(original), THUMBNAIL_SIZE)
+			content = BytesIO()
+			image.convert("RGBA").save(content, "WEBP")
+	except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+		return None
+	return Response(content.getvalue(), mimetype="image/webp")
+
+
+def _hold_note(file) -> None:
+	"""File notes the name and address it is inserted with, neither of which is final here, so
+	_note_attached writes the Activity note instead."""
+	file.create_attachment_record = lambda: None
+
+
+def _note_attached(file, address: str) -> None:
+	link = (
+		f"<a href='{escape_html(address)}' target='_blank' data-fieldname='{TEAM_FILE}' data-file='{file.name}'>"
+		f"{escape_html(file.file_name)}</a>"
+	)
+	frappe.get_doc(file.attached_to_doctype, file.attached_to_name).add_comment("Attachment", link)
+
+
 def _give_to_the_team(file, **values) -> None:
 	"""Frappe's download route lets a File's owner in whatever their team says now, so the uploader
 	stops being the owner. `modified_by` still names them."""
@@ -147,11 +188,26 @@ def _give_to_the_team(file, **values) -> None:
 
 
 def _fitted_name(file_name: str) -> str:
-	"""The name as File will keep it: short enough, with its extension, and without the angle
-	brackets that Frappe's HTML cleaning would otherwise cut out along with the text in them."""
-	file_name = file_name.translate(str.maketrans("<>", "()"))
+	"""The name as File will keep it: without folders, short enough, with its extension, and
+	without the angle brackets that Frappe's HTML cleaning would cut out with the text in them."""
+	file_name = os.path.basename(file_name.replace("\\", "/")).translate(str.maketrans("<>", "()"))
 	stem, extension = os.path.splitext(file_name)
-	return (stem[: max(MAX_NAME_LENGTH - len(extension), 0)] + extension)[:MAX_NAME_LENGTH]
+	while len(stem + extension) > MAX_NAME_LENGTH or len((stem + extension).encode()) > MAX_NAME_BYTES:
+		if stem:
+			stem = stem[:-1]
+		else:
+			extension = extension[:-1]
+	return stem + extension
+
+
+def _is_web_address(url: str) -> bool:
+	try:
+		host = urlsplit(url).hostname
+	except ValueError:
+		return False
+	if not host or any(character.isspace() for character in url):
+		return False
+	return bool(validate_url(url, valid_schemes=["http", "https"]))
 
 
 def _link_name(url: str) -> str:
@@ -176,24 +232,28 @@ def _get_row(page: str, name: str):
 	frappe.throw(_("Record not found."), frappe.DoesNotExistError)
 
 
-def _files_of(row) -> list:
-	"""The files on every record this partner keeps for the customer, newest first."""
-	records = file_records(row.partner, row.customer) or {row.doctype: [row.name]}
-
+def _files_of(row, **filters) -> list:
+	"""The team's files on every record this partner keeps for the customer, newest first.
+	Not what staff attach from the Desk."""
 	files = []
-	for doctype, names in records.items():
+	for doctype, names in file_records(row.partner, row.customer).items():
 		if not names:
 			continue
 		files += frappe.get_all(
 			"File",
-			filters={"attached_to_doctype": doctype, "attached_to_name": ["in", names]},
+			filters={
+				"attached_to_doctype": doctype,
+				"attached_to_name": ["in", names],
+				"attached_to_field": TEAM_FILE,
+				**filters,
+			},
 			fields=["name", "file_name", "file_url", "file_size", "modified_by", "creation"],
 		)
 	return sorted(files, key=lambda file: file.creation, reverse=True)
 
 
 def _get_file(page: str, name: str, file: str):
-	if file not in {row.name for row in _files_of(_get_row(page, name))}:
+	if not _files_of(_get_row(page, name), name=file):
 		frappe.throw(_("File not found."), frappe.DoesNotExistError)
 	return frappe.get_doc("File", file)
 

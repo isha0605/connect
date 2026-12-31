@@ -33,10 +33,10 @@ def update_lead(name, stage=None, owner=None, probability=None, lost_reason=None
 
 
 @frappe.whitelist(methods=["POST"])
-def add_lead_note(name, content):
+def add_lead_note(name, title, content=""):
 	from connect.customer.doctype.project_quote.leads import add_lead_note
 
-	return add_lead_note(name, content)
+	return add_lead_note(name, title, content)
 
 
 @frappe.whitelist(methods=["POST"])

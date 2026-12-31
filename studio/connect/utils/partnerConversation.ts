@@ -10,16 +10,12 @@ import { useMessageTemplates } from "@app/utils/messageTemplates"
 import { capitalizeFirst } from "@app/utils/partnerLeads"
 import { getFileOpening, getPreviewKind } from "@app/utils/messageFiles"
 import {
-	MEETING_DURATIONS,
 	clockOrDate,
 	copyText,
-	emptyMeeting,
-	isoDay,
 	meetingTimeLabel,
-	meetingValues,
-	toFollowUpRows,
 	toTime,
 } from "@app/utils/partnerRecords"
+import { toFollowUpCards } from "@app/utils/partnerTimeline"
 import { useMyContext } from "@app/utils/myContext"
 import { formatMoney } from "@app/utils/money"
 
@@ -85,9 +81,8 @@ function hireStatusLabel(message) {
 }
 
 // `record` is the server's lead or customer (name, thread, messages, follow_ups),
-// `reload` reads it again after anything here changes the thread, and
-// `followUpMethod` is the page's log_*_follow_up, which also sends a meeting invite. `me` is
-// the signed-in user (a ref), and `socket` is Studio's realtime connection.
+// `reload` reads it again after anything here changes the thread, `me` is the signed-in user
+// (a ref), and `socket` is Studio's realtime connection.
 // As CRM does with a record's emails: once the messages are on screen, ease down to the newest,
 // unless it's already in view. `rowId` is the message row's block id on the page.
 export function revealLatestMessage(rowId) {
@@ -102,14 +97,14 @@ export function revealLatestMessage(rowId) {
 	}, 500)
 }
 
-export function useConversation({ call, toast, record, reload, followUpMethod, me, socket }) {
+export function useConversation({ call, toast, record, reload, me, socket }) {
 	const thread = computed(() => record.value?.thread || "")
 	const myContext = useMyContext()
 
 	const messages = computed(() => {
 		const current = record.value
 		if (!current) return []
-		const followUps = toFollowUpRows(current.follow_ups || [])
+		const followUps = toFollowUpCards(current.follow_ups || [], false)
 		return (current.messages || []).map((m) => ({
 			...m,
 			// A name typed in lower case at sign-up still reads as a name.
@@ -343,32 +338,6 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 		quoteDialogOpen.value = true
 	}
 
-	// ── A meeting invite: a card in the thread the customer accepts or declines ──
-	const meetingOpen = ref(false)
-	const meetingForm = ref(emptyMeeting())
-	const scheduling = ref(false)
-
-	function startMeeting() {
-		meetingForm.value = emptyMeeting()
-		meetingOpen.value = true
-	}
-
-	async function saveMeeting() {
-		if (scheduling.value) return
-		scheduling.value = true
-		try {
-			await call(followUpMethod, { name: record.value.name, values: meetingValues(meetingForm.value) })
-			meetingOpen.value = false
-			toast.success("Meeting invite sent")
-			// The invite is a card in the thread too, so read the whole record again.
-			await reload()
-		} catch (error) {
-			toast.error(error?.messages?.[0] || "Couldn't schedule the meeting.")
-		} finally {
-			scheduling.value = false
-		}
-	}
-
 	// One answer at a time: every card's buttons wait while another is being saved.
 	const answering = ref(false)
 	// `done` is the toast that confirms it; none when a line in the thread already says so.
@@ -455,16 +424,6 @@ export function useConversation({ call, toast, record, reload, followUpMethod, m
 		startQuote: (message) => openQuote(message.quote),
 		// The quote, its line and its message are new in the thread.
 		onQuoteSent: reload,
-		meetingOpen,
-		meetingForm,
-		meetingDurations: MEETING_DURATIONS,
-		// A meeting is still to come: earlier days are greyed out.
-		meetingMinDate: isoDay(new Date()),
-		scheduling,
-		startMeeting,
-		saveMeeting,
-		closeMeeting: () => (meetingOpen.value = false),
-		joinMeeting: (link) => link && window.open(link, "_blank", "noopener"),
 		answering,
 		declineBriefOpen,
 		briefDeclineReasons: computed(() => myContext.data?.partner?.brief_decline_reasons || []),
