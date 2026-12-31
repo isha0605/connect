@@ -333,30 +333,6 @@
                          "classes": [
                           "text-ink-gray-5"
                          ],
-                         "componentId": "cu-h-contact-text",
-                         "componentName": "TextBlock",
-                         "componentProps": {
-                          "fontSize": "text-sm",
-                          "tag": "span",
-                          "text": "Contact"
-                         }
-                        }
-                       ],
-                       "classes": [
-                        "hidden",
-                        "md:flex"
-                       ],
-                       "componentId": "cu-h-contact",
-                       "componentName": "ListHeaderCell",
-                       "componentProps": {},
-                       "visibilityCondition": "isShown('contact')"
-                      },
-                      {
-                       "children": [
-                        {
-                         "classes": [
-                          "text-ink-gray-5"
-                         ],
                          "componentId": "cu-h-stage-text",
                          "componentName": "TextBlock",
                          "componentProps": {
@@ -440,7 +416,8 @@
                        ],
                        "classes": [
                         "hidden",
-                        "md:flex"
+                        "md:flex",
+                        "justify-end"
                        ],
                        "componentId": "cu-h-sites",
                        "componentName": "ListHeaderCell",
@@ -511,7 +488,8 @@
                        ],
                        "componentId": "cu-h-actions",
                        "componentName": "ListHeaderCell",
-                       "componentProps": {}
+                       "componentProps": {},
+                       "visibilityCondition": "hasActions"
                       }
                      ],
                      "classes": [
@@ -540,15 +518,6 @@
                           {
                            "children": [
                             {
-                             "componentId": "cu-c-customer-avatar",
-                             "componentName": "Avatar",
-                             "componentProps": {
-                              "label": "{{ item.name }}",
-                              "shape": "square",
-                              "size": "sm"
-                             }
-                            },
-                            {
                              "classes": [
                               "truncate",
                               "text-ink-gray-9"
@@ -573,36 +542,11 @@
                           {
                            "children": [
                             {
-                             "classes": [
-                              "truncate",
-                              "text-ink-gray-7"
-                             ],
-                             "componentId": "cu-c-contact-text",
-                             "componentName": "TextBlock",
-                             "componentProps": {
-                              "fontSize": "text-base",
-                              "tag": "span",
-                              "text": "{{ item.contact || '\u2014' }}"
-                             }
-                            }
-                           ],
-                           "classes": [
-                            "hidden",
-                            "md:flex",
-                            "min-w-0"
-                           ],
-                           "componentId": "cu-c-contact",
-                           "componentName": "ListCell",
-                           "componentProps": {},
-                           "visibilityCondition": "isShown('contact')"
-                          },
-                          {
-                           "children": [
-                            {
                              "baseStyles": {
                               "backgroundColor": "{{ item.stageColor }}"
                              },
                              "classes": [
+                              "mx-1",
                               "size-2",
                               "shrink-0",
                               "rounded-full"
@@ -630,7 +574,7 @@
                             "hidden",
                             "md:flex",
                             "min-w-0",
-                            "gap-2"
+                            "gap-1.5"
                            ],
                            "componentId": "cu-c-stage",
                            "componentName": "ListCell",
@@ -743,7 +687,8 @@
                            ],
                            "classes": [
                             "hidden",
-                            "md:flex"
+                            "md:flex",
+                            "justify-end"
                            ],
                            "componentId": "cu-c-sites",
                            "componentName": "ListCell",
@@ -834,7 +779,8 @@
                            },
                            "componentId": "cu-c-actions",
                            "componentName": "ListCell",
-                           "componentProps": {}
+                           "componentProps": {},
+                           "visibilityCondition": "hasActions"
                           }
                          ],
                          "componentId": "cu-row",
@@ -1020,5 +966,5 @@
  "resources": [],
  "route": "/customers",
  "studio_app": "connect",
- "modified": "2026-12-29 15:04:59.241099"
+ "modified": "2026-12-31 11:19:43.879313"
 }

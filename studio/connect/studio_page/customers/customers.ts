@@ -20,7 +20,6 @@ const SORTS = [
 	{ value: "linked", label: "Linked" },
 ]
 const COLUMNS = [
-	{ key: "contact", label: "Contact", width: "minmax(0,1fr)" },
 	{ key: "stage", label: "Stage", width: "10rem" },
 	{ key: "pays", label: "Who pays", width: "8rem" },
 	{ key: "owner", label: "Assigned to", width: "10rem" },
@@ -74,10 +73,16 @@ export default function setup(context) {
 	)
 	const sortLabel = computed(() => SORTS.find((o) => o.value === sort.value).label)
 
-	const gridColumns = computed(() => ({
-		base: ["minmax(0,1fr)", "auto", "2rem"],
-		md: ["minmax(0,1.5fr)", ...COLUMNS.filter((c) => isShown(c.key)).map((c) => c.width), "2rem"],
-	}))
+	// Without any row menu, its column would only leave a gap after the last one. Read from every
+	// customer, so filtering or paging doesn't move the columns.
+	const hasActions = computed(() => customers.value.some(isAwaitingApproval))
+	const gridColumns = computed(() => {
+		const menu = hasActions.value ? ["2rem"] : []
+		return {
+			base: ["minmax(0,1fr)", "auto", ...menu],
+			md: ["minmax(0,1.5fr)", ...COLUMNS.filter((c) => isShown(c.key)).map((c) => c.width), ...menu],
+		}
+	})
 
 	const loadError = ref("")
 	// Only the first load: Refresh keeps the rows.
@@ -164,6 +169,7 @@ export default function setup(context) {
 		columns: COLUMNS,
 		shownColumns,
 		gridColumns,
+		hasActions,
 		isShown,
 		pageSize,
 		pageSizes: PAGE_SIZES,
