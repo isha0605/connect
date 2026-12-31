@@ -222,7 +222,7 @@ def _lead_query(partner: str):
 		.on(Owner.name == Lead.assigned_to)
 		.select(
 			Lead.name, Lead.partner, Lead.thread, Lead.customer, Lead.stage, Lead.assigned_to,
-			Lead.probability, Lead.lost_reason, Lead.crm_owner, Lead.crm_stage_note, Lead.creation,
+			Lead.probability, Lead.lost_reason, Lead.crm_owner, Lead.crm_stage_note, Lead.creation, Lead.modified,
 			Customer.customer_name,
 			Thread.status.as_("thread_status"), Thread.last_message_at, Thread.last_message_sender,
 			Owner.full_name.as_("owner_name"),
@@ -318,6 +318,7 @@ def _list_row(row, requirements: list, partner_side: set[str]) -> dict:
 		"communication_status": "Open" if waiting and not is_closed else "Replied",
 		"needs_reply": waiting and not is_closed,
 		"last_message_at": row.last_message_at or row.creation,
+		"modified": row.modified,
 	}
 
 

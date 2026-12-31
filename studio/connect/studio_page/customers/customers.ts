@@ -15,7 +15,7 @@ import { useMyContext } from "@app/utils/myContext"
 const STAGE_OPTIONS = Object.keys(STAGES).map((stage) => ({ label: stage, value: stage, icon: dotIcon(STAGES[stage].color) }))
 const PAYS_OPTIONS = Object.entries(BILLING).map(([value, label]) => ({ label, value }))
 const SORTS = [
-	{ value: "name", label: "Name" },
+	{ value: "name", label: "Customer" },
 	{ value: "mrr", label: "MRR" },
 	{ value: "linked", label: "Linked" },
 ]
@@ -76,11 +76,13 @@ export default function setup(context) {
 	// Without any row menu, its column would only leave a gap after the last one. Read from every
 	// customer, so filtering or paging doesn't move the columns.
 	const hasActions = computed(() => customers.value.some(isAwaitingApproval))
+	const visibleColumns = computed(() => COLUMNS.filter((c) => isShown(c.key)))
+	// The name keeps a readable width, so in a narrow window the table scrolls sideways instead.
 	const gridColumns = computed(() => {
 		const menu = hasActions.value ? ["2rem"] : []
 		return {
-			base: ["minmax(0,1fr)", "auto", ...menu],
-			md: ["minmax(0,1.5fr)", ...COLUMNS.filter((c) => isShown(c.key)).map((c) => c.width), ...menu],
+			base: ["minmax(0,1fr)", ...menu],
+			md: ["minmax(11.5rem,2fr)", ...visibleColumns.value.map((c) => c.width), ...menu],
 		}
 	})
 
@@ -119,7 +121,7 @@ export default function setup(context) {
 	})
 	const page = computed(() => rows.value.slice(0, pageSize.value))
 	const isFiltered = computed(() => Boolean(query.value.trim() || stage.value || owner.value || filters.value.some(isFilterSet)))
-	const footerCount = computed(() => `${page.value.length} of ${rows.value.length}`)
+	const footerCount = computed(() => (loading.value || loadError.value ? "" : `${page.value.length} of ${rows.value.length}`))
 
 	// Everything a row shows, worked out once so the template only reads fields.
 	function toRow(customer) {
@@ -169,6 +171,8 @@ export default function setup(context) {
 		columns: COLUMNS,
 		shownColumns,
 		gridColumns,
+		shownOptionalColumns: computed(() => visibleColumns.value.map((c) => c.key)),
+		loading,
 		hasActions,
 		isShown,
 		pageSize,
@@ -179,14 +183,11 @@ export default function setup(context) {
 		clearFilters,
 		footerCount,
 		emptyTitle: computed(() => {
-			if (loading.value) return "Loading customers…"
 			if (loadError.value) return loadError.value
 			return isFiltered.value ? "No customers match" : "No customers yet"
 		}),
 		emptyDescription: computed(() =>
-			loading.value || loadError.value || isFiltered.value
-				? ""
-				: "Customers who link with you show up here",
+			loadError.value || isFiltered.value ? "" : "Linked customers show up here",
 		),
 		hasDemoData: computed(() => customers.value.some((c) => c.isDemo && c.sites.length)),
 	}

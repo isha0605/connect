@@ -286,7 +286,9 @@
            "blockName": "ConnectScrollArea",
            "componentId": "cu-table-sa",
            "componentName": "ConnectScrollArea",
-           "componentProps": {},
+           "componentProps": {
+            "orientation": "both"
+           },
            "baseStyles": {
             "flex": "1",
             "minHeight": "0px",
@@ -455,34 +457,12 @@
                          "classes": [
                           "sr-only"
                          ],
-                         "componentId": "cu-h-stage-phone-text",
-                         "componentName": "TextBlock",
-                         "componentProps": {
-                          "fontSize": "text-sm",
-                          "tag": "span",
-                          "text": ""
-                         }
-                        }
-                       ],
-                       "classes": [
-                        "md:hidden"
-                       ],
-                       "componentId": "cu-h-stage-phone",
-                       "componentName": "ListHeaderCell",
-                       "componentProps": {}
-                      },
-                      {
-                       "children": [
-                        {
-                         "classes": [
-                          "sr-only"
-                         ],
                          "componentId": "cu-h-actions-text",
                          "componentName": "TextBlock",
                          "componentProps": {
                           "fontSize": "text-sm",
                           "tag": "span",
-                          "text": ""
+                          "text": "Actions"
                          }
                         }
                        ],
@@ -518,9 +498,25 @@
                           {
                            "children": [
                             {
+                             "baseStyles": {
+                              "backgroundColor": "{{ item.stageColor }}"
+                             },
+                             "classes": [
+                              "mx-1",
+                              "size-2",
+                              "shrink-0",
+                              "rounded-full",
+                              "md:hidden"
+                             ],
+                             "componentId": "cu-c-customer-dot",
+                             "componentName": "container",
+                             "componentProps": {},
+                             "originalElement": "div"
+                            },
+                            {
                              "classes": [
                               "truncate",
-                              "text-ink-gray-9"
+                              "text-ink-gray-8"
                              ],
                              "componentId": "cu-c-customer-name",
                              "componentName": "TextBlock",
@@ -528,6 +524,9 @@
                               "fontSize": "text-base",
                               "tag": "span",
                               "text": "{{ item.name }}"
+                             },
+                             "baseStyles": {
+                              "fontWeight": "420"
                              }
                             }
                            ],
@@ -584,15 +583,16 @@
                           {
                            "children": [
                             {
-                             "classes": [
-                              "text-ink-gray-7"
-                             ],
+                             "classes": [],
                              "componentId": "cu-c-pays-text",
                              "componentName": "TextBlock",
                              "componentProps": {
                               "fontSize": "text-base",
                               "tag": "span",
                               "text": "{{ item.paysLabel }}"
+                             },
+                             "baseStyles": {
+                              "color": "{{ item.billing ? 'var(--ink-gray-7)' : 'var(--ink-gray-5)' }}"
                              }
                             }
                            ],
@@ -699,8 +699,7 @@
                            "children": [
                             {
                              "classes": [
-                              "tabular-nums",
-                              "text-ink-gray-7"
+                              "tabular-nums"
                              ],
                              "componentId": "cu-c-mrr-text",
                              "componentName": "TextBlock",
@@ -708,6 +707,9 @@
                               "fontSize": "text-base",
                               "tag": "span",
                               "text": "{{ item.mrrLabel }}"
+                             },
+                             "baseStyles": {
+                              "color": "{{ item.mrr ? 'var(--ink-gray-7)' : 'var(--ink-gray-5)' }}"
                              }
                             }
                            ],
@@ -720,29 +722,6 @@
                            "componentName": "ListCell",
                            "componentProps": {},
                            "visibilityCondition": "isShown('mrr')"
-                          },
-                          {
-                           "children": [
-                            {
-                             "baseStyles": {
-                              "backgroundColor": "{{ item.stageColor }}"
-                             },
-                             "classes": [
-                              "size-2",
-                              "rounded-full"
-                             ],
-                             "componentId": "cu-c-stage-phone-dot",
-                             "componentName": "container",
-                             "componentProps": {},
-                             "originalElement": "div"
-                            }
-                           ],
-                           "classes": [
-                            "md:hidden"
-                           ],
-                           "componentId": "cu-c-stage-phone",
-                           "componentName": "ListCell",
-                           "componentProps": {}
                           },
                           {
                            "children": [
@@ -793,6 +772,22 @@
                        ]
                       }
                      }
+                    },
+                    {
+                     "blockName": "ListRowSkeleton",
+                     "componentId": "cu-loading",
+                     "componentName": "ListRowSkeleton",
+                     "componentProps": {
+                      "columns": "{{ shownOptionalColumns }}",
+                      "endColumns": [
+                       "sites",
+                       "mrr"
+                      ],
+                      "label": "Loading customers"
+                     },
+                     "isCustomVueComponent": true,
+                     "children": [],
+                     "visibilityCondition": "loading"
                     }
                    ],
                    "componentId": "cu-list",
@@ -801,7 +796,7 @@
                     "columns": "{{ gridColumns }}",
                     "rowHeight": 40
                    },
-                   "visibilityCondition": "page.length"
+                   "visibilityCondition": "page.length || loading"
                   }
                  ],
                  "classes": [
@@ -833,7 +828,7 @@
             }
            },
            "isCustomVueComponent": true,
-           "visibilityCondition": "view === 'customers' && page.length"
+           "visibilityCondition": "view === 'customers' && (page.length || loading)"
           },
           {
            "componentId": "cu-empty",
@@ -847,7 +842,7 @@
             "action": "{{ clearFilters }}"
            },
            "componentSlots": {},
-           "visibilityCondition": "view === 'customers' && !page.length",
+           "visibilityCondition": "view === 'customers' && !page.length && !loading",
            "baseStyles": {
             "flex": "1",
             "minHeight": "0px"
@@ -966,5 +961,5 @@
  "resources": [],
  "route": "/customers",
  "studio_app": "connect",
- "modified": "2026-12-31 11:19:43.879313"
+ "modified": "2026-12-31 11:35:02.753915"
 }

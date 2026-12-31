@@ -97,8 +97,7 @@
               "modelValue": {
                "$type": "variable",
                "name": "query"
-              },
-              "placeholder": "Lead or company"
+              }
              },
              "componentSlots": {},
              "isCustomVueComponent": true
@@ -265,7 +264,9 @@
          "blockName": "ConnectScrollArea",
          "componentId": "ld-table-sa",
          "componentName": "ConnectScrollArea",
-         "componentProps": {},
+         "componentProps": {
+          "orientation": "both"
+         },
          "baseStyles": {
           "flex": "1",
           "minHeight": "0px",
@@ -296,37 +297,13 @@
                      "componentProps": {
                       "fontSize": "text-sm",
                       "tag": "span",
-                      "text": "Lead"
+                      "text": "Company"
                      }
                     }
                    ],
                    "componentId": "ld-h-lead",
                    "componentName": "ListHeaderCell",
                    "componentProps": {}
-                  },
-                  {
-                   "children": [
-                    {
-                     "classes": [
-                      "text-ink-gray-5"
-                     ],
-                     "componentId": "ld-h-company-text",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-sm",
-                      "tag": "span",
-                      "text": "Company"
-                     }
-                    }
-                   ],
-                   "classes": [
-                    "hidden",
-                    "md:flex"
-                   ],
-                   "componentId": "ld-h-company",
-                   "componentName": "ListHeaderCell",
-                   "componentProps": {},
-                   "visibilityCondition": "isShown('company')"
                   },
                   {
                    "children": [
@@ -358,12 +335,12 @@
                      "classes": [
                       "text-ink-gray-5"
                      ],
-                     "componentId": "ld-h-status-text",
+                     "componentId": "ld-h-probability-text",
                      "componentName": "TextBlock",
                      "componentProps": {
                       "fontSize": "text-sm",
                       "tag": "span",
-                      "text": "Status"
+                      "text": "Probability"
                      }
                     }
                    ],
@@ -371,10 +348,10 @@
                     "hidden",
                     "md:flex"
                    ],
-                   "componentId": "ld-h-status",
+                   "componentId": "ld-h-probability",
                    "componentName": "ListHeaderCell",
                    "componentProps": {},
-                   "visibilityCondition": "isShown('status')"
+                   "visibilityCondition": "isShown('probability')"
                   },
                   {
                    "children": [
@@ -399,30 +376,6 @@
                    "componentName": "ListHeaderCell",
                    "componentProps": {},
                    "visibilityCondition": "isShown('owner')"
-                  },
-                  {
-                   "children": [
-                    {
-                     "classes": [
-                      "text-ink-gray-5"
-                     ],
-                     "componentId": "ld-h-probability-text",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-sm",
-                      "tag": "span",
-                      "text": "Probability"
-                     }
-                    }
-                   ],
-                   "classes": [
-                    "hidden",
-                    "md:flex"
-                   ],
-                   "componentId": "ld-h-probability",
-                   "componentName": "ListHeaderCell",
-                   "componentProps": {},
-                   "visibilityCondition": "isShown('probability')"
                   },
                   {
                    "children": [
@@ -477,6 +430,7 @@
                           "backgroundColor": "{{ item.stageColor }}"
                          },
                          "classes": [
+                          "mx-1",
                           "size-2",
                           "shrink-0",
                           "rounded-full",
@@ -489,64 +443,13 @@
                         },
                         {
                          "baseStyles": {
-                          "color": "{{ item.titleColor }}",
-                          "fontWeight": "{{ item.titleWeight }}"
+                          "fontWeight": "420"
                          },
-                         "classes": [
-                          "truncate"
-                         ],
-                         "componentId": "ld-c-lead-title",
-                         "componentName": "TextBlock",
-                         "componentProps": {
-                          "fontSize": "text-base",
-                          "tag": "span",
-                          "text": "{{ item.project }}"
-                         }
-                        },
-                        {
-                         "children": [
-                          {
-                           "classes": [
-                            "shrink-0"
-                           ],
-                           "componentId": "ld-c-lead-count",
-                           "componentName": "Badge",
-                           "componentProps": {
-                            "label": "{{ item.requirementBadge }}",
-                            "theme": "gray",
-                            "variant": "subtle",
-                            "size": "sm"
-                           }
-                          }
-                         ],
-                         "classes": [
-                          "shrink-0"
-                         ],
-                         "componentId": "ld-c-lead-count-tip",
-                         "componentName": "Tooltip",
-                         "componentProps": {
-                          "text": "{{ item.requirementTooltip }}"
-                         },
-                         "componentSlots": {},
-                         "visibilityCondition": "item.requirementBadge"
-                        }
-                       ],
-                       "classes": [
-                        "min-w-0",
-                        "gap-2"
-                       ],
-                       "componentId": "ld-c-lead",
-                       "componentName": "ListCell",
-                       "componentProps": {}
-                      },
-                      {
-                       "children": [
-                        {
                          "classes": [
                           "truncate",
-                          "text-ink-gray-7"
+                          "text-ink-gray-8"
                          ],
-                         "componentId": "ld-c-company-text",
+                         "componentId": "ld-c-lead-title",
                          "componentName": "TextBlock",
                          "componentProps": {
                           "fontSize": "text-base",
@@ -556,14 +459,12 @@
                         }
                        ],
                        "classes": [
-                        "hidden",
-                        "md:flex",
-                        "min-w-0"
+                        "min-w-0",
+                        "gap-2"
                        ],
-                       "componentId": "ld-c-company",
+                       "componentId": "ld-c-lead",
                        "componentName": "ListCell",
-                       "componentProps": {},
-                       "visibilityCondition": "isShown('company')"
+                       "componentProps": {}
                       },
                       {
                        "children": [
@@ -610,24 +511,27 @@
                       {
                        "children": [
                         {
-                         "componentId": "ld-c-status-badge",
-                         "componentName": "Badge",
+                         "classes": [],
+                         "componentId": "ld-c-probability-text",
+                         "componentName": "TextBlock",
                          "componentProps": {
-                          "label": "{{ item.communication_status }}",
-                          "theme": "{{ item.statusTheme }}",
-                          "variant": "subtle"
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "{{ item.probabilityLabel }}"
+                         },
+                         "baseStyles": {
+                          "color": "{{ item.probability ? 'var(--ink-gray-7)' : 'var(--ink-gray-5)' }}"
                          }
                         }
                        ],
                        "classes": [
                         "hidden",
-                        "md:flex",
-                        "min-w-0"
+                        "md:flex"
                        ],
-                       "componentId": "ld-c-status",
+                       "componentId": "ld-c-probability",
                        "componentName": "ListCell",
                        "componentProps": {},
-                       "visibilityCondition": "isShown('status')"
+                       "visibilityCondition": "isShown('probability')"
                       },
                       {
                        "children": [
@@ -697,30 +601,6 @@
                        "children": [
                         {
                          "classes": [
-                          "text-ink-gray-7"
-                         ],
-                         "componentId": "ld-c-probability-text",
-                         "componentName": "TextBlock",
-                         "componentProps": {
-                          "fontSize": "text-base",
-                          "tag": "span",
-                          "text": "{{ item.probabilityLabel }}"
-                         }
-                        }
-                       ],
-                       "classes": [
-                        "hidden",
-                        "md:flex"
-                       ],
-                       "componentId": "ld-c-probability",
-                       "componentName": "ListCell",
-                       "componentProps": {},
-                       "visibilityCondition": "isShown('probability')"
-                      },
-                      {
-                       "children": [
-                        {
-                         "classes": [
                           "text-ink-gray-5"
                          ],
                          "componentId": "ld-c-updated-text",
@@ -751,6 +631,19 @@
                    ]
                   }
                  }
+                },
+                {
+                 "blockName": "ListRowSkeleton",
+                 "componentId": "ld-loading",
+                 "componentName": "ListRowSkeleton",
+                 "componentProps": {
+                  "columns": "{{ shownOptionalColumns }}",
+                  "hasUpdated": true,
+                  "label": "Loading leads"
+                 },
+                 "isCustomVueComponent": true,
+                 "children": [],
+                 "visibilityCondition": "loading"
                 }
                ],
                "componentId": "ld-list",
@@ -759,7 +652,7 @@
                 "columns": "{{ gridColumns }}",
                 "rowHeight": 40
                },
-               "visibilityCondition": "page.length"
+               "visibilityCondition": "page.length || loading"
               }
              ],
              "classes": [
@@ -779,7 +672,7 @@
           }
          },
          "isCustomVueComponent": true,
-         "visibilityCondition": "page.length"
+         "visibilityCondition": "(page.length || loading)"
         },
         {
          "componentId": "ld-empty",
@@ -793,7 +686,7 @@
           "action": "{{ clearFilters }}"
          },
          "componentSlots": {},
-         "visibilityCondition": "!page.length",
+         "visibilityCondition": "!page.length && !loading",
          "baseStyles": {
           "flex": "1",
           "minHeight": "0px"
@@ -891,5 +784,5 @@
  "resources": [],
  "route": "/leads",
  "studio_app": "connect",
- "modified": "2026-12-31 11:19:43.877639"
+ "modified": "2026-12-31 12:36:35.571197"
 }
