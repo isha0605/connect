@@ -12,7 +12,7 @@ interface DealDataProps {
 	// { currency, stage, hosting, hostField, stateOptions, values }, from useDealData.
 	data: { currency: string; stage: string; hosting: string; hostField: string; stateOptions: { label: string; value: string }[]; values: Values }
 	// { field, previous }: the text field saved last.
-	lastSaved?: { field: string; previous: Value } | null
+	lastSaved?: { field: string; previous: Value; isFinal?: boolean } | null
 	// Saves the fields in the patch; rejects when it can't.
 	save: (patch: Values) => Promise<void>
 	undo: () => Promise<void>

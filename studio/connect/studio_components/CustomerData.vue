@@ -12,7 +12,7 @@ interface CustomerDataProps {
 	// { currency, stateOptions, packOptions, values }, from useCustomerData.
 	data: { currency: string; stateOptions: { label: string; value: string }[]; packOptions: { label: string; value: string }[]; values: Record<string, Value> }
 	// { field, previous }: the text field saved last.
-	lastSaved?: { field: string; previous: Value } | null
+	lastSaved?: { field: string; previous: Value; isFinal?: boolean } | null
 	// Saves the fields in the patch; rejects when it can't.
 	save: (patch: Record<string, Value>) => Promise<void>
 	undo: () => Promise<void>

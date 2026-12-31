@@ -13,7 +13,7 @@ type Option = { label: string; value: string }
 export interface DataField {
 	key: string
 	label: string
-	kind?: "text" | "money" | "count" | "email" | "website" | "menu" | "packs" | "long"
+	kind?: "text" | "money" | "count" | "email" | "website" | "server" | "menu" | "packs" | "long"
 	// For a menu or the packs list.
 	options?: Option[]
 	placeholder?: string
@@ -30,7 +30,7 @@ interface RecordDataProps {
 	values: Record<string, Value>
 	currency: string
 	// { field, previous }: the text field saved last.
-	lastSaved?: { field: string; previous: Value } | null
+	lastSaved?: { field: string; previous: Value; isFinal?: boolean } | null
 	// Saves the fields in the patch; rejects when it can't.
 	save: (patch: Record<string, Value>) => Promise<void>
 	undo: () => Promise<void>
@@ -236,7 +236,7 @@ defineExpose({ focusField: (key: string) => inputOf(key)?.focus() })
 					<div class="absolute right-0 top-0 flex gap-2 text-sm leading-tighter text-ink-gray-6">
 						<span role="status">{{ isSaved(field.key) ? "Saved" : "" }}</span>
 						<button
-							v-if="isSaved(field.key)"
+							v-if="isSaved(field.key) && !lastSaved?.isFinal"
 							type="button"
 							class="relative rounded-1 text-ink-gray-8 underline underline-offset-2 before:absolute before:-inset-2 focus-visible:focus-ring"
 							:aria-label="`Undo the change to ${field.label}`"

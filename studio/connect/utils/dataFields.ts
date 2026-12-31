@@ -59,6 +59,7 @@ function textProblem(kind, text) {
 	if (!text) return ""
 	if (kind === "website" && !WEB_ADDRESS.test(text)) return "Enter a full web address, such as example.com"
 	if (kind === "email" && !EMAIL.test(text)) return "Enter one email address, such as name@example.com"
+	if (kind === "server" && /\s/.test(text)) return "Enter the server name without spaces"
 	return ""
 }
 
@@ -71,6 +72,13 @@ export function fieldProblem({ kind, requiredMessage }, draft, currency) {
 	// Zero is kept as an empty field.
 	return problem || (text && !parseNumber(text) ? "Enter a number above 0, or leave it empty" : "")
 }
+
+// A first "Not on Frappe Cloud" saves with its reason. The reason field shows "Saved", without Undo:
+// it can't go back to empty.
+export const savedReason = (patch) =>
+	Object.keys(patch).join() === "hosting,not_on_cloud_reason" && patch.not_on_cloud_reason
+		? { field: "not_on_cloud_reason", previous: patch.not_on_cloud_reason, isFinal: true }
+		: null
 
 // Why a save or an Undo failed, from what the call threw. A dropped connection has no exc_type.
 export function saveProblem(error, failed = "Couldn't save.") {

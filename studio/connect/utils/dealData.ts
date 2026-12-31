@@ -1,6 +1,7 @@
 import { computed, markRaw, ref } from "vue"
 import FrappeCloudIcon from "@app/studio_components/FrappeCloudIcon.vue"
 import { STATE_OPTIONS } from "@app/utils/billing"
+import { savedReason } from "@app/utils/dataFields"
 import { formatMoney } from "@app/utils/money"
 
 // A deal's Data tab: what the partner knows about the deal and the company. Every change stays on
@@ -88,7 +89,7 @@ export function useDealData({ data, logActivity }) {
 		}
 		const [field] = changed
 		const canUndo = changed.length === 1 && !PICKED_FIELDS.includes(field)
-		lastSaved.value = canUndo ? { field, previous: before[field] || "" } : null
+		lastSaved.value = canUndo ? { field, previous: before[field] || "" } : savedReason(patch)
 	}
 
 	async function undoData() {

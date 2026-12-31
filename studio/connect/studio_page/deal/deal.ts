@@ -127,7 +127,7 @@ export default function setup(context) {
 	function setPacks(packs) {
 		const from = packNames(deal.value.packs)
 		data.value = { ...data.value, packs }
-		logActivity({ kind: "change", field: "packs", from: from || "not set", to: packNames(packs) || "not set" })
+		logActivity({ kind: "change", field: "Starter Packs", from: from || "not set", to: packNames(packs) || "not set" })
 	}
 
 	const lostOpen = ref(false)

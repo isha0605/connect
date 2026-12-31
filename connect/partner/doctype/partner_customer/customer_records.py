@@ -312,7 +312,7 @@ def _pack_changes(name: str, versions: list) -> list[dict]:
 			"at": version.creation,
 			"by": users.get(version.owner) or version.owner,
 			"kind": "change",
-			"field": "packs",
+			"field": "Starter Packs",
 			"from": shown(before),
 			"to": shown(after),
 		}

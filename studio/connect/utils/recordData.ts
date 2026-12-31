@@ -1,6 +1,7 @@
 import { computed, ref, watch } from "vue"
 import { toast } from "frappe-ui"
 import { STATE_OPTIONS } from "@app/utils/billing"
+import { savedReason } from "@app/utils/dataFields"
 import { currencyOfCountry, formatMoney } from "@app/utils/money"
 
 // A lead's or customer's Data tab: saved on the record as each field changes, and logged in its
@@ -149,7 +150,7 @@ export function useRecordData({ call, record, name, refresh, method, hasPacks = 
 		}
 		// Another record's Undo would write this one's old value into it.
 		if (id !== name.value) return
-		lastSaved.value = isPicked(field) ? null : { field, previous: Array.isArray(held) ? held.map((pack) => pack.value) : held }
+		lastSaved.value = isPicked(field) ? savedReason(patch) : { field, previous: Array.isArray(held) ? held.map((pack) => pack.value) : held }
 	}
 
 	async function undoData() {

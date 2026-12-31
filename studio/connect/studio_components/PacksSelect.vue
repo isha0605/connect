@@ -55,7 +55,7 @@ const emptyText = computed(() => (props.modelValue.length ? "" : props.placehold
 
 <template>
 	<div class="min-w-0" :class="label && 'space-y-1.5'">
-	<label v-if="label" :for="id" class="block text-sm leading-tighter text-ink-gray-5">{{ label }}</label>
+	<label v-if="label" :for="id" class="block text-sm leading-tighter text-ink-gray-6">{{ label }}</label>
 	<Popover ref="popover" match-trigger-width :offset="offset" @open="linesWhenOpened = lines">
 		<template #trigger="{ open }">
 			<button

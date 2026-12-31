@@ -52,7 +52,7 @@ class TestCustomerDetails(IntegrationTestCase):
 
 		self.assertEqual(saved["details"]["starter_packs"], [])
 		self.assertEqual(
-			sorted(self.changes(saved, "packs")),
+			sorted(self.changes(saved, "Starter Packs")),
 			sorted(
 				[
 					("not set", "_Test Pack A"),

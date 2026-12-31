@@ -3,7 +3,10 @@
 import { computed, nextTick, ref, watch } from "vue"
 import { HOSTING_OPTIONS, HOST_FIELDS, NOT_ON_CLOUD } from "@app/utils/dealData"
 
-const HOST_LABELS = { site_url: "Site URL", server_name: "Server name" }
+const HOSTS = {
+	site_url: { label: "Site URL", kind: "website" },
+	server_name: { label: "Server name", kind: "server" },
+}
 
 export function useHostingFields({ data, save, form }) {
 	// "Not on Frappe Cloud" is picked but has no reason yet, so nothing is saved.
@@ -22,7 +25,7 @@ export function useHostingFields({ data, save, form }) {
 		// Both belong to the site or server, so they show once the hosting is picked.
 		const host = HOST_FIELDS[data().values.hosting]
 		if (!host) return [menu, cost]
-		return [menu, cost, { key: host, label: HOST_LABELS[host] }, { key: "cloud_email", label: "Customer's Frappe Cloud email", kind: "email" }]
+		return [menu, cost, { key: host, ...HOSTS[host] }, { key: "cloud_email", label: "Customer's Frappe Cloud email", kind: "email" }]
 	}
 
 	// Moving a deal's stage confirms the hosting, so a choice still waiting for its reason goes.
