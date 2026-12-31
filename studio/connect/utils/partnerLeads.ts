@@ -1,7 +1,7 @@
-import { toTime } from "@app/utils/partnerRecords"
-
 // What the partner's Leads pages share. A lead is a customer's conversation with the partner
 // (a Partner Lead) and every requirement they sent in it; connect.api.leads serves it.
+
+import { toTime } from "@app/utils/partnerRecords"
 
 // The PRM portal's stages. Won comes from the customer hiring the partner, never by hand.
 export const PRM_STAGES = [
@@ -17,7 +17,6 @@ const STAGE_COLORS = { Won: "var(--surface-green-7)", Lost: "var(--surface-red-6
 export const stageColor = (stage) => STAGE_COLORS[stage] || "var(--surface-blue-7)"
 
 export const isClosed = (lead) => CLOSED_STAGES.includes(lead.stage)
-export const lastAt = (lead) => toTime(lead.last_message_at)
 
 // The assignable team as Select options, with "Unassigned" first. With CRM sync on, someone
 // without a CRM user is marked: they can't take a lead until they're on the CRM.
@@ -42,14 +41,25 @@ const ownerLabel = (member) => {
 	return member.in_crm === false ? `${name} · Not in CRM` : name
 }
 
-// The lead's title is its newest requirement. With several, a badge beside it counts them all.
+// The lead's title is its newest requirement.
 export const leadTitle = (lead) => capitalizeFirst(lead.project_name)
-export const requirementBadge = (lead) => (lead.requirement_count > 1 ? String(lead.requirement_count) : "")
-
-// The badge's tooltip: how many requirements this company has shared.
-export const requirementTooltip = (lead) => `${lead.requirement_count} requirements shared`
 
 export function capitalizeFirst(text) {
 	const value = String(text || "")
 	return value.charAt(0).toUpperCase() + value.slice(1)
 }
+
+const FOLLOW_UP_COLORS = { overdue: "var(--ink-red-7)", none: "var(--ink-gray-5)", due: "var(--ink-gray-7)" }
+const startOfDay = (time) => new Date(time).setHours(0, 0, 0, 0)
+
+// The row fields of a next follow-up: "Tomorrow", "In 3 days", "2 days overdue" or "None".
+export function followUpCell(value) {
+	if (!value) return { hasFollowUp: false, followUpLabel: "None", followUpColor: FOLLOW_UP_COLORS.none }
+	const days = Math.round((startOfDay(toTime(value)) - startOfDay(Date.now())) / 86400000)
+	let label = days === 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`
+	if (days < 0) label = `${-days} ${days === -1 ? "day" : "days"} overdue`
+	return { hasFollowUp: true, followUpLabel: label, followUpColor: FOLLOW_UP_COLORS[days < 0 ? "overdue" : "due"] }
+}
+
+// Times sort soonest first, so overdue ones lead; rows without one go last.
+export const followUpTime = (value) => (value ? toTime(value) : Infinity)

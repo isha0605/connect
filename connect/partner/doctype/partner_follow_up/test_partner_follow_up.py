@@ -7,12 +7,13 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, now_datetime
 
-from connect.customer.doctype.project_quote.leads import log_lead_follow_up
+from connect.customer.doctype.project_quote.leads import log_lead_follow_up, my_leads
 from connect.customer.doctype.project_quote import test_leads
 from connect.customer.doctype.project_quote.test_leads import OTHER_OWNER, OWNER, SALES
 from connect.partner.doctype.partner_follow_up.partner_follow_up import (
 	_calendar_file,
 )
+from connect.partner.doctype.partner_customer.customer_records import next_follow_up
 
 
 class TestMeetingInvites(IntegrationTestCase):
@@ -72,3 +73,47 @@ class TestMeetingInvites(IntegrationTestCase):
 
 		self.assertIn("DTSTART:20300115T093000Z", calendar)
 		self.assertIn("DTEND:20300115T100000Z", calendar)
+
+
+class TestNextFollowUp(IntegrationTestCase):
+	setUp = test_leads.TestLeads.setUp
+	send = test_leads.TestLeads.send
+
+	def add(self, at, duration_minutes=0):
+		partner = frappe.db.get_value("Partner Lead", self.lead, "partner")
+		values = {"partner": partner, "customer": self.customer, "mode": "Call", "followed_up_on": at}
+		frappe.get_doc(
+			{"doctype": "Partner Follow Up", "duration_minutes": duration_minutes, **values}
+		).insert(ignore_permissions=True)
+
+	def listed(self, user=OWNER):
+		frappe.set_user(user)
+		return {row["name"]: row["next_follow_up"] for row in my_leads()["leads"]}
+
+	def test_the_soonest_meeting_to_come_is_next(self):
+		soon, later = add_days(now_datetime(), 2), add_days(now_datetime(), 9)
+		self.add(later, 30)
+		self.add(soon, 30)
+		self.assertEqual(self.listed()[self.lead], soon)
+
+	def test_a_passed_meeting_is_due_until_a_follow_up_is_logged(self):
+		passed = add_days(now_datetime(), -3)
+		self.add(passed, 30)
+		self.assertEqual(self.listed()[self.lead], passed)
+
+		self.add(add_days(now_datetime(), -1))
+		frappe.set_user("Administrator")
+		self.assertIsNone(self.listed()[self.lead])
+
+	def test_another_partner_never_sees_the_meeting(self):
+		self.add(add_days(now_datetime(), 2), 30)
+		self.assertNotIn(self.lead, self.listed(OTHER_OWNER))
+
+	def test_an_upcoming_meeting_does_not_hide_an_overdue_one(self):
+		passed = add_days(now_datetime(), -3)
+		self.add(passed, 30)
+		self.add(add_days(now_datetime(), 2), 30)
+		self.assertEqual(self.listed()[self.lead], passed)
+
+	def test_a_closed_lead_has_nothing_overdue(self):
+		self.assertIsNone(next_follow_up([add_days(now_datetime(), -3)], is_closed=True))

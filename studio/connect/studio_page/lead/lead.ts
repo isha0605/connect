@@ -264,7 +264,8 @@ export default function setup(context) {
 	watch(
 		leadId,
 		() => {
-			tab.value = "messages"
+			// A follow-up in the list links straight to its tab.
+			tab.value = context.router.currentRoute.value.query.tab || "messages"
 			sideOpen.value = false
 			conversation.resetDraft()
 			noteDraft.value = ""

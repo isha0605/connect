@@ -1,9 +1,11 @@
 # Copyright (c) 2026, Isha and contributors
 # For license information, please see license.txt
 
+from datetime import datetime
+
 import frappe
 from frappe import _
-from frappe.utils import get_datetime
+from frappe.utils import get_datetime, now_datetime
 
 from connect.starter_packs.doctype.starter_pack_order.starter_pack_order import site_datetime
 
@@ -40,6 +42,33 @@ def add_note(partner: str, customer: str, content: str, quote: str | None = None
 	frappe.get_doc(
 		{"doctype": "Partner Note", "partner": partner, "customer": customer, "content": content, "quote": quote}
 	).insert(ignore_permissions=True)
+
+
+def open_meetings(partner: str, customers: list[str]) -> dict[str, list[datetime]]:
+	"""Each customer's meetings still waiting to happen or be written up, soonest first. Logging
+	a follow-up after a meeting's time closes it. Callers have scoped the customers to the partner."""
+	rows = frappe.get_all(
+		"Partner Follow Up",
+		filters={"partner": partner, "customer": ["in", customers or [""]]},
+		fields=["customer", "followed_up_on", "duration_minutes"],
+		order_by="followed_up_on asc",
+	)
+	logged_at = {row.customer: row.followed_up_on for row in rows if not row.duration_minutes}
+	meetings = {}
+	for row in rows:
+		is_written_up = row.customer in logged_at and logged_at[row.customer] > row.followed_up_on
+		if row.duration_minutes and not is_written_up:
+			meetings.setdefault(row.customer, []).append(row.followed_up_on)
+	return meetings
+
+
+def next_follow_up(meetings: list[datetime], is_closed: bool) -> datetime | None:
+	"""The oldest overdue meeting, so an upcoming one never hides it, or else the soonest to come.
+	Meetings are soonest first. A closed lead or customer has nothing overdue."""
+	if is_closed:
+		today = now_datetime().replace(hour=0, minute=0, second=0, microsecond=0)
+		return next((at for at in meetings if at >= today), None)
+	return meetings[0] if meetings else None
 
 
 def follow_ups_of(partner: str, customer: str) -> list[dict]:

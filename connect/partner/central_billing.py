@@ -21,7 +21,7 @@ def customer_billing(records: list) -> dict[str, dict]:
 def _demo_billing(record) -> dict:
 	# Frappe Cloud shares a customer's sites with the partner only once the link is approved.
 	if record.stage == AWAITING_APPROVAL:
-		return {"sites": [], "mrr": 0, "currency": CURRENCY, "is_demo": True}
+		return {"sites": [], "mrr": 0, "has_unpaid_invoice": False, "currency": CURRENCY, "is_demo": True}
 
 	slug = re.sub(r"[^a-z0-9]+", "-", (record.customer_name or record.customer).lower()).strip("-")
 	is_active = record.stage != "Churned"
@@ -29,7 +29,15 @@ def _demo_billing(record) -> dict:
 	# The same customer always gets the same demo sites.
 	if zlib.crc32(record.name.encode()) % 2:
 		sites.append(_demo_site(f"{slug}-uat.frappe.cloud", "Starter", is_active))
-	return {"sites": sites, "mrr": sum(site["amount"] for site in sites), "currency": CURRENCY, "is_demo": True}
+	# A bill the partner pays is on their own Invoices page, so only the customer's own is flagged.
+	has_unpaid_invoice = record.billing_by == "Customer" and is_active and len(sites) > 1
+	return {
+		"sites": sites,
+		"mrr": sum(site["amount"] for site in sites),
+		"has_unpaid_invoice": has_unpaid_invoice,
+		"currency": CURRENCY,
+		"is_demo": True,
+	}
 
 
 def _demo_site(name: str, plan: str, is_active: bool) -> dict:
