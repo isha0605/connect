@@ -15,7 +15,22 @@ TRACKED_FIELDS = {
 	"Partner Lead": {"stage": "stage", "assigned_to": "assignee", "probability": "probability"},
 	# A lead's history from when each brief was its own lead.
 	"Project Quote": {"lead_stage": "stage", "lead_owner": "assignee", "probability": "probability"},
-	"Partner Customer": {"stage": "stage", "assigned_to": "assignee"},
+	"Partner Customer": {
+		"stage": "stage",
+		"assigned_to": "assignee",
+		"deal_value": "deal value",
+		"users": "users",
+		"hosting": "hosting",
+		"hosting_cost": "hosting cost per month",
+		"not_on_cloud_reason": "reason for not using Frappe Cloud",
+		"site_url": "site URL",
+		"server_name": "server name",
+		"cloud_email": "customer's Frappe Cloud email",
+		"website": "website",
+		"state": "state",
+		"annual_revenue": "company annual revenue",
+		"company_description": "company description",
+	},
 }
 USER_FIELDS = ("lead_owner", "assigned_to")
 
@@ -247,10 +262,52 @@ def _changes(doctype: str, names: list[str]) -> list[dict]:
 		if field in USER_FIELDS:
 			users.update((before, after))
 	names_by_user = _user_names(users)
-	return [
+	entries = [
 		entry
 		for change in changes
 		for entry in _change_entries(change, tracked, names_by_user, reasons.get(change[0].name))
+	]
+	if doctype == "Partner Customer":
+		entries += [entry for name in names for entry in _pack_changes(name, versions)]
+	return entries
+
+
+def _pack_changes(name: str, versions: list) -> list[dict]:
+	"""Each change to a customer's Starter Packs, as the list before and after it. Frappe records
+	only the rows added and removed, so the lists are worked back from the packs picked now."""
+	picked = frappe.get_all(
+		"Partner Customer Pack", filters={"parenttype": "Partner Customer", "parent": name}, pluck="starter_pack"
+	)
+	changes = []
+	after = set(picked)
+	for version in reversed(versions):
+		data = frappe.parse_json(version.data) or {}
+		added, removed = (
+			{row["starter_pack"] for field, row in data.get(key, []) if field == "starter_packs"}
+			for key in ("added", "removed")
+		)
+		if added or removed:
+			before = (after - added) | removed
+			changes.append((version, before, after))
+			after = before
+	if not changes:
+		return []
+
+	# In the catalog's order, as the page lists them.
+	packs = frappe.get_all("Starter Pack", fields=["name", "pack_name"], order_by="creation asc")
+	shown = lambda keys: ", ".join(pack.pack_name for pack in packs if pack.name in keys) or _("not set")
+	users = _user_names({version.owner for version, *_rest in changes})
+	return [
+		{
+			"id": f"{version.name}-packs",
+			"at": version.creation,
+			"by": users.get(version.owner) or version.owner,
+			"kind": "change",
+			"field": "packs",
+			"from": shown(before),
+			"to": shown(after),
+		}
+		for version, before, after in changes
 	]
 
 
@@ -260,6 +317,9 @@ def _change_entries(change, tracked: dict, names: dict, lost_reason: str | None)
 	# Only the CRM's owner webhook changes a lead without a login.
 	by = _("CRM") if version.owner == "Guest" else names.get(version.owner) or version.owner
 	unset = _("Unassigned") if field in USER_FIELDS else _("not set")
+	if field == "company_description":
+		# Frappe records a multi-line text with its line breaks as HTML.
+		before, after = (str(value or "").replace("<br>", "\n") for value in (before, after))
 	entry = {
 		"id": f"{version.name}-{field}",
 		"at": version.creation,

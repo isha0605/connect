@@ -1,0 +1,111 @@
+# Copyright (c) 2026, Isha and contributors
+# For license information, please see license.txt
+
+import json
+
+import frappe
+from frappe.tests import IntegrationTestCase
+
+from connect.partner.doctype.partner_customer import test_partner_customer
+from connect.partner.doctype.partner_customer.customers import get_customer, update_customer
+from connect.partner.doctype.partner_customer.test_partner_customer import MEMBER, OTHER_OWNER, OWNER
+from connect.starter_packs.doctype.starter_pack_order.test_starter_pack_order import make_pack
+
+
+class TestCustomerDetails(IntegrationTestCase):
+	# The same partner, buyer and hired customer as the Partner Customer tests. Imported as a
+	# module so those tests don't run again here.
+	setUp = test_partner_customer.TestPartnerCustomer.setUp
+	hire = test_partner_customer.TestPartnerCustomer.hire
+
+	def save(self, customer: str, **details) -> dict:
+		update_customer(customer, details=json.dumps(details))
+		return get_customer(customer)["customer"]
+
+	def changes(self, customer: dict, field: str) -> list[tuple]:
+		return [(entry["from"], entry["to"]) for entry in customer["activity"] if entry.get("field") == field]
+
+	def test_each_detail_is_saved_and_recorded_in_activity(self):
+		customer = self.hire()
+		frappe.set_user(OWNER)
+
+		self.save(customer, website="example.com", annual_revenue=2500000000)
+		saved = self.save(customer, company_description="Makes pumps.\nSells them too.")
+
+		details = saved["details"]
+		self.assertEqual((details["website"], details["annual_revenue"]), ("example.com", 2500000000))
+		self.assertEqual(details["company_description"], "Makes pumps.\nSells them too.")
+		self.assertEqual(self.changes(saved, "website"), [("not set", "example.com")])
+		self.assertEqual(self.changes(saved, "company description"), [("not set", "Makes pumps.\nSells them too.")])
+
+	def test_activity_lists_the_packs_before_and_after_each_change(self):
+		make_pack("_Test Pack A", 1000, 10)
+		make_pack("_Test Pack B", 2000, 20)
+		customer = self.hire()
+		frappe.set_user(OWNER)
+
+		self.save(customer, starter_packs=["_Test Pack A"])
+		self.save(customer, starter_packs=["_Test Pack A", "_Test Pack B"])
+		saved = self.save(customer, starter_packs=[])
+
+		self.assertEqual(saved["details"]["starter_packs"], [])
+		self.assertEqual(
+			sorted(self.changes(saved, "packs")),
+			sorted(
+				[
+					("not set", "_Test Pack A"),
+					("_Test Pack A", "_Test Pack A, _Test Pack B"),
+					("_Test Pack A, _Test Pack B", "not set"),
+				]
+			),
+		)
+
+	def test_the_implementation_is_saved_and_recorded_in_activity(self):
+		customer = self.hire()
+		frappe.set_user(OWNER)
+
+		saved = self.save(customer, deal_value=18000, users=40, hosting="Dedicated server", server_name="f1.frappe.cloud")
+
+		details = saved["details"]
+		self.assertEqual((details["deal_value"], details["users"]), (18000, 40))
+		self.assertEqual(details["server_name"], "f1.frappe.cloud")
+		self.assertEqual(self.changes(saved, "hosting"), [("not set", "Dedicated server")])
+
+	def test_who_cannot_change_the_details(self):
+		customer = self.hire()
+		for user, error in ((OTHER_OWNER, frappe.DoesNotExistError), (MEMBER, frappe.PermissionError)):
+			frappe.set_user(user)
+			with self.assertRaises(error):
+				update_customer(customer, details=json.dumps({"website": "mine.com"}))
+
+	def test_a_negative_revenue_is_refused(self):
+		customer = self.hire()
+		frappe.set_user(OWNER)
+		with self.assertRaises(frappe.ValidationError):
+			self.save(customer, annual_revenue=-1)
+
+	def test_what_would_be_lost_or_incomplete_is_refused(self):
+		customer = self.hire()
+		frappe.set_user(OWNER)
+		for details in (
+			{"company_description": "Ask <tom@example.com>"},
+			{"server_name": "<b>f1</b>"},
+			{"hosting": "Not on Frappe Cloud"},
+			{"cloud_email": "a@b.c,d"},
+			{"website": "a" * 141},
+			{"users": 3000000000},
+		):
+			with self.assertRaises(frappe.ValidationError, msg=details):
+				self.save(customer, **details)
+
+		saved = self.save(customer, company_description="Sales < 10 crore & growing")
+		self.assertEqual(saved["details"]["company_description"], "Sales < 10 crore & growing")
+
+	def test_an_amount_keeps_its_decimals_and_the_hosting_cost_outlives_a_move_off_frappe_cloud(self):
+		customer = self.hire()
+		frappe.set_user(OWNER)
+
+		self.save(customer, deal_value=18000.5, hosting="Dedicated server", hosting_cost=199.99)
+		saved = self.save(customer, hosting="Not on Frappe Cloud", not_on_cloud_reason="Own data centre")
+
+		self.assertEqual((saved["details"]["deal_value"], saved["details"]["hosting_cost"]), (18000.5, 199.99))

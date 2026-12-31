@@ -4,7 +4,7 @@
 // to link waits on the team's Approve link; sites and MRR are demo data until they come from
 // Frappe Cloud.
 
-import { computed, onScopeDispose, nextTick, ref, watch } from "vue"
+import { computed, markRaw, onScopeDispose, nextTick, ref, watch } from "vue"
 import { ownerOptions, stageColor as leadStageColor } from "@app/utils/partnerLeads"
 import { FILES_CHANGED } from "@app/utils/recordAttachments"
 import { toast } from "frappe-ui"
@@ -25,6 +25,8 @@ import {
 } from "@app/utils/partnerRecords"
 import { revealLatestMessage, useConversation } from "@app/utils/partnerConversation"
 import { useFollowUps } from "@app/utils/followUps"
+import { useCustomerData } from "@app/utils/customerData"
+import DetailsIcon from "@app/studio_components/DetailsIcon.vue"
 import { useTeamNotes } from "@app/utils/teamNotes"
 import { followUpActivity, noteActivity, toTimeline } from "@app/utils/partnerTimeline"
 import { recordStores } from "@app/utils/recordStores"
@@ -152,6 +154,7 @@ export default function setup(context) {
 	})
 	const tabs = [
 		{ value: "activity", label: "Activity", iconLeft: "lucide-sparkle" },
+		{ value: "data", label: "Data", iconLeft: markRaw(DetailsIcon) },
 		{ value: "sites", label: "Sites", iconLeft: "lucide-globe" },
 		{ value: "followups", label: "Follow-ups", iconLeft: "lucide-phone" },
 		{ value: "attachments", label: "Attachments", iconLeft: "lucide-paperclip" },
@@ -211,9 +214,16 @@ export default function setup(context) {
 		document.querySelector('[role="tab"][aria-selected="true"]')?.focus()
 	}
 
+	const { customerData, lastSaved, saveData, undoData, withMoney } = useCustomerData({
+		call,
+		record,
+		name: customerId,
+		refresh: () => refresh(),
+	})
+
 	const activity = computed(() => {
 		const entries = toActivityEntries([
-			...(record.value?.activity || []),
+			...(record.value?.activity || []).map(withMoney),
 			...followUpActivity(record.value?.follow_ups || [], false),
 			...noteActivity(record.value?.notes || []),
 		]).sort((a, b) => b.at - a.at)
@@ -288,6 +298,10 @@ export default function setup(context) {
 		// after the conversation, whose message box schedules with the same dialog
 		...followUps,
 		activity,
+		customerData,
+		lastSaved,
+		saveData,
+		undoData,
 		toggleGroup,
 		openFollowUps,
 		...teamNotes,

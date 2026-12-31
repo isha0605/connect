@@ -126,7 +126,8 @@ function onEscape(event) {
 
 // A brief already quoted starts with its price, timeline and file.
 function start(brief) {
-	amountText.value = brief?.amount ? formatAmount(brief.amount, brief.currency) : ""
+	// A quote is a whole amount here: the field keeps only digits, so "1,000.50" would send 100050.
+	amountText.value = brief?.amount ? formatAmount(Math.round(brief.amount), brief.currency) : ""
 	const quoted = Number(brief?.weeks) || null
 	timeline.value = !quoted ? null : WEEK_CHOICES.includes(quoted) ? quoted : "other"
 	otherWeeks.value = timeline.value === "other" ? String(quoted) : ""

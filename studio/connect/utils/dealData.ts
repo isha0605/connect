@@ -1,6 +1,7 @@
-import { computed, ref } from "vue"
+import { computed, markRaw, ref } from "vue"
+import FrappeCloudIcon from "@app/studio_components/FrappeCloudIcon.vue"
 import { STATE_OPTIONS } from "@app/utils/billing"
-import { currencySymbol, formatMoney } from "@app/utils/money"
+import { formatMoney } from "@app/utils/money"
 
 // A deal's Data tab: what the partner knows about the deal and the company. Every change stays on
 // the page's deal until the Deal record lands (issue 1). `saveData` is what the server call replaces.
@@ -10,10 +11,15 @@ import { currencySymbol, formatMoney } from "@app/utils/money"
 export const NOT_ON_CLOUD = "Not on Frappe Cloud"
 const SITE_PLAN = "Site plan"
 const DEDICATED_SERVER = "Dedicated server"
-export const HOSTING_OPTIONS = [SITE_PLAN, DEDICATED_SERVER, NOT_ON_CLOUD].map((value) => ({ label: value, value }))
+const CLOUD_ICON = markRaw(FrappeCloudIcon)
+export const HOSTING_OPTIONS = [
+	{ label: SITE_PLAN, value: SITE_PLAN, icon: CLOUD_ICON },
+	{ label: DEDICATED_SERVER, value: DEDICATED_SERVER, icon: CLOUD_ICON },
+	{ label: NOT_ON_CLOUD, value: NOT_ON_CLOUD, icon: "lucide-cloud-off" },
+]
 
 // Which record the hosting runs on.
-const HOST_FIELDS = { [SITE_PLAN]: "site_url", [DEDICATED_SERVER]: "server_name" }
+export const HOST_FIELDS = { [SITE_PLAN]: "site_url", [DEDICATED_SERVER]: "server_name" }
 
 // "Other" offers a text field.
 export const OTHER_REASON = "Other"
@@ -30,28 +36,6 @@ export const HOSTING_REASONS = [
 
 // Moving a deal to these stages asks for its value, hosting and expected close.
 export const STAGES_WITH_HOSTING = ["Proposal/Quotation", "Ready to Close"]
-
-// "18000", "$18,000.50" and "₹15,00,000" are amounts. "2.4M" and "2,4" aren't: read as digits they
-// would save as 2 and 24.
-const AMOUNT = /^[$₹]?\s*(\d+|\d{1,3}(,\d{2,3})*,\d{3})(\.\d{1,2})?$/
-export function amountProblem(text, currency) {
-	const amount = text.trim()
-	const symbol = currencySymbol(currency)
-	if (!amount) return ""
-	// "₹25,000" on a dollar deal would save as $25,000.
-	if (/^[$₹]/.test(amount) && !amount.startsWith(symbol)) return `Enter the amount in ${symbol}, such as ${symbol}18,000`
-	return AMOUNT.test(amount) ? "" : "Enter the full amount in digits, such as 18,000"
-}
-
-// Keeps letters and symbols out of a number field as they are typed. Two things stay for the field's
-// check to reject: pasted text, as "₹25,000" without its symbol would become $25,000, and the letters
-// of a shortened amount (18k, 2.4M, 5L, 1cr), as "2.4M" without its letter would save as 2.
-export function blockNonNumbers(event) {
-	if (event.inputType === "insertText" && /[^\d.,kmblc]/i.test(event.data || "")) event.preventDefault()
-}
-
-// The number in a text that has passed its check, or "" when there is none.
-export const parseNumber = (text) => Math.round(Number(text.replace(/[^\d.]/g, ""))) || ""
 
 // What the Activity calls each field.
 const FIELD_NAMES = {

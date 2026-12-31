@@ -4,7 +4,8 @@
 // saved, so the partner can check them.
 import { Button, DatePicker, Dialog, Select, Textarea, TextInput } from "frappe-ui"
 import { computed, reactive, ref, watch } from "vue"
-import { amountProblem, blockNonNumbers, HOSTING_OPTIONS, HOSTING_REASONS, NOT_ON_CLOUD, OTHER_REASON, parseNumber } from "@app/utils/dealData"
+import { amountProblem, blockNonNumbers, parseNumber } from "@app/utils/dataFields"
+import { HOSTING_OPTIONS, HOSTING_REASONS, NOT_ON_CLOUD, OTHER_REASON } from "@app/utils/dealData"
 import { currencySymbol, formatAmount } from "@app/utils/money"
 import { dealStageColor } from "@app/utils/partnerDeals"
 
@@ -87,7 +88,8 @@ function confirm() {
 		hosting: form.hosting,
 		hostingReason: isNotOnCloud.value ? "" : form.hostingReason,
 		hostingReasonNote: isOtherReason.value ? form.hostingReasonNote.trim() : "",
-		hostingCost: isNotOnCloud.value ? "" : parseNumber(form.hostingCost),
+		// Kept, out of sight, for when the hosting goes back to Frappe Cloud.
+		hostingCost: isNotOnCloud.value ? props.hostingCost || "" : parseNumber(form.hostingCost),
 		notOnCloudReason,
 		expectedClose: form.expectedClose,
 	})
@@ -117,7 +119,7 @@ function confirm() {
 						</span>
 					</template>
 				</p>
-				<TextInput v-model="form.dealValue" label="Deal value" required inputmode="numeric" :spellcheck="false" @beforeinput="blockNonNumbers" :error="errors.dealValue">
+				<TextInput v-model="form.dealValue" label="Deal value" required inputmode="decimal" :spellcheck="false" @beforeinput="blockNonNumbers" :error="errors.dealValue">
 					<template #prefix>
 						<span class="text-base text-ink-gray-5">{{ currencySymbol(currency) }}</span>
 					</template>
@@ -144,7 +146,7 @@ function confirm() {
 				/>
 				<TextInput v-if="isNotOnCloud" v-model="form.notOnCloudReason" label="Reason for not using Frappe Cloud" required :error="errors.notOnCloudReason" />
 				<template v-if="!isNotOnCloud">
-					<TextInput v-model="form.hostingCost" label="Hosting cost per month" inputmode="numeric" :spellcheck="false" @beforeinput="blockNonNumbers" :error="errors.hostingCost">
+					<TextInput v-model="form.hostingCost" label="Hosting cost per month" inputmode="decimal" :spellcheck="false" @beforeinput="blockNonNumbers" :error="errors.hostingCost">
 						<template #prefix>
 							<span class="text-base text-ink-gray-5">{{ currencySymbol(currency) }}</span>
 						</template>

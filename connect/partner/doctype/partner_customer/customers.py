@@ -17,6 +17,7 @@ from connect.partner.doctype.partner_customer.customer_records import (
 	notes_of,
 )
 from connect.partner.doctype.connect_partner_member.connect_partner_member import CUSTOMER_ACCESS
+from connect.partner.doctype.partner_customer.details import details_of, set_details
 from connect.permissions import _check_can_write, _my_partner_with_access
 
 
@@ -57,6 +58,7 @@ def get_customer(name: str) -> dict:
 		"team": partner_team(row.partner, CUSTOMER_ACCESS),
 		"customer": {
 			**_customer_dict(row, customer_billing([row])[row.name]),
+			"details": details_of(row.name),
 			"notes": notes_of(row.partner, row.customer),
 			"follow_ups": follow_ups,
 			"activity": activity_of(records, briefs, file_records(row.partner, row.customer)),
@@ -78,7 +80,7 @@ def _conversation(row, threads: list[str], quotes: list) -> dict:
 	}
 
 
-def update_customer(name: str, stage=None, assigned_to=None) -> dict:
+def update_customer(name: str, stage=None, assigned_to=None, details=None) -> dict:
 	"""Sets what the team changed. A None value is left as it is; an empty owner unassigns.
 	Moving a customer awaiting approval to Onboarding approves the link."""
 	row = _get_customer_row(name)
@@ -87,6 +89,8 @@ def update_customer(name: str, stage=None, assigned_to=None) -> dict:
 		doc.stage = stage
 	if assigned_to is not None:
 		doc.assigned_to = assigned_to or None
+	if details is not None:
+		set_details(doc, frappe.parse_json(details))
 	# Partner Customer is a system DocType; _get_customer_row checked this user works with it.
 	# Activity is read from the Version history, so it's recorded even where Frappe would skip it.
 	doc.save(ignore_permissions=True, ignore_version=False)
