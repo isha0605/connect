@@ -98,12 +98,12 @@ function isOpenMeeting(followUp, followUps) {
 	return !followUps.some((row) => !isScheduled(row) && toTime(row.at) > toTime(followUp.at))
 }
 
-// The next scheduled follow-up: the soonest open meeting from today on, or else the latest open
-// one that has passed (it's overdue). A won or lost deal has nothing overdue.
+// The deal's next follow-up: its oldest overdue meeting, so an upcoming one never hides it, or else
+// the soonest to come. A closed deal has nothing overdue.
 function nextFollowUp(deal) {
 	const today = startOfDay(Date.now())
 	const times = deal.follow_ups.filter((row) => isOpenMeeting(row, deal.follow_ups)).map((row) => toTime(row.at)).sort((a, b) => a - b)
-	const next = times.find((time) => time >= today) || (isDealClosed(deal) ? 0 : times.at(-1))
+	const next = isDealClosed(deal) ? times.find((time) => time >= today) : times[0]
 	return next ? new Date(next).toISOString() : ""
 }
 

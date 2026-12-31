@@ -5,7 +5,7 @@
 import { computed, markRaw, ref } from "vue"
 import { toast } from "frappe-ui"
 import DealsIcon from "@app/studio_components/DealsIcon.vue"
-import { DEAL_STAGES, dealStageColor, listDeals, nextFollowUpLabel, stageDot } from "@app/utils/partnerDeals"
+import { DEAL_STAGES, isDealClosed, dealStageColor, listDeals, nextFollowUpLabel, stageDot } from "@app/utils/partnerDeals"
 import { PROBABILITY, ownerOptions, teamAndPastOwners } from "@app/utils/partnerLeads"
 import { isFilterSet, matchesFilters, withOwnerIcon } from "@app/utils/listFilters"
 import { dateLabel } from "@app/utils/dealData"
@@ -29,11 +29,11 @@ const SORTS = [
 const COLUMNS = [
 	{ key: "stage", label: "Stage", width: "10rem" },
 	{ key: "followup", label: "Next follow-up", width: "8rem" },
-	{ key: "value", label: "Deal value", width: "7rem" },
-	{ key: "close", label: "Expected close", width: "8rem" },
-	{ key: "owner", label: "Assigned to", width: "10rem" },
 	{ key: "probability", label: "Probability", width: "6rem" },
+	{ key: "owner", label: "Assigned to", width: "10rem" },
 	{ key: "frappe_owner", label: "Frappe owner", width: "11rem" },
+	{ key: "close", label: "Expected close", width: "8rem" },
+	{ key: "value", label: "Deal value", width: "7rem" },
 ]
 const HIDDEN_AT_FIRST = ["close", "frappe_owner"]
 const PAGE_SIZES = [20, 50, 100].map((n) => ({ label: String(n), value: n }))
@@ -44,8 +44,8 @@ function filterFields(owners) {
 	return [
 		{ fieldname: "company", label: "Company", type: "text" },
 		{ fieldname: "stage", label: "Stage", type: "select", options: STAGE_OPTIONS },
-		{ fieldname: "owner", label: "Assigned to", type: "select", options: ownerOptions(owners).slice(1).map(withOwnerIcon) },
 		{ fieldname: "probability", label: "Probability", type: "select", options: asOptions(PROBABILITY) },
+		{ fieldname: "owner", label: "Assigned to", type: "select", options: ownerOptions(owners).slice(1).map(withOwnerIcon) },
 		{ fieldname: "frappe_owner", label: "Frappe owner", type: "text" },
 		{ fieldname: "updated", label: "Updated", type: "date" },
 	]
@@ -66,7 +66,7 @@ export default function setup(context) {
 	const stage = ref("")
 	const owner = ref("")
 	const filters = ref([])
-	const sort = ref("updated")
+	const sort = ref("followup")
 	const shownColumns = ref(COLUMNS.map((c) => c.key).filter((key) => !HIDDEN_AT_FIRST.includes(key)))
 	const pageSize = ref(20)
 
@@ -106,7 +106,7 @@ export default function setup(context) {
 	const followUpTime = (deal) => (deal.next_follow_up ? toTime(deal.next_follow_up) : Infinity)
 
 	function compare(a, b) {
-		if (sort.value === "followup") return followUpTime(a) - followUpTime(b)
+		if (sort.value === "followup") return isDealClosed(a) - isDealClosed(b) || followUpTime(a) - followUpTime(b) || toTime(b.modified) - toTime(a.modified)
 		if (sort.value === "stage") return DEAL_STAGES.indexOf(a.stage) - DEAL_STAGES.indexOf(b.stage)
 		if (sort.value === "probability") return PROBABILITY_ORDER.indexOf(a.probability) - PROBABILITY_ORDER.indexOf(b.probability)
 		if (sort.value === "value") return inRupees(b.deal_value, b.currency) - inRupees(a.deal_value, a.currency)
