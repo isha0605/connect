@@ -12,7 +12,16 @@ from connect.starter_packs.doctype.starter_pack_order.starter_pack_order import 
 
 # The changes Frappe's Version history records that the Activity tab shows, by DocType.
 TRACKED_FIELDS = {
-	"Partner Lead": {"stage": "stage", "assigned_to": "assignee", "probability": "probability"},
+	"Partner Lead": {
+		"stage": "stage",
+		"assigned_to": "assignee",
+		"probability": "probability",
+		"users": "expected users",
+		"website": "website",
+		"state": "state",
+		"annual_revenue": "company annual revenue",
+		"company_description": "company description",
+	},
 	# A lead's history from when each brief was its own lead.
 	"Project Quote": {"lead_stage": "stage", "lead_owner": "assignee", "probability": "probability"},
 	"Partner Customer": {

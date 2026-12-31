@@ -7,6 +7,7 @@ from frappe.model.document import Document
 from frappe.utils import now_datetime
 
 from connect.partner.doctype.connect_partner_member.connect_partner_member import CUSTOMER_ACCESS
+from connect.partner.doctype.partner_customer.details import LEAD_FIELDS
 from connect.permissions import _has_partner_access
 
 
@@ -56,12 +57,12 @@ def add_won_customer(quote) -> str:
 	goes back to Onboarding, since the new project still has to be built and marked live."""
 	customer = frappe.db.get_value("Connect Thread", quote.thread, "customer")
 	existing = frappe.db.get_value("Partner Customer", {"partner": quote.partner, "customer": customer}, "name")
+	# Who worked the lead, and what they recorded on it.
+	lead = quote.lead and frappe.db.get_value(
+		"Partner Lead", quote.lead, ["assigned_to", *LEAD_FIELDS], as_dict=True
+	)
 	if existing:
-		record = frappe.get_doc("Partner Customer", existing)
-		if record.stage == "Live":
-			record.stage = "Onboarding"
-			# A system step on the partner accepting the hire; Activity reads the Version history.
-			record.save(ignore_permissions=True, ignore_version=False)
+		_win_back(frappe.get_doc("Partner Customer", existing), lead or {})
 		return existing
 	# A system step on the partner accepting the hire; neither side writes this record directly.
 	return (
@@ -72,7 +73,7 @@ def add_won_customer(quote) -> str:
 				"customer": customer,
 				"stage": AWAITING_APPROVAL,
 				"source": "Connect",
-				"assigned_to": quote.lead and frappe.db.get_value("Partner Lead", quote.lead, "assigned_to"),
+				**(lead or {}),
 				"quote": quote.name,
 				"project": quote.customer_project,
 				"converted_on": now_datetime(),
@@ -81,3 +82,16 @@ def add_won_customer(quote) -> str:
 		.insert(ignore_permissions=True)
 		.name
 	)
+
+
+def _win_back(record, lead: dict) -> None:
+	"""A customer hiring again: what's new on this lead fills the gaps in their record, and a
+	Live one goes back to Onboarding."""
+	gaps = {field: lead[field] for field in LEAD_FIELDS if lead.get(field) and not record.get(field)}
+	record.update(gaps)
+	if record.stage == "Live":
+		record.stage = "Onboarding"
+	elif not gaps:
+		return
+	# A system step on the partner accepting the hire; Activity reads the Version history.
+	record.save(ignore_permissions=True, ignore_version=False)

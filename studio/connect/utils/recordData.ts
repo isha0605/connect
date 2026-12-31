@@ -3,8 +3,8 @@ import { toast } from "frappe-ui"
 import { STATE_OPTIONS } from "@app/utils/billing"
 import { currencyOfCountry, formatMoney } from "@app/utils/money"
 
-// A customer's Data tab: saved on the customer as each field changes, and logged in their Activity
-// by the server.
+// A lead's or customer's Data tab: saved on the record as each field changes, and logged in its
+// Activity by the server.
 
 const FIELDS = [
 	"deal_value",
@@ -33,7 +33,8 @@ function inTime(request) {
 	return Promise.race([request, late]).finally(() => clearTimeout(timer))
 }
 
-export function useCustomerData({ call, record, name, refresh }) {
+// `method` is the record's update API; only a customer has Starter Packs.
+export function useRecordData({ call, record, name, refresh, method, hasPacks = false }) {
 	// The text field saved last, with what it held before: the only one that shows Undo.
 	const lastSaved = ref(null)
 	const catalog = ref([])
@@ -44,11 +45,11 @@ export function useCustomerData({ call, record, name, refresh }) {
 	// One save at a time: two at once on a record deadlock on the server.
 	let queue = Promise.resolve()
 
-	// The customer on screen. A field can still save as the page moves to another one.
-	let shownCustomer = ""
+	// The record on screen. A field can still save as the page moves to another one.
+	let shownRecord = ""
 	watch(
 		() => record.value?.name,
-		(current) => current && (shownCustomer = current),
+		(current) => current && (shownRecord = current),
 		{ immediate: true, flush: "sync" },
 	)
 
@@ -66,7 +67,7 @@ export function useCustomerData({ call, record, name, refresh }) {
 			toast.error("Couldn't load the Starter Packs. Refresh the page to try again.")
 		}
 	}
-	loadPacks()
+	if (hasPacks) loadPacks()
 
 	const currency = computed(() => currencyOfCountry(record.value?.country))
 
@@ -92,8 +93,8 @@ export function useCustomerData({ call, record, name, refresh }) {
 	const isPicked = (field) => ["starter_packs", "hosting"].includes(field) || (field === "state" && stateOptions.value.length > 0)
 
 	// Shown at once: reading the record again can fail after the save went through.
-	function keep(customer, patch) {
-		if (record.value?.name !== customer) return
+	function keep(id, patch) {
+		if (record.value?.name !== id) return
 		const details = { ...record.value.details, ...patch }
 		if (patch.starter_packs) {
 			details.starter_packs = patch.starter_packs.map((key) => packOptions.value.find((pack) => pack.value === key) || { value: key, label: key })
@@ -102,11 +103,11 @@ export function useCustomerData({ call, record, name, refresh }) {
 	}
 
 	// Saves one change after those before it, and gives back what the field held until then.
-	function send(customer, field, patch, previous) {
+	function send(id, field, patch, previous) {
 		const saved = queue.then(async () => {
 			// Read now, not when the field changed: an earlier save may have failed.
-			const held = record.value?.name === customer ? record.value.details[field] || "" : previous
-			const request = call("connect.api.partner_customers.update_customer", { name: customer, details: JSON.stringify(patch) })
+			const held = record.value?.name === id ? record.value.details[field] || "" : previous
+			const request = call(method, { name: id, details: JSON.stringify(patch) })
 			try {
 				await inTime(request)
 			} catch (error) {
@@ -114,7 +115,7 @@ export function useCustomerData({ call, record, name, refresh }) {
 				if (error.timedOut) request.then(refresh, () => {})
 				throw error
 			}
-			keep(customer, patch)
+			keep(id, patch)
 			await inTime(refresh()).catch(() => {})
 			return held
 		})
@@ -130,10 +131,10 @@ export function useCustomerData({ call, record, name, refresh }) {
 		const previous = field in sending ? sending[field].value : values.value[field]
 		// A field left without a change has nothing to save or undo.
 		if (String(previous) === String(value)) return
-		const customer = shownCustomer
+		const id = shownRecord
 		// Not while a typed reason rides along: the field must stay if the save fails.
 		if (isPicked(field) && !patch.not_on_cloud_reason) picked.value = { ...picked.value, [field]: value }
-		const saved = send(customer, field, patch, previous)
+		const saved = send(id, field, patch, previous)
 		sending[field] = { value, saved }
 		let held
 		try {
@@ -146,8 +147,8 @@ export function useCustomerData({ call, record, name, refresh }) {
 				picked.value = rest
 			}
 		}
-		// Another customer's Undo would write this one's old value into them.
-		if (customer !== name.value) return
+		// Another record's Undo would write this one's old value into it.
+		if (id !== name.value) return
 		lastSaved.value = isPicked(field) ? null : { field, previous: Array.isArray(held) ? held.map((pack) => pack.value) : held }
 	}
 
@@ -157,7 +158,7 @@ export function useCustomerData({ call, record, name, refresh }) {
 		lastSaved.value = null
 	}
 
-	const customerData = computed(() => ({
+	const recordData = computed(() => ({
 		currency: currency.value,
 		stateOptions: stateOptions.value,
 		packOptions: packOptions.value,
@@ -173,5 +174,5 @@ export function useCustomerData({ call, record, name, refresh }) {
 		return { ...entry, from: shown(entry.from), to: shown(entry.to) }
 	}
 
-	return { customerData, lastSaved, saveData, undoData, withMoney }
+	return { recordData, lastSaved, saveData, undoData, withMoney }
 }

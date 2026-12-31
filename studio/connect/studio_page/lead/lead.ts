@@ -1,10 +1,11 @@
-// One lead, the same shape as a deal: tabs (Activity, Follow-ups, Attachments, Notes) and a
+// One lead, the same shape as a deal: tabs (Activity, Data, Follow-ups, Attachments, Notes) and a
 // docked panel of facts on the right. A lead is the customer's whole conversation with the
 // partner, with every requirement they sent in it. Messages, that thread, is hidden until
 // messaging returns. Notes and follow-ups are the team's own about
 // the customer (only the partner's team sees them); Activity is this lead's history.
 
-import { computed, onScopeDispose, nextTick, ref, watch } from "vue"
+import { computed, markRaw, onScopeDispose, nextTick, ref, watch } from "vue"
+import DetailsIcon from "@app/studio_components/DetailsIcon.vue"
 import { FILES_CHANGED } from "@app/utils/recordAttachments"
 import { toast } from "frappe-ui"
 import { LOST_REASONS, PRM_STAGES, PROBABILITY, isClosed, leadTitle, ownerOptions, stageColor } from "@app/utils/partnerLeads"
@@ -18,6 +19,7 @@ import { useFollowUps } from "@app/utils/followUps"
 import { useTeamNotes } from "@app/utils/teamNotes"
 import { followUpActivity, noteActivity, toTimeline } from "@app/utils/partnerTimeline"
 import { recordStores } from "@app/utils/recordStores"
+import { useRecordData } from "@app/utils/recordData"
 import { useSidePanel } from "@app/utils/sidePanel"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
@@ -27,6 +29,7 @@ import { dotIcon, withOwnerIcon } from "@app/utils/listFilters"
 const SHOW_MESSAGES = false
 const TABS = [
 	{ value: "activity", label: "Activity", iconLeft: "lucide-sparkle" },
+	{ value: "data", label: "Data", iconLeft: markRaw(DetailsIcon) },
 	{ value: "followups", label: "Follow-ups", iconLeft: "lucide-phone" },
 	{ value: "attachments", label: "Attachments", iconLeft: "lucide-paperclip" },
 	{ value: "notes", label: "Notes", iconLeft: "lucide-file-text" },
@@ -223,9 +226,17 @@ export default function setup(context) {
 		document.querySelector('[role="tab"][aria-selected="true"]')?.focus()
 	}
 
+	const { recordData: leadData, lastSaved, saveData, undoData, withMoney } = useRecordData({
+		call,
+		record: data,
+		name: leadId,
+		refresh: () => refresh(),
+		method: "connect.api.leads.update_lead",
+	})
+
 	const activity = computed(() => {
 		const entries = toActivityEntries([
-			...(data.value?.activity || []),
+			...(data.value?.activity || []).map(withMoney),
 			...followUpActivity(data.value?.follow_ups || [], closed.value),
 			...noteActivity(data.value?.notes || []),
 		]).sort((a, b) => b.at - a.at)
@@ -322,6 +333,10 @@ export default function setup(context) {
 		inviteCrmOwner,
 		tab,
 		tabs: TABS,
+		leadData,
+		lastSaved,
+		saveData,
+		undoData,
 		sideOpen,
 		openSide,
 		closeSide,

@@ -25,7 +25,7 @@ import {
 } from "@app/utils/partnerRecords"
 import { revealLatestMessage, useConversation } from "@app/utils/partnerConversation"
 import { useFollowUps } from "@app/utils/followUps"
-import { useCustomerData } from "@app/utils/customerData"
+import { useRecordData } from "@app/utils/recordData"
 import DetailsIcon from "@app/studio_components/DetailsIcon.vue"
 import { useTeamNotes } from "@app/utils/teamNotes"
 import { followUpActivity, noteActivity, toTimeline } from "@app/utils/partnerTimeline"
@@ -214,7 +214,9 @@ export default function setup(context) {
 		document.querySelector('[role="tab"][aria-selected="true"]')?.focus()
 	}
 
-	const { customerData, lastSaved, saveData, undoData, withMoney } = useCustomerData({
+	const { recordData: customerData, lastSaved, saveData, undoData, withMoney } = useRecordData({
+		method: "connect.api.partner_customers.update_customer",
+		hasPacks: true,
 		call,
 		record,
 		name: customerId,

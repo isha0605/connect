@@ -19,6 +19,7 @@ from connect.partner.doctype.connect_partner_member.connect_partner_member impor
 	LEAD_ACCESS,
 	access_level_of,
 )
+from connect.partner.doctype.partner_customer.details import LEAD_FIELDS, lead_details_of, set_details
 from connect.partner.doctype.partner_customer.customer_records import (
 	activity_of,
 	add_note,
@@ -79,6 +80,7 @@ def get_lead(name: str) -> dict:
 	# Everyone who writes for the partner, not only who can take the lead: a Member's reply in
 	# the thread is still the partner's.
 	partner_side = partner_side_users(row.partner)
+	company_facts = _company_facts(row.customer)
 	return {
 		"me": frappe.session.user,
 		"team": lead_team(row.partner),
@@ -90,7 +92,9 @@ def get_lead(name: str) -> dict:
 			"thread_closed": row.thread_status == "Closed",
 			"company_name": row.company_name,
 			"contact": _contact(latest.customer_user),
-			"company_facts": _company_facts(row.customer),
+			"company_facts": company_facts,
+			"country": company_facts["country"],
+			"details": lead_details_of(row.name),
 			"requirements": [_requirement_row(requirement) for requirement in requirements],
 			**_decline(row, requirements),
 			**_crm_owner(row),
@@ -150,7 +154,7 @@ def _thread_pages(thread: str) -> list[tuple[str, tuple]]:
 	return pages + ([(f"/leads/{lead}", LEAD_ACCESS)] if lead else [])
 
 
-def update_lead(name: str, stage=None, owner=None, probability=None, lost_reason=None) -> dict:
+def update_lead(name: str, stage=None, owner=None, probability=None, lost_reason=None, details=None) -> dict:
 	"""Sets what the partner's sales team changed on the lead. A None value is left as it is;
 	an empty owner unassigns the lead."""
 	row = _get_lead_row(name)
@@ -163,6 +167,9 @@ def update_lead(name: str, stage=None, owner=None, probability=None, lost_reason
 		doc.assigned_to = owner or None
 	if probability is not None:
 		doc.probability = probability
+	if details is not None:
+		values = frappe.parse_json(details)
+		set_details(doc, {field: values[field] for field in LEAD_FIELDS if field in values})
 	# Partner Lead is a system DocType; _get_lead_row has checked this user may work the lead.
 	# Activity is read from the Version history, so it's recorded even where Frappe would skip it.
 	doc.save(ignore_permissions=True, ignore_version=False)

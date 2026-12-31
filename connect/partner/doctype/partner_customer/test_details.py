@@ -6,8 +6,10 @@ import json
 import frappe
 from frappe.tests import IntegrationTestCase
 
+from connect.customer.doctype.project_quote.leads import get_lead, update_lead
 from connect.partner.doctype.partner_customer import test_partner_customer
 from connect.partner.doctype.partner_customer.customers import get_customer, update_customer
+from connect.partner.doctype.partner_customer.partner_customer import add_won_customer
 from connect.partner.doctype.partner_customer.test_partner_customer import MEMBER, OTHER_OWNER, OWNER
 from connect.starter_packs.doctype.starter_pack_order.test_starter_pack_order import make_pack
 
@@ -109,3 +111,33 @@ class TestCustomerDetails(IntegrationTestCase):
 		saved = self.save(customer, hosting="Not on Frappe Cloud", not_on_cloud_reason="Own data centre")
 
 		self.assertEqual((saved["details"]["deal_value"], saved["details"]["hosting_cost"]), (18000.5, 199.99))
+
+	def test_what_a_lead_records_is_checked_and_carried_to_the_customer(self):
+		frappe.set_user(OWNER)
+		update_lead(self.lead, details=json.dumps({"users": 25, "website": "example.com", "deal_value": 500}))
+		update_lead(self.lead, details=json.dumps({"annual_revenue": 1200.5}))
+		with self.assertRaises(frappe.ValidationError):
+			update_lead(self.lead, details=json.dumps({"users": -1}))
+
+		lead = get_lead(self.lead)["lead"]
+		self.assertEqual((lead["details"]["users"], lead["details"]["annual_revenue"]), (25, 1200.5))
+		# Only a lead's own fields are taken.
+		self.assertNotIn("deal_value", lead["details"])
+		self.assertEqual(self.changes(lead, "expected users"), [("not set", "25")])
+
+		details = self.save(self.hire())["details"]
+		self.assertEqual((details["users"], details["website"], details["annual_revenue"]), (25, "example.com", 1200.5))
+		self.assertEqual(details["deal_value"], "")
+
+	def test_hiring_again_fills_only_what_the_customer_lacks(self):
+		customer = self.hire()
+		frappe.set_user(OWNER)
+		self.save(customer, website="kept.example.com")
+		update_lead(self.lead, details=json.dumps({"website": "new.example.com", "users": 12}))
+
+		frappe.set_user("Administrator")
+		add_won_customer(frappe.get_doc("Project Quote", self.quote))
+
+		frappe.set_user(OWNER)
+		details = get_customer(customer)["customer"]["details"]
+		self.assertEqual((details["website"], details["users"]), ("kept.example.com", 12))

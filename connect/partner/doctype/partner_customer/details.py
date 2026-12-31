@@ -1,7 +1,8 @@
 # Copyright (c) 2026, Isha and contributors
 # For license information, please see license.txt
 
-"""What the partner records on a customer's Data tab: the implementation and the company."""
+"""What the partner records on a Data tab: a customer's implementation and company, and the
+few of those a lead has."""
 
 import re
 
@@ -20,6 +21,8 @@ TEXT_FIELDS = (
 )
 NUMBER_FIELDS = ("deal_value", "users", "hosting_cost", "annual_revenue")
 AMOUNT_FIELDS = ("deal_value", "hosting_cost", "annual_revenue")
+# A lead's own, copied to the customer when the lead is won.
+LEAD_FIELDS = ("users", "website", "state", "annual_revenue", "company_description")
 NOT_ON_CLOUD = "Not on Frappe Cloud"
 # The sanitizer strips anything that reads as a tag, without saying so.
 TAG = re.compile(r"<[a-z/!]", re.IGNORECASE)
@@ -37,6 +40,11 @@ def details_of(name: str) -> dict:
 		# Named here too: a pack no longer sold isn't in the catalog.
 		"starter_packs": [{"value": key, "label": names.get(key, key)} for key in keys],
 	}
+
+
+def lead_details_of(name: str) -> dict:
+	values = frappe.db.get_value("Partner Lead", name, LEAD_FIELDS, as_dict=True)
+	return {field: values[field] or "" for field in LEAD_FIELDS}
 
 
 def set_details(doc, values: dict) -> None:
