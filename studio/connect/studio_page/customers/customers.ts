@@ -26,6 +26,7 @@ const COLUMNS = [
 	{ key: "sites", label: "Sites", width: "5rem" },
 	{ key: "mrr", label: "MRR", width: "7rem" },
 ]
+const NUMBER_COLUMNS = ["sites", "mrr"]
 const PAGE_SIZES = [20, 50, 100].map((n) => ({ label: String(n), value: n }))
 
 // What the Filter button can filter on.
@@ -77,12 +78,13 @@ export default function setup(context) {
 	// customer, so filtering or paging doesn't move the columns.
 	const hasActions = computed(() => customers.value.some(isAwaitingApproval))
 	const visibleColumns = computed(() => COLUMNS.filter((c) => isShown(c.key)))
-	// The name keeps a readable width, so in a narrow window the table scrolls sideways instead.
+	// Spare width is shared, so the name doesn't push the other columns far away. Every column keeps
+	// a readable width, so in a narrow window the table scrolls sideways instead. Numbers stay narrow.
 	const gridColumns = computed(() => {
 		const menu = hasActions.value ? ["2rem"] : []
 		return {
 			base: ["minmax(0,1fr)", ...menu],
-			md: ["minmax(11.5rem,2fr)", ...visibleColumns.value.map((c) => c.width), ...menu],
+			md: ["minmax(11.5rem,1.5fr)", ...visibleColumns.value.map((c) => (NUMBER_COLUMNS.includes(c.key) ? c.width : `minmax(${c.width},1fr)`)), ...menu],
 		}
 	})
 

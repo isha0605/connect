@@ -21,8 +21,8 @@ const SORTS = [
 ]
 const COLUMNS = [
 	{ key: "stage", label: "Stage", width: "10rem" },
-	{ key: "probability", label: "Probability", width: "6rem" },
 	{ key: "owner", label: "Assigned to", width: "10rem" },
+	{ key: "probability", label: "Probability", width: "6rem" },
 ]
 const PAGE_SIZES = [20, 50, 100].map((n) => ({ label: String(n), value: n }))
 const asOptions = (values) => values.map((value) => ({ label: value, value }))
@@ -32,8 +32,8 @@ function filterFields(owners) {
 	return [
 		{ fieldname: "company", label: "Company", type: "text" },
 		{ fieldname: "stage", label: "Stage", type: "select", options: STAGE_OPTIONS },
-		{ fieldname: "probability", label: "Probability", type: "select", options: asOptions(PROBABILITY) },
 		{ fieldname: "owner", label: "Assigned to", type: "select", options: ownerOptions(owners).slice(1).map(withOwnerIcon) },
+		{ fieldname: "probability", label: "Probability", type: "select", options: asOptions(PROBABILITY) },
 		{ fieldname: "updated", label: "Updated", type: "date" },
 	]
 }
@@ -65,10 +65,11 @@ export default function setup(context) {
 	)
 
 	const visibleColumns = computed(() => COLUMNS.filter((c) => isShown(c.key)))
-	// The name keeps a readable width, so in a narrow window the table scrolls sideways instead.
+	// Spare width is shared, so the name doesn't push the other columns far away. Every column keeps
+	// a readable width, so in a narrow window the table scrolls sideways instead.
 	const gridColumns = computed(() => ({
 		base: ["minmax(0,1fr)", "auto"],
-		md: ["minmax(11.5rem,2fr)", ...visibleColumns.value.map((c) => c.width), "6rem"],
+		md: ["minmax(11.5rem,1.5fr)", ...visibleColumns.value.map((c) => `minmax(${c.width},1fr)`), "6rem"],
 	}))
 
 	async function load() {
