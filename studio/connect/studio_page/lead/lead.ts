@@ -261,6 +261,9 @@ export default function setup(context) {
 			sideOpen.value = false
 			conversation.resetDraft()
 			teamNotes.closeNote()
+			// A dialog left open would save to the record now on screen.
+			followUps.closeFollowUp()
+			followUps.closeMeeting()
 			// The last lead goes, so the next one shows as loading.
 			data.value = null
 			loading.value = true

@@ -146,6 +146,9 @@ export default function setup(context) {
 		sideOpen.value = false
 		conversation.resetDraft()
 		teamNotes.closeNote()
+		// A dialog left open would save to the record now on screen.
+		followUps.closeFollowUp()
+		followUps.closeMeeting()
 	})
 	const tabs = [
 		{ value: "activity", label: "Activity", iconLeft: "lucide-sparkle" },
