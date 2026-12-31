@@ -99,6 +99,18 @@ class TestPartnerCustomer(IntegrationTestCase):
 		self.as_user(BUYER)
 		self.assertRaises(frappe.PermissionError, my_customers)
 
+	def test_a_customer_carries_the_same_company_facts_as_their_lead(self):
+		company = frappe.get_doc("Customer", COMPANY)
+		company.update({"country": "India", "company_size": "51-200"})
+		company.save(ignore_permissions=True)
+		customer = self.hire()
+
+		self.as_user(OWNER)
+		record = get_customer(customer)["customer"]
+		facts = {field: record[field] for field in ("industries", "size", "country")}
+		self.assertEqual(facts, get_lead(self.lead)["lead"]["company_facts"])
+		self.assertEqual(facts["size"], "51 to 200 people")
+
 	def test_sales_sees_and_works_every_team_customer(self):
 		customer = self.hire()
 		self.as_user(SALES)

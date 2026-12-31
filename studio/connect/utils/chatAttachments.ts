@@ -84,7 +84,7 @@ function deleteUpload(fileUrl) {
 
 // Studio pages have no boot data, so frappe-ui's size check needs the limit fetched, or an
 // oversized file fails as an opaque network error instead of a readable message.
-function loadSizeLimit() {
+export function loadSizeLimit() {
 	call("frappe.core.api.file.get_max_file_size")
 		.then((limit) => limit && setConfig("maxFileSize", limit))
 		.catch(() => {})

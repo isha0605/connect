@@ -28,19 +28,10 @@
         {
          "children": [
           {
-           "classes": [
-            "shrink-0",
-            "whitespace-nowrap",
-            "px-0.5",
-            "py-1",
-            "text-ink-gray-9"
-           ],
-           "componentId": "cu-crumb-root",
-           "componentName": "TextBlock",
+           "componentId": "cu-breadcrumbs",
+           "componentName": "Breadcrumbs",
            "componentProps": {
-            "fontSize": "text-lg-medium",
-            "tag": "span",
-            "text": "Customers"
+            "items": "{{ view === 'past' ? [{ label: 'Customers', route: '/customers' }, { label: 'Past projects' }] : [{ label: 'Customers' }] }}"
            }
           }
          ],
@@ -57,19 +48,6 @@
         },
         {
          "children": [
-          {
-           "componentId": "cu-view",
-           "componentName": "TabButtons",
-           "componentProps": {
-            "modelValue": {
-             "$type": "variable",
-             "name": "view"
-            },
-            "options": "{{ views }}",
-            "size": "sm"
-           },
-           "componentSlots": {}
-          },
           {
            "componentId": "cu-demo-tip",
            "componentName": "Tooltip",
@@ -1042,5 +1020,5 @@
  "resources": [],
  "route": "/customers",
  "studio_app": "connect",
- "modified": "2026-12-09 13:09:42.178213"
+ "modified": "2026-12-22 12:19:40.844597"
 }

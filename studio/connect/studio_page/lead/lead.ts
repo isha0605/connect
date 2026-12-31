@@ -4,12 +4,14 @@
 // Messaging shows, and a reply here goes into it. Notes and follow-ups are the team's own about
 // the customer (only the partner's team sees them); Activity is this lead's history.
 
-import { computed, ref, watch } from "vue"
+import { computed, onScopeDispose, ref, watch } from "vue"
+import { FILES_CHANGED } from "@app/utils/recordAttachments"
 import { toast } from "frappe-ui"
 import { LOST_REASONS, PRM_STAGES, PROBABILITY, isClosed, leadTitle, ownerOptions } from "@app/utils/partnerLeads"
 import {
 	FOLLOW_UP_MODES,
 	activityRows,
+	companyRows,
 	copyText,
 	emptyFollowUp,
 	followUpValues,
@@ -18,6 +20,7 @@ import {
 	toNoteRows,
 } from "@app/utils/partnerRecords"
 import { revealLatestMessage, useConversation } from "@app/utils/partnerConversation"
+import { useSidePanel } from "@app/utils/sidePanel"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
 
@@ -25,6 +28,7 @@ const TABS = [
 	{ value: "messages", label: "Messages", iconLeft: "lucide-message-square" },
 	{ value: "followups", label: "Follow-ups", iconLeft: "lucide-phone" },
 	{ value: "activity", label: "Activity", iconLeft: "lucide-history" },
+	{ value: "attachments", label: "Attachments", iconLeft: "lucide-paperclip" },
 	{ value: "notes", label: "Notes", iconLeft: "lucide-sticky-note" },
 ]
 const STAGE_OPTIONS = PRM_STAGES.filter((stage) => stage !== "Won").map((stage) => ({ label: stage, value: stage }))
@@ -158,7 +162,12 @@ export default function setup(context) {
 	watch([tab, loading], ([current, busy]) => {
 		if (current === "messages" && !busy) revealLatestMessage("le-msg")
 	})
-	const sideOpen = ref(false)
+	const { sideOpen, openSide, closeSide } = useSidePanel({
+		panel: "le-aside",
+		openButton: "le-details-btn",
+		closeButton: "le-aside-close",
+		page: "le-timeline",
+	})
 
 	// ── Messages ────────────────────────────────────────────────────────────
 	const conversation = useConversation({
@@ -242,21 +251,10 @@ export default function setup(context) {
 	}
 
 	// ── The panel ───────────────────────────────────────────────────────────
-	const openSections = ref({ lead: true, project: true, company: true })
+	const openSections = ref({ lead: true, project: true, company: true, contact: true })
 	function toggleSection(key) {
 		openSections.value = { ...openSections.value, [key]: !openSections.value[key] }
 	}
-
-	const companyRows = computed(() => {
-		const company = lead.value?.company
-		if (!company) return []
-		return [
-			{ label: "Name", value: company.name },
-			{ label: "Contact", value: company.contact },
-			{ label: "Email", value: company.email },
-			{ label: "Phone", value: company.phone },
-		].filter((row) => row.value)
-	})
 
 	const ownerChoices = computed(() => ownerOptions(team.value))
 
@@ -274,6 +272,16 @@ export default function setup(context) {
 		},
 		{ immediate: true },
 	)
+
+	// The Attachments tab says when a file is added or deleted, for the Activity tab.
+	// A failed read leaves the page as it is: the file change itself went through.
+	async function refresh() {
+		const name = leadId.value
+		const result = await call("connect.api.leads.get_lead", { name }).catch(() => null)
+		if (result && name === leadId.value) data.value = result.lead
+	}
+	window.addEventListener(FILES_CHANGED, refresh)
+	onScopeDispose(() => window.removeEventListener(FILES_CHANGED, refresh))
 
 	return {
 		myContext: useMyContext(),
@@ -303,8 +311,8 @@ export default function setup(context) {
 		tab,
 		tabs: TABS,
 		sideOpen,
-		openSide: () => (sideOpen.value = true),
-		closeSide: () => (sideOpen.value = false),
+		openSide,
+		closeSide,
 		companyLabel: computed(() => lead.value?.company?.name || data.value?.company || ""),
 		...conversation,
 		followUps: computed(() => toFollowUpRows(data.value?.follow_ups || [])),
@@ -325,7 +333,7 @@ export default function setup(context) {
 		addNote,
 		openSections,
 		toggleSection,
-		companyRows,
+		companyRows: computed(() => (lead.value ? companyRows(lead.value.companyFacts) : [])),
 		emailHref: computed(() => (lead.value?.company?.email ? `mailto:${lead.value.company.email}` : "")),
 		emailTooltip: computed(() => `Email ${lead.value?.company?.contact || ""}`),
 		copyLink: () => copyText(window.location.href, toast, "Link copied"),
@@ -344,6 +352,7 @@ function toLead(lead) {
 		title: leadTitle(lead),
 		project: lead.project_name,
 		projectRows: lead.project_rows,
+		companyFacts: lead.company_facts,
 		requirementCard: lead.requirement_card,
 		stage: lead.stage,
 		// The customer's own reasons when their decline lost the lead, else the lead's lost reason.

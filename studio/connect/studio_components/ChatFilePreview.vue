@@ -55,7 +55,7 @@ const pdf = usePdfViewer(
 				@wheel="pdf.onWheel"
 			>
 				<!-- w-max lets a zoomed page scroll sideways instead of being cut off. -->
-				<div class="mx-auto flex w-max min-w-full flex-col items-center gap-4 px-6 pb-20 pt-6">
+				<div class="mx-auto flex w-max min-w-full flex-col items-center gap-4 px-2 pb-20 pt-6 sm:px-6">
 					<div
 						v-for="(size, index) in pdf.pageSizes.value"
 						:key="index"

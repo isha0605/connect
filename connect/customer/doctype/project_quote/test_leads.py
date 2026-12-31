@@ -85,6 +85,21 @@ class TestLeads(IntegrationTestCase):
 		self.assertEqual(lead["messages"][0]["kind"], "brief")
 		self.assertTrue(lead["needs_reply"])
 
+	def test_a_lead_carries_the_companys_facts(self):
+		# This industry's name has commas in it, so it must stay one value.
+		industry = "Banking, Insurance and Broking"
+		if not frappe.db.exists("Industry", industry):
+			frappe.get_doc({"doctype": "Industry", "title": industry}).insert(ignore_permissions=True)
+		customer = frappe.get_doc("Customer", self.customer)
+		customer.update({"country": "India", "company_size": "51-200", "industries": [{"industry": industry}]})
+		customer.save(ignore_permissions=True)
+
+		self.as_user(OWNER)
+		self.assertEqual(
+			get_lead(self.lead)["lead"]["company_facts"],
+			{"industries": [industry], "size": "51 to 200 people", "country": "India"},
+		)
+
 	def test_sales_sees_and_works_every_team_lead(self):
 		self.as_user(SALES)
 		self.assertIn(self.lead, [row["name"] for row in my_leads()["leads"]])

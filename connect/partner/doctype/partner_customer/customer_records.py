@@ -1,9 +1,12 @@
 # Copyright (c) 2026, Isha and contributors
 # For license information, please see license.txt
 
+import re
+from html import unescape
+
 import frappe
 from frappe import _
-from frappe.utils import get_datetime
+from frappe.utils import get_datetime, strip_html
 
 from connect.starter_packs.doctype.starter_pack_order.starter_pack_order import site_datetime
 
@@ -96,7 +99,22 @@ def log_follow_up(
 	).insert(ignore_permissions=True)
 
 
-def activity_of(records: dict[str, list[str]], briefs: list[dict], follow_ups: list[dict]) -> list[dict]:
+# Marks a File and its Activity notes as the team's own, apart from what staff attach in the Desk.
+TEAM_FILE = "connect_team_file"
+# Which File an Activity note is about.
+NOTED_FILE = re.compile(r"data-file=['\"]([^'\"]+)")
+
+
+def file_records(partner: str, customer: str) -> dict[str, list[str]]:
+	"""The records whose files are the partner's files on this customer: like notes, files added
+	on a lead show on the customer's page, and the other way round."""
+	scope = {"partner": partner, "customer": customer}
+	return {doctype: frappe.get_all(doctype, filters=scope, pluck="name") for doctype in ("Partner Lead", "Partner Customer")}
+
+
+def activity_of(
+	records: dict[str, list[str]], briefs: list[dict], follow_ups: list[dict], files: dict[str, list[str]] | None = None
+) -> list[dict]:
 	"""The Activity tab, newest first: each brief arriving, the changes Frappe recorded on the
 	`records` ({DocType: [names]}), and the follow-ups logged."""
 	entries = [
@@ -112,6 +130,7 @@ def activity_of(records: dict[str, list[str]], briefs: list[dict], follow_ups: l
 	]
 	for doctype, names in records.items():
 		entries += _changes(doctype, names)
+	entries += _file_entries(files or {})
 	entries += [
 		{
 			"id": f"follow-up-{row['id']}",
@@ -124,6 +143,62 @@ def activity_of(records: dict[str, list[str]], briefs: list[dict], follow_ups: l
 		for row in follow_ups
 	]
 	return sorted(entries, key=lambda entry: get_datetime(entry["at"]), reverse=True)
+
+
+def _file_entries(files: dict[str, list[str]]) -> list[dict]:
+	"""Files attached and deleted, which Frappe notes as comments on the record."""
+	comments = []
+	for doctype, names in files.items():
+		if names:
+			comments += frappe.get_all(
+				"Comment",
+				filters={
+					"reference_doctype": doctype,
+					"reference_name": ["in", names],
+					"comment_type": ["in", ["Attachment", "Attachment Removed"]],
+					"content": ["like", f"%{TEAM_FILE}%"],
+				},
+				fields=["name", "owner", "creation", "comment_type", "content", "reference_name"],
+			)
+	users = _user_names({comment.owner for comment in comments})
+	verbs = {"Attachment": _("attached {0}"), "Attachment Removed": _("deleted {0}")}
+	attached = {file.name: file for file in _attached_files(files)}
+	entries = []
+	for comment in comments:
+		file_name = unescape(strip_html(comment.content)).strip()
+		entry = {
+			"id": f"file-{comment.name}",
+			"at": comment.creation,
+			"by": users.get(comment.owner) or comment.owner,
+			"kind": "file",
+			"text": verbs[comment.comment_type].format(file_name),
+		}
+		file = _file_of(comment, file_name, attached) if comment.comment_type == "Attachment" else None
+		if file:
+			entry["file"] = file
+		entries.append(entry)
+	return entries
+
+
+def _attached_files(records: dict[str, list[str]]) -> list:
+	names = [name for record_names in records.values() for name in record_names]
+	if not names:
+		return []
+	return frappe.get_all(
+		"File",
+		filters={"attached_to_doctype": ["in", list(records)], "attached_to_name": ["in", names]},
+		fields=["name", "file_url"],
+	)
+
+
+def _file_of(comment, file_name: str, files: dict) -> dict | None:
+	"""The File the note was written for, if it's still there."""
+	noted = NOTED_FILE.search(comment.content)
+	file = files.get(noted.group(1)) if noted else None
+	if not file:
+		return None
+	link = file.file_url if file.file_url.startswith(("http://", "https://")) else None
+	return {"id": file.name, "name": file_name, "link": link}
 
 
 def _changes(doctype: str, names: list[str]) -> list[dict]:

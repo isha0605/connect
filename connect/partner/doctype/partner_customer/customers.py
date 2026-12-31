@@ -5,11 +5,13 @@ import frappe
 from frappe import _
 from frappe.query_builder import Order
 
+from connect.customer.doctype.customer_project.answers import company_size_label
 from connect.customer.doctype.project_quote.leads import lead_messages, partner_side_users, partner_team
 from connect.partner.central_billing import customer_billing
 from connect.partner.doctype.partner_customer.customer_records import (
 	activity_of,
 	add_note,
+	file_records,
 	follow_ups_of,
 	log_follow_up,
 	notes_of,
@@ -57,7 +59,7 @@ def get_customer(name: str) -> dict:
 			**_customer_dict(row, customer_billing([row])[row.name]),
 			"notes": notes_of(row.partner, row.customer),
 			"follow_ups": follow_ups,
-			"activity": activity_of(records, briefs, follow_ups),
+			"activity": activity_of(records, briefs, follow_ups, file_records(row.partner, row.customer)),
 			**_conversation(row, threads, quotes),
 		},
 	}
@@ -140,7 +142,7 @@ def _customer_query(partner: str):
 		.select(
 			Record.name, Record.partner, Record.customer, Record.stage, Record.assigned_to, Record.source,
 			Record.converted_on, Record.creation, Record.billing_by, Record.linked_on,
-			Customer.customer_name, Customer.country,
+			Customer.customer_name, Customer.country, Customer.company_size,
 			Project.project_name,
 			Contact.full_name.as_("contact"), Contact.email, Contact.mobile_no, Contact.phone,
 			Owner.full_name.as_("assigned_to_name"),
@@ -160,7 +162,7 @@ def _get_customer_row(name: str):
 
 
 def _with_industries(rows: list) -> list:
-	"""Each row's customer industries, as one line, in one query for all rows."""
+	"""Each row's customer industries, as a list and as one line, in one query for all rows."""
 	picked = frappe.get_all(
 		"Customer Industry",
 		filters={"parenttype": "Customer", "parent": ["in", [row.customer for row in rows] or [""]]},
@@ -171,7 +173,8 @@ def _with_industries(rows: list) -> list:
 	for row in picked:
 		by_customer.setdefault(row.parent, []).append(row.industry)
 	for row in rows:
-		row.industry = ", ".join(by_customer.get(row.customer, []))
+		row.industries = by_customer.get(row.customer, [])
+		row.industry = ", ".join(row.industries)
 	return rows
 
 
@@ -201,6 +204,8 @@ def _customer_dict(row, billing: dict) -> dict:
 		# Sign-up keeps the number in `phone`; `mobile_no` is only set from the Desk.
 		"phone": row.mobile_no or row.phone,
 		"industry": row.industry,
+		"industries": row.industries,
+		"size": company_size_label(row.company_size),
 		"country": row.country,
 		"billing_by": row.billing_by,
 		"linked_on": row.linked_on,

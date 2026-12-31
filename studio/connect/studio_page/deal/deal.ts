@@ -2,7 +2,8 @@
 // facts on the right. Messages is copied from the lead but hidden until messaging returns.
 // Reads a sample deal until the Deal record lands (issue 1): every change stays in the page.
 
-import { computed, nextTick, ref, watch } from "vue"
+import { computed, onScopeDispose, nextTick, ref, watch } from "vue"
+import { FILES_CHANGED } from "@app/utils/recordAttachments"
 import { dialog, toast } from "frappe-ui"
 import {
 	DEAL_HELP_TYPES,
@@ -37,6 +38,7 @@ const SHOW_MESSAGES = false
 const TABS = [
 	{ value: "activity", label: "Activity", iconLeft: "lucide-sparkle" },
 	{ value: "followups", label: "Follow-ups", iconLeft: "lucide-phone" },
+	{ value: "attachments", label: "Attachments", iconLeft: "lucide-paperclip" },
 	{ value: "notes", label: "Notes", iconLeft: "lucide-file-text" },
 	...(SHOW_MESSAGES ? [{ value: "messages", label: "Messages", iconLeft: "lucide-message-square" }] : []),
 ]
@@ -349,6 +351,14 @@ export default function setup(context) {
 		},
 		{ immediate: true },
 	)
+
+	// Named as the file's row names them: the person signed in, not the sample deal's team.
+	const signedIn = useMyContext()
+	const logFileChange = (event) =>
+		logActivity({ kind: "file", ...event.detail, by: signedIn.data?.full_name || myName.value })
+	// The Attachments tab says when a file is added or deleted, for the Activity tab.
+	window.addEventListener(FILES_CHANGED, logFileChange)
+	onScopeDispose(() => window.removeEventListener(FILES_CHANGED, logFileChange))
 
 	return {
 		myContext: useMyContext(),

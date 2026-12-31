@@ -379,7 +379,7 @@ export default function setup(context) {
 		hasMoreReviews: computed(() => reviews.value.length > REVIEWS_SHOWN),
 		storyMenu,
 		submitStory: () => openInNewTab(SUBMIT_STORY_URL),
-		askForReview: () => router.push("/customers"),
+		askForReview: () => router.push("/customers?view=past"),
 		// editing in place
 		draft,
 		counter: (path) => limitCounter(draft.value, path),

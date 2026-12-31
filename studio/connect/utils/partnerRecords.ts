@@ -35,10 +35,26 @@ export async function copyText(text, toast, done) {
 	}
 }
 
+// ── The side panel's Company rows ───────────────────────────────────────────
+// A long list as its first value and a "+2"; the rest, one per line, show on hover (MoreValues.vue).
+export function firstAndMore(values) {
+	const list = values || []
+	return { first: list[0] || "", more: list.length > 1 ? `+${list.length - 1}` : "", rest: list.slice(1).join("\n") }
+}
+
+export function companyRows({ industries, size, country }) {
+	const industry = firstAndMore(industries)
+	return [
+		{ label: "Industry", value: industry.first, more: industry.more, rest: industry.rest },
+		{ label: "Size", value: size },
+		{ label: "Location", value: country },
+	].filter((row) => row.value)
+}
+
 // ── Follow-ups and activity ─────────────────────────────────────────────────
 export const FOLLOW_UP_ICONS = { Call: "lucide-phone", Demo: "lucide-presentation", Email: "lucide-mail", Meeting: "lucide-users" }
 export const FOLLOW_UP_MODES = Object.keys(FOLLOW_UP_ICONS).map((mode) => ({ label: mode, value: mode }))
-const ACTIVITY_ICONS = { created: "lucide-sparkles", change: "lucide-pencil", note: "lucide-link", help: "lucide-life-buoy" }
+const ACTIVITY_ICONS = { file: "lucide-paperclip", created: "lucide-sparkles", change: "lucide-pencil", note: "lucide-link", help: "lucide-life-buoy" }
 
 // Consecutive changes by one person fold into one entry with "Show +N changes".
 function groupActivity(entries, longestGap = Infinity) {
@@ -53,7 +69,12 @@ function groupActivity(entries, longestGap = Infinity) {
 }
 
 const describe = (entry) =>
-	entry.kind === "change" ? { verb: "changed ", field: entry.field, from: entry.from, to: entry.to } : { verb: entry.text, meeting: entry.meeting, linkedNote: entry.linkedNote }
+	{
+	if (entry.kind === "change") return { verb: "changed ", field: entry.field, from: entry.from, to: entry.to }
+	// A file's name is its own link, so the line's words stop before it.
+	const verb = entry.file ? `${entry.text.replace(entry.file.name, "").trim()} ` : entry.text
+	return { verb, file: entry.file, meeting: entry.meeting, linkedNote: entry.linkedNote }
+}
 
 // The timeline's rows; `expanded` holds the group ids whose folded changes are shown.
 export function activityRows(entries, expanded) {
