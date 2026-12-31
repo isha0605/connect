@@ -52,6 +52,9 @@ function convert(amount, from, to) {
 	return null
 }
 
+// For sorting amounts in different currencies, never for showing one.
+export const inRupees = (amount, currency) => convert(amount, currency, "INR") ?? amount
+
 const OTHER_CURRENCY = { INR: "USD", USD: "INR" }
 
 // An amount for the viewer, as [main, beside]: in their currency first, then the other one. A

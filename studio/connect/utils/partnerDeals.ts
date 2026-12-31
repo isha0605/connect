@@ -24,9 +24,20 @@ export const dealStageColor = (stage) => STAGE_COLORS[stage] || "var(--surface-g
 export const stageDot = (stage) => dotIcon(dealStageColor(stage))
 // The deal's activity, with a circle color for each stage a stage change names.
 export const toDealActivity = (entries, expanded) =>
-	foldedActivityRows(entries, expanded).map((row) => ({ ...row, lines: row.lines.map(withStageColors) }))
+	foldedActivityRows(entries, expanded).map((row) => ({ ...row, lines: row.lines.map(withStageColors).map(withOldText) }))
 const withStageColors = (line) =>
 	line.field === "stage" ? { ...line, fromColor: dealStageColor(line.from), toColor: dealStageColor(line.to) } : line
+// A long text, such as the company's description, doesn't fit "from … to …": the line says what
+// happened, and the text it replaced goes under it.
+const LONG_TEXT = 60
+const isLongText = (text) => text?.length > LONG_TEXT || text?.includes("\n")
+function withOldText(line) {
+	if (!line.field || !(isLongText(line.from) || isLongText(line.to))) return line
+	const verb = line.from === "not set" ? "added " : line.to === "not set" ? "cleared " : "changed "
+	const oldText = line.from === "not set" ? "" : line.from
+	// A line opened from a folded group has no name before it.
+	return { ...line, verb: line.by ? verb : capitalizeFirst(verb), isLongText: true, oldText }
+}
 export const isDealClosed = (deal) => ["Won", "Lost"].includes(deal.stage)
 
 export const IMPLEMENTATIONS = ["Starter Pack", "Custom"]
@@ -87,12 +98,12 @@ function isOpenMeeting(followUp, followUps) {
 	return !followUps.some((row) => !isScheduled(row) && toTime(row.at) > toTime(followUp.at))
 }
 
-// The next scheduled follow-up: the soonest open meeting from today on, or else the latest open
-// one that has passed (it's overdue).
+// The deal's next follow-up: its oldest overdue meeting, so an upcoming one never hides it, or else
+// the soonest to come. A closed deal has nothing overdue.
 function nextFollowUp(deal) {
 	const today = startOfDay(Date.now())
 	const times = deal.follow_ups.filter((row) => isOpenMeeting(row, deal.follow_ups)).map((row) => toTime(row.at)).sort((a, b) => a - b)
-	const next = times.find((time) => time >= today) || times.at(-1)
+	const next = isDealClosed(deal) ? times.find((time) => time >= today) : times[0]
 	return next ? new Date(next).toISOString() : ""
 }
 
@@ -100,7 +111,7 @@ const followUpIcon = ({ mode }) => (mode === "Meeting" ? "lucide-video" : FOLLOW
 const FOLLOW_UP_VERBS = { Meeting: "logged a meeting", Call: "logged a call", Demo: "logged a demo", Email: "logged an email" }
 
 // The follow-ups' own entries in the Activity, worded as the lead's are (customer_records.py).
-export const followUpActivity = (followUps) =>
+export const followUpActivity = (followUps, isClosed) =>
 	followUps.map((followUp) => ({
 		id: `follow-up-${followUp.id}`,
 		kind: "note",
@@ -109,7 +120,7 @@ export const followUpActivity = (followUps) =>
 		// A meeting's own time is still to come; the entry is for scheduling it.
 		at: isScheduled(followUp) ? followUp.logged_at : followUp.at,
 		text: followUpText(followUp),
-		meeting: isScheduled(followUp) ? { title: `“${followUp.title}”`, ...meetingStatus(followUp, followUps) } : null,
+		meeting: isScheduled(followUp) ? { title: `“${followUp.title}”`, ...meetingStatus(followUp, followUps, isClosed) } : null,
 	}))
 
 // A line for each note, read from the notes themselves: a new title shows, and a deleted note's
@@ -126,11 +137,11 @@ export const noteActivity = (notes) =>
 	}))
 
 // Where a scheduled meeting stands: when it is, how overdue it is, or that it's done. One closed by
-// a later follow-up only says when it was.
-function meetingStatus(followUp, followUps) {
+// a later follow-up, or by the deal being won or lost, only says when it was.
+function meetingStatus(followUp, followUps, isClosed) {
 	if (followUp.done) return { status: "Done", isOverdue: false }
 	const next = nextFollowUpLabel(followUp.at)
-	const isOverdue = isOpenMeeting(followUp, followUps) && next.overdue
+	const isOverdue = !isClosed && isOpenMeeting(followUp, followUps) && next.overdue
 	return { status: isOverdue ? next.label : whenLabel(followUp.at), isOverdue }
 }
 
@@ -141,12 +152,12 @@ function followUpText(followUp) {
 }
 
 // The Follow-ups tab as Frappe CRM's call log, newest first: who did what and when, then a card.
-export function toDealFollowUps(followUps) {
+export function toDealFollowUps(followUps, isClosed) {
 	const rows = [...followUps].sort((a, b) => toTime(b.at) - toTime(a.at))
 	return rows.map((followUp, index) => {
 		const isUpcoming = isScheduled(followUp) && toTime(followUp.at) > Date.now()
 		const isOpen = isOpenMeeting(followUp, followUps)
-		const isOverdue = isOpen && nextFollowUpLabel(followUp.at).overdue
+		const isOverdue = !isClosed && isOpen && nextFollowUpLabel(followUp.at).overdue
 		const byName = followUp.by_name || followUp.by
 		return {
 			id: followUp.id,
@@ -183,6 +194,9 @@ const toListRow = (deal) => ({
 	company: deal.company,
 	stage: deal.stage,
 	probability: deal.probability,
+	deal_value: deal.deal_value || 0,
+	currency: deal.currency || "USD",
+	expected_close: deal.expected_close,
 	owner: deal.owner,
 	owner_name: SAMPLE_TEAM.find((member) => member.user === deal.owner)?.full_name || "",
 	frappe_owner: deal.frappe_owner?.name || "",
@@ -231,6 +245,18 @@ const SAMPLE_DEALS = [
 		stage: "Proposal/Quotation",
 		probability: "Hot",
 		expected_close: dayOnly(24),
+		currency: "USD",
+		deal_value: 18000,
+		users: 40,
+		hosting: "Dedicated server",
+		hosting_cost: 200,
+		server_name: "f1-mumbai.frappe.cloud",
+		cloud_email: "kavya@northwind.example",
+		website: "northwind.example",
+		state: "Maharashtra",
+		annual_revenue: 2400000,
+		company_description:
+			"Northwind Chemicals makes specialty resins for paint and packaging companies, with two plants near Pune.",
 		implementation: "Custom",
 		frappe_owner: { name: "Rohan Mehta", user: "rohan@frappe.io" },
 		source: "Connect",
@@ -277,6 +303,9 @@ const SAMPLE_DEALS = [
 		stage: "Demo/Making",
 		probability: "Warm",
 		expected_close: "",
+		currency: "USD",
+		website: "bluebell.example",
+		state: "Karnataka",
 		implementation: "Starter Pack",
 		packs: ["core"],
 		frappe_owner: null,

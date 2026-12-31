@@ -336,6 +336,30 @@
                      "classes": [
                       "text-ink-gray-5"
                      ],
+                     "componentId": "dl-h-followup-text",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-sm",
+                      "tag": "span",
+                      "text": "Next follow-up"
+                     }
+                    }
+                   ],
+                   "classes": [
+                    "hidden",
+                    "md:flex"
+                   ],
+                   "componentId": "dl-h-followup",
+                   "componentName": "ListHeaderCell",
+                   "componentProps": {},
+                   "visibilityCondition": "isShown('followup')"
+                  },
+                  {
+                   "children": [
+                    {
+                     "classes": [
+                      "text-ink-gray-5"
+                     ],
                      "componentId": "dl-h-probability-text",
                      "componentName": "TextBlock",
                      "componentProps": {
@@ -384,30 +408,6 @@
                      "classes": [
                       "text-ink-gray-5"
                      ],
-                     "componentId": "dl-h-followup-text",
-                     "componentName": "TextBlock",
-                     "componentProps": {
-                      "fontSize": "text-sm",
-                      "tag": "span",
-                      "text": "Next follow-up"
-                     }
-                    }
-                   ],
-                   "classes": [
-                    "hidden",
-                    "md:flex"
-                   ],
-                   "componentId": "dl-h-followup",
-                   "componentName": "ListHeaderCell",
-                   "componentProps": {},
-                   "visibilityCondition": "isShown('followup')"
-                  },
-                  {
-                   "children": [
-                    {
-                     "classes": [
-                      "text-ink-gray-5"
-                     ],
                      "componentId": "dl-h-frappe-owner-text",
                      "componentName": "TextBlock",
                      "componentProps": {
@@ -425,6 +425,56 @@
                    "componentName": "ListHeaderCell",
                    "componentProps": {},
                    "visibilityCondition": "isShown('frappe_owner')"
+                  },
+                  {
+                   "children": [
+                    {
+                     "classes": [
+                      "text-ink-gray-5"
+                     ],
+                     "componentId": "dl-h-close-text",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-sm",
+                      "tag": "span",
+                      "text": "Expected close"
+                     }
+                    }
+                   ],
+                   "classes": [
+                    "hidden",
+                    "md:flex"
+                   ],
+                   "componentId": "dl-h-close",
+                   "componentName": "ListHeaderCell",
+                   "componentProps": {},
+                   "visibilityCondition": "isShown('close')"
+                  },
+                  {
+                   "children": [
+                    {
+                     "classes": [
+                      "text-ink-gray-5"
+                     ],
+                     "componentId": "dl-h-value-text",
+                     "componentName": "TextBlock",
+                     "componentProps": {
+                      "fontSize": "text-sm",
+                      "tag": "span",
+                      "text": "Deal value"
+                     }
+                    }
+                   ],
+                   "classes": [
+                    "hidden",
+                    "md:flex",
+                    "justify-end",
+                    "pr-6"
+                   ],
+                   "componentId": "dl-h-value",
+                   "componentName": "ListHeaderCell",
+                   "componentProps": {},
+                   "visibilityCondition": "isShown('value')"
                   },
                   {
                    "children": [
@@ -558,6 +608,88 @@
                        "visibilityCondition": "isShown('stage')"
                       },
                       {
+                       "componentId": "dl-c-followup",
+                       "componentName": "ListCell",
+                       "componentProps": {},
+                       "classes": [
+                        "hidden",
+                        "md:flex",
+                        "min-w-0"
+                       ],
+                       "visibilityCondition": "isShown('followup')",
+                       "children": [
+                        {
+                         "componentId": "dl-c-followup-link",
+                         "componentName": "container",
+                         "componentProps": {},
+                         "originalElement": "div",
+                         "children": [
+                          {
+                           "componentId": "dl-c-followup-link-text",
+                           "componentName": "TextBlock",
+                           "componentProps": {
+                            "fontSize": "text-base",
+                            "tag": "span",
+                            "text": "{{ item.followUpLabel }}"
+                           },
+                           "classes": [
+                            "truncate"
+                           ],
+                           "baseStyles": {
+                            "color": "{{ item.followUpColor }}"
+                           }
+                          }
+                         ],
+                         "classes": [
+                          "flex",
+                          "min-w-0",
+                          "cursor-pointer",
+                          "rounded-2",
+                          "hover:underline",
+                          "focus-visible:ring-0",
+                          "focus-visible:focus-ring"
+                         ],
+                         "baseStyles": {
+                          "color": "{{ item.followUpColor }}"
+                         },
+                         "attributes": {
+                          "role": "link",
+                          "tabindex": "0",
+                          "aria-label": "{{ 'Next follow-up: ' + item.followUpLabel + '. Open ' + item.company + ' follow-ups' }}"
+                         },
+                         "componentEvents": {
+                          "click": {
+                           "action": "Run Script",
+                           "event": "click",
+                           "script": "openFollowUps(eventArgs[0], item)"
+                          },
+                          "keydown": {
+                           "action": "Run Script",
+                           "event": "keydown",
+                           "script": "if (eventArgs[0].key === 'Enter') openFollowUps(eventArgs[0], item)"
+                          }
+                         },
+                         "visibilityCondition": "item.hasFollowUp"
+                        },
+                        {
+                         "componentId": "dl-c-followup-text",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "{{ item.followUpLabel }}"
+                         },
+                         "classes": [
+                          "truncate"
+                         ],
+                         "baseStyles": {
+                          "color": "{{ item.followUpColor }}"
+                         },
+                         "visibilityCondition": "!item.hasFollowUp"
+                        }
+                       ]
+                      },
+                      {
                        "children": [
                         {
                          "classes": [
@@ -646,88 +778,6 @@
                        "visibilityCondition": "isShown('owner')"
                       },
                       {
-                       "componentId": "dl-c-followup",
-                       "componentName": "ListCell",
-                       "componentProps": {},
-                       "classes": [
-                        "hidden",
-                        "md:flex",
-                        "min-w-0"
-                       ],
-                       "visibilityCondition": "isShown('followup')",
-                       "children": [
-                        {
-                         "componentId": "dl-c-followup-link",
-                         "componentName": "container",
-                         "componentProps": {},
-                         "originalElement": "div",
-                         "children": [
-                          {
-                           "componentId": "dl-c-followup-link-text",
-                           "componentName": "TextBlock",
-                           "componentProps": {
-                            "fontSize": "text-base",
-                            "tag": "span",
-                            "text": "{{ item.followUpLabel }}"
-                           },
-                           "classes": [
-                            "truncate"
-                           ],
-                           "baseStyles": {
-                            "color": "{{ item.followUpColor }}"
-                           }
-                          }
-                         ],
-                         "classes": [
-                          "flex",
-                          "min-w-0",
-                          "cursor-pointer",
-                          "rounded-2",
-                          "hover:underline",
-                          "focus-visible:ring-0",
-                          "focus-visible:focus-ring"
-                         ],
-                         "baseStyles": {
-                          "color": "{{ item.followUpColor }}"
-                         },
-                         "attributes": {
-                          "role": "link",
-                          "tabindex": "0",
-                          "aria-label": "{{ 'Next follow-up: ' + item.followUpLabel + '. Open ' + item.company + ' follow-ups' }}"
-                         },
-                         "componentEvents": {
-                          "click": {
-                           "action": "Run Script",
-                           "event": "click",
-                           "script": "openFollowUps(eventArgs[0], item)"
-                          },
-                          "keydown": {
-                           "action": "Run Script",
-                           "event": "keydown",
-                           "script": "if (eventArgs[0].key === 'Enter') openFollowUps(eventArgs[0], item)"
-                          }
-                         },
-                         "visibilityCondition": "item.hasFollowUp"
-                        },
-                        {
-                         "componentId": "dl-c-followup-text",
-                         "componentName": "TextBlock",
-                         "componentProps": {
-                          "fontSize": "text-base",
-                          "tag": "span",
-                          "text": "{{ item.followUpLabel }}"
-                         },
-                         "classes": [
-                          "truncate"
-                         ],
-                         "baseStyles": {
-                          "color": "{{ item.followUpColor }}"
-                         },
-                         "visibilityCondition": "!item.hasFollowUp"
-                        }
-                       ]
-                      },
-                      {
                        "children": [
                         {
                          "componentId": "dl-c-frappe-owner-avatar",
@@ -790,6 +840,58 @@
                        "componentName": "ListCell",
                        "componentProps": {},
                        "visibilityCondition": "isShown('frappe_owner')"
+                      },
+                      {
+                       "children": [
+                        {
+                         "classes": [],
+                         "componentId": "dl-c-close-text",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "{{ item.closeLabel }}"
+                         },
+                         "baseStyles": {
+                          "color": "{{ item.expected_close ? 'var(--ink-gray-7)' : 'var(--ink-gray-5)' }}"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "hidden",
+                        "md:flex"
+                       ],
+                       "componentId": "dl-c-close",
+                       "componentName": "ListCell",
+                       "componentProps": {},
+                       "visibilityCondition": "isShown('close')"
+                      },
+                      {
+                       "children": [
+                        {
+                         "classes": [],
+                         "componentId": "dl-c-value-text",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "{{ item.valueLabel }}"
+                         },
+                         "baseStyles": {
+                          "color": "{{ item.deal_value ? 'var(--ink-gray-7)' : 'var(--ink-gray-5)' }}"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "hidden",
+                        "md:flex",
+                        "justify-end",
+                        "pr-6"
+                       ],
+                       "componentId": "dl-c-value",
+                       "componentName": "ListCell",
+                       "componentProps": {},
+                       "visibilityCondition": "isShown('value')"
                       },
                       {
                        "children": [
@@ -975,5 +1077,5 @@
  "resources": [],
  "route": "/deals",
  "studio_app": "connect",
- "modified": "2026-12-29 14:19:25.069631"
+ "modified": "2026-12-31 14:00:00.000000"
 }

@@ -5,9 +5,11 @@
 import { computed, markRaw, ref } from "vue"
 import { toast } from "frappe-ui"
 import DealsIcon from "@app/studio_components/DealsIcon.vue"
-import { DEAL_STAGES, dealStageColor, listDeals, nextFollowUpLabel, stageDot } from "@app/utils/partnerDeals"
+import { DEAL_STAGES, isDealClosed, dealStageColor, listDeals, nextFollowUpLabel, stageDot } from "@app/utils/partnerDeals"
 import { PROBABILITY, ownerOptions, teamAndPastOwners } from "@app/utils/partnerLeads"
 import { isFilterSet, matchesFilters, withOwnerIcon } from "@app/utils/listFilters"
+import { dateLabel } from "@app/utils/dealData"
+import { formatMoney, inRupees } from "@app/utils/money"
 import { clockOrDate, toTime } from "@app/utils/partnerRecords"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
@@ -19,18 +21,21 @@ const SORTS = [
 	{ value: "updated", label: "Updated" },
 	{ value: "followup", label: "Next follow-up" },
 	{ value: "stage", label: "Stage" },
+	{ value: "value", label: "Deal value" },
 	{ value: "probability", label: "Probability" },
 	{ value: "name", label: "Company" },
 ]
-// In the table's order. Frappe owner starts hidden.
+// In the table's order.
 const COLUMNS = [
-	{ key: "stage", label: "Stage", width: "11rem" },
-	{ key: "probability", label: "Probability", width: "7rem" },
-	{ key: "owner", label: "Assigned to", width: "11rem" },
-	{ key: "followup", label: "Next follow-up", width: "9rem" },
+	{ key: "stage", label: "Stage", width: "10rem" },
+	{ key: "followup", label: "Next follow-up", width: "8rem" },
+	{ key: "probability", label: "Probability", width: "6rem" },
+	{ key: "owner", label: "Assigned to", width: "10rem" },
 	{ key: "frappe_owner", label: "Frappe owner", width: "11rem" },
+	{ key: "close", label: "Expected close", width: "8rem" },
+	{ key: "value", label: "Deal value", width: "7rem" },
 ]
-const HIDDEN_AT_FIRST = ["frappe_owner"]
+const HIDDEN_AT_FIRST = ["close", "frappe_owner"]
 const PAGE_SIZES = [20, 50, 100].map((n) => ({ label: String(n), value: n }))
 const asOptions = (values) => values.map((value) => ({ label: value, value }))
 
@@ -39,8 +44,8 @@ function filterFields(owners) {
 	return [
 		{ fieldname: "company", label: "Company", type: "text" },
 		{ fieldname: "stage", label: "Stage", type: "select", options: STAGE_OPTIONS },
-		{ fieldname: "owner", label: "Assigned to", type: "select", options: ownerOptions(owners).slice(1).map(withOwnerIcon) },
 		{ fieldname: "probability", label: "Probability", type: "select", options: asOptions(PROBABILITY) },
+		{ fieldname: "owner", label: "Assigned to", type: "select", options: ownerOptions(owners).slice(1).map(withOwnerIcon) },
 		{ fieldname: "frappe_owner", label: "Frappe owner", type: "text" },
 		{ fieldname: "updated", label: "Updated", type: "date" },
 	]
@@ -61,7 +66,7 @@ export default function setup(context) {
 	const stage = ref("")
 	const owner = ref("")
 	const filters = ref([])
-	const sort = ref("updated")
+	const sort = ref("followup")
 	const shownColumns = ref(COLUMNS.map((c) => c.key).filter((key) => !HIDDEN_AT_FIRST.includes(key)))
 	const pageSize = ref(20)
 
@@ -74,10 +79,11 @@ export default function setup(context) {
 	)
 
 	const visibleColumns = computed(() => COLUMNS.filter((c) => isShown(c.key)))
-	// Company keeps a readable width, so in a narrow window the table scrolls sideways instead.
+	// Spare width is shared by the columns. Company keeps a readable width, so in a narrow window the
+	// table scrolls sideways instead.
 	const gridColumns = computed(() => ({
 		base: ["minmax(0,1fr)", "auto"],
-		md: ["minmax(12.5rem,2fr)", ...visibleColumns.value.map((c) => c.width), "6rem"],
+		md: ["minmax(11.5rem,1.5fr)", ...visibleColumns.value.map((c) => `minmax(${c.width},1fr)`), "6rem"],
 	}))
 
 	async function load() {
@@ -100,9 +106,10 @@ export default function setup(context) {
 	const followUpTime = (deal) => (deal.next_follow_up ? toTime(deal.next_follow_up) : Infinity)
 
 	function compare(a, b) {
-		if (sort.value === "followup") return followUpTime(a) - followUpTime(b)
+		if (sort.value === "followup") return isDealClosed(a) - isDealClosed(b) || followUpTime(a) - followUpTime(b) || toTime(b.modified) - toTime(a.modified)
 		if (sort.value === "stage") return DEAL_STAGES.indexOf(a.stage) - DEAL_STAGES.indexOf(b.stage)
 		if (sort.value === "probability") return PROBABILITY_ORDER.indexOf(a.probability) - PROBABILITY_ORDER.indexOf(b.probability)
+		if (sort.value === "value") return inRupees(b.deal_value, b.currency) - inRupees(a.deal_value, a.currency)
 		if (sort.value === "name") return a.company.localeCompare(b.company)
 		return toTime(b.modified) - toTime(a.modified)
 	}
@@ -135,6 +142,8 @@ export default function setup(context) {
 			ownerName: deal.owner_name || deal.owner || "",
 			frappeOwner: deal.frappe_owner,
 			probabilityLabel: deal.probability || "—",
+			valueLabel: deal.deal_value ? formatMoney(deal.deal_value, deal.currency) : "—",
+			closeLabel: deal.expected_close ? dateLabel(deal.expected_close) : "—",
 			hasFollowUp: Boolean(deal.next_follow_up),
 			followUpLabel: followUp.label,
 			followUpColor: FOLLOW_UP_COLORS[followUpTone],

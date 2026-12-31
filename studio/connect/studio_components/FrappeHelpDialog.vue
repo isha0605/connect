@@ -7,7 +7,7 @@ import { Avatar, Button, Dialog, Textarea } from "frappe-ui"
 const props = defineProps({
 	// Whether the dialog is open (v-model).
 	modelValue: { type: Boolean, default: false },
-	title: { type: String, default: "Get help" },
+	title: { type: String, default: "Ask Frappe for help" },
 	// The record's Frappe owner's name; with none, the request goes to Frappe's sales team.
 	ownerName: { type: String, default: "" },
 	// What the partner can ask for, in order.
@@ -81,7 +81,7 @@ function send() {
 			</div>
 
 			<div class="mt-1">
-				<Textarea v-model="note" label="Note (optional)" :rows="3" />
+				<Textarea v-model="note" label="Note" :rows="3" />
 			</div>
 
 			<Button class="mt-6 w-full" variant="solid" label="Send request" :loading="loading" @click="send" />

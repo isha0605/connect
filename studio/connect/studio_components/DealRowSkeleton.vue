@@ -20,7 +20,7 @@ const COLUMN_WIDTHS = ["w-24", "w-20", "w-16"]
 			<ListCell>
 				<Skeleton class="h-3 rounded-1" :class="COMPANY_WIDTHS[row % 3]" />
 			</ListCell>
-			<ListCell v-for="(column, index) in columns" :key="column" class="hidden md:flex">
+			<ListCell v-for="(column, index) in columns" :key="column" class="hidden md:flex" :class="column === 'value' && 'justify-end pr-6'">
 				<Skeleton class="h-3 rounded-1" :class="COLUMN_WIDTHS[(row + index) % 3]" />
 			</ListCell>
 			<ListCell class="justify-end">

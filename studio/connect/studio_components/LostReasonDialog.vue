@@ -55,7 +55,7 @@ function confirm() {
 	<Dialog
 		:open="modelValue"
 		:title="title"
-		size="sm"
+		size="md"
 		@update:open="(open) => emit('update:modelValue', open)"
 		@after-leave="emit('closed')"
 	>
@@ -71,8 +71,8 @@ function confirm() {
 
 			<Textarea
 				v-model="note"
-				:label="reason === NEEDS_NOTE ? 'Note' : 'Note (optional)'"
-				:aria-required="reason === NEEDS_NOTE"
+				label="Note"
+				:required="reason === NEEDS_NOTE"
 				:aria-invalid="Boolean(noteError)"
 				:aria-describedby="noteError ? 'connect-lost-note-error' : undefined"
 				:rows="3"
