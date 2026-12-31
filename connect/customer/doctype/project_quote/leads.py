@@ -62,8 +62,21 @@ def my_leads() -> dict:
 	return {
 		"me": frappe.session.user,
 		"team": lead_team(partner),
-		"leads": [_list_row(row, requirements[row.name], partner_side) for row in rows],
+		"leads": _with_next_follow_ups(
+			partner, [_list_row(row, requirements[row.name], partner_side) for row in rows], rows
+		),
 	}
+
+
+def _with_next_follow_ups(partner: str, leads: list[dict], rows: list) -> list[dict]:
+	# customer_records reads this module, so it can't be imported at the top.
+	from connect.partner.doctype.partner_customer.customer_records import next_follow_up, open_meetings
+
+	meetings = open_meetings(partner, [row.customer for row in rows])
+	for lead, row in zip(leads, rows, strict=True):
+		is_closed = lead["stage"] in CLOSED_STAGES
+		lead["next_follow_up"] = next_follow_up(meetings.get(row.customer, []), is_closed)
+	return leads
 
 
 def get_lead(name: str) -> dict:
@@ -169,6 +182,7 @@ def update_lead(name: str, stage=None, owner=None, probability=None, lost_reason
 		"owner": doc.assigned_to,
 		"probability": doc.probability,
 		"lost_reason": doc.lost_reason,
+		"modified": doc.modified,
 	}
 
 

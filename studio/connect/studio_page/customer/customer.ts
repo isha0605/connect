@@ -134,7 +134,8 @@ export default function setup(context) {
 	})
 	const hasThread = computed(() => Boolean(record.value?.thread))
 	watch(customerId, () => {
-		tab.value = "sites"
+		// A follow-up in the list links straight to its tab.
+		tab.value = context.router.currentRoute.value.query.tab || "sites"
 		conversation.resetDraft()
 	})
 	const tabs = [

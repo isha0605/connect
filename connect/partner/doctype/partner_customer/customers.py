@@ -12,7 +12,9 @@ from connect.partner.doctype.partner_customer.customer_records import (
 	add_note,
 	follow_ups_of,
 	log_follow_up,
+	next_follow_up,
 	notes_of,
+	open_meetings,
 )
 from connect.partner.doctype.connect_partner_member.connect_partner_member import CUSTOMER_ACCESS
 from connect.permissions import _check_can_write, _my_partner_with_access
@@ -26,8 +28,17 @@ def my_customers() -> dict:
 	return {
 		"me": frappe.session.user,
 		"team": partner_team(partner, CUSTOMER_ACCESS),
-		"customers": [_customer_dict(row, billing[row.name]) for row in rows],
+		"customers": _with_next_follow_ups(
+			partner, [_customer_dict(row, billing[row.name]) for row in rows], rows
+		),
 	}
+
+
+def _with_next_follow_ups(partner: str, customers: list[dict], rows: list) -> list[dict]:
+	meetings = open_meetings(partner, [row.customer for row in rows])
+	for customer, row in zip(customers, rows, strict=True):
+		customer["next_follow_up"] = next_follow_up(meetings.get(row.customer, []), row.stage == "Churned")
+	return customers
 
 
 def get_customer(name: str) -> dict:

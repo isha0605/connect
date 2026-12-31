@@ -1,6 +1,8 @@
 // What the partner's Leads pages share. A lead is a customer's conversation with the partner
 // (a Partner Lead) and every requirement they sent in it; connect.api.leads serves it.
 
+import { toTime } from "@app/utils/partnerRecords"
+
 // The PRM portal's stages. Won comes from the customer hiring the partner, never by hand.
 export const PRM_STAGES = [
 	"Open", "Qualification", "Demo/Making", "Proposal/Quotation", "Follow Up",
@@ -46,3 +48,18 @@ export function capitalizeFirst(text) {
 	const value = String(text || "")
 	return value.charAt(0).toUpperCase() + value.slice(1)
 }
+
+const FOLLOW_UP_COLORS = { overdue: "var(--ink-red-7)", none: "var(--ink-gray-5)", due: "var(--ink-gray-7)" }
+const startOfDay = (time) => new Date(time).setHours(0, 0, 0, 0)
+
+// The row fields of a next follow-up: "Tomorrow", "In 3 days", "2 days overdue" or "None".
+export function followUpCell(value) {
+	if (!value) return { hasFollowUp: false, followUpLabel: "None", followUpColor: FOLLOW_UP_COLORS.none }
+	const days = Math.round((startOfDay(toTime(value)) - startOfDay(Date.now())) / 86400000)
+	let label = days === 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`
+	if (days < 0) label = `${-days} ${days === -1 ? "day" : "days"} overdue`
+	return { hasFollowUp: true, followUpLabel: label, followUpColor: FOLLOW_UP_COLORS[days < 0 ? "overdue" : "due"] }
+}
+
+// Times sort soonest first, so overdue ones lead; rows without one go last.
+export const followUpTime = (value) => (value ? toTime(value) : Infinity)

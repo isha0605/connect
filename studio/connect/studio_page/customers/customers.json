@@ -61,7 +61,7 @@
              "componentId": "cu-demo",
              "componentName": "Badge",
              "componentProps": {
-              "label": "Demo sites and MRR",
+              "label": "Demo billing data",
               "theme": "amber",
               "variant": "subtle"
              }
@@ -359,6 +359,30 @@
                          "classes": [
                           "text-ink-gray-5"
                          ],
+                         "componentId": "cu-h-followup-text",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-sm",
+                          "tag": "span",
+                          "text": "Next follow-up"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "hidden",
+                        "md:flex"
+                       ],
+                       "componentId": "cu-h-followup",
+                       "componentName": "ListHeaderCell",
+                       "componentProps": {},
+                       "visibilityCondition": "isShown('followup')"
+                      },
+                      {
+                       "children": [
+                        {
+                         "classes": [
+                          "text-ink-gray-5"
+                         ],
                          "componentId": "cu-h-pays-text",
                          "componentName": "TextBlock",
                          "componentProps": {
@@ -581,6 +605,88 @@
                            "visibilityCondition": "isShown('stage')"
                           },
                           {
+                           "componentId": "cu-c-followup",
+                           "componentName": "ListCell",
+                           "componentProps": {},
+                           "classes": [
+                            "hidden",
+                            "md:flex",
+                            "min-w-0"
+                           ],
+                           "visibilityCondition": "isShown('followup')",
+                           "children": [
+                            {
+                             "componentId": "cu-c-followup-link",
+                             "componentName": "container",
+                             "componentProps": {},
+                             "originalElement": "div",
+                             "children": [
+                              {
+                               "componentId": "cu-c-followup-link-text",
+                               "componentName": "TextBlock",
+                               "componentProps": {
+                                "fontSize": "text-base",
+                                "tag": "span",
+                                "text": "{{ item.followUpLabel }}"
+                               },
+                               "classes": [
+                                "truncate"
+                               ],
+                               "baseStyles": {
+                                "color": "{{ item.followUpColor }}"
+                               }
+                              }
+                             ],
+                             "classes": [
+                              "flex",
+                              "min-w-0",
+                              "cursor-pointer",
+                              "rounded-2",
+                              "hover:underline",
+                              "focus-visible:ring-0",
+                              "focus-visible:focus-ring"
+                             ],
+                             "baseStyles": {
+                              "color": "{{ item.followUpColor }}"
+                             },
+                             "attributes": {
+                              "role": "link",
+                              "tabindex": "0",
+                              "aria-label": "{{ 'Next follow-up: ' + item.followUpLabel + '. Open ' + item.name + ' follow-ups' }}"
+                             },
+                             "componentEvents": {
+                              "click": {
+                               "action": "Run Script",
+                               "event": "click",
+                               "script": "openFollowUps(eventArgs[0], item)"
+                              },
+                              "keydown": {
+                               "action": "Run Script",
+                               "event": "keydown",
+                               "script": "if (eventArgs[0].key === 'Enter') openFollowUps(eventArgs[0], item)"
+                              }
+                             },
+                             "visibilityCondition": "item.hasFollowUp"
+                            },
+                            {
+                             "componentId": "cu-c-followup-text",
+                             "componentName": "TextBlock",
+                             "componentProps": {
+                              "fontSize": "text-base",
+                              "tag": "span",
+                              "text": "{{ item.followUpLabel }}"
+                             },
+                             "classes": [
+                              "truncate"
+                             ],
+                             "baseStyles": {
+                              "color": "{{ item.followUpColor }}"
+                             },
+                             "visibilityCondition": "!item.hasFollowUp"
+                            }
+                           ]
+                          },
+                          {
                            "children": [
                             {
                              "classes": [],
@@ -594,11 +700,29 @@
                              "baseStyles": {
                               "color": "{{ item.billing ? 'var(--ink-gray-7)' : 'var(--ink-gray-5)' }}"
                              }
+                            },
+                            {
+                             "componentId": "cu-c-pays-unpaid",
+                             "componentName": "TextBlock",
+                             "componentProps": {
+                              "fontSize": "text-base",
+                              "tag": "span",
+                              "text": "· Unpaid"
+                             },
+                             "classes": [
+                              "shrink-0"
+                             ],
+                             "baseStyles": {
+                              "color": "var(--ink-amber-7)"
+                             },
+                             "visibilityCondition": "item.isUnpaid"
                             }
                            ],
                            "classes": [
                             "hidden",
-                            "md:flex"
+                            "md:flex",
+                            "min-w-0",
+                            "gap-1"
                            ],
                            "componentId": "cu-c-pays",
                            "componentName": "ListCell",

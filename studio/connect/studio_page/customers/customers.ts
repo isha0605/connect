@@ -7,7 +7,7 @@
 import { computed, ref } from "vue"
 import { toast } from "frappe-ui"
 import { BILLING, STAGES, approveLink, isAwaitingApproval, money, toCustomer } from "@app/utils/partnerCustomers"
-import { ownerOptions, teamAndPastOwners } from "@app/utils/partnerLeads"
+import { followUpCell, followUpTime, ownerOptions, teamAndPastOwners } from "@app/utils/partnerLeads"
 import { dotIcon, isFilterSet, matchesFilters, withOwnerIcon } from "@app/utils/listFilters"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
@@ -16,15 +16,17 @@ const STAGE_OPTIONS = Object.keys(STAGES).map((stage) => ({ label: stage, value:
 const PAYS_OPTIONS = Object.entries(BILLING).map(([value, label]) => ({ label, value }))
 const SORTS = [
 	{ value: "name", label: "Customer" },
+	{ value: "followup", label: "Next follow-up" },
 	{ value: "mrr", label: "MRR" },
 	{ value: "linked", label: "Linked" },
 ]
 const COLUMNS = [
-	{ key: "stage", label: "Stage", width: "10rem" },
-	{ key: "pays", label: "Who pays", width: "8rem" },
-	{ key: "owner", label: "Assigned to", width: "10rem" },
-	{ key: "sites", label: "Sites", width: "5rem" },
-	{ key: "mrr", label: "MRR", width: "7rem" },
+	{ key: "stage", label: "Stage", width: "9rem" },
+	{ key: "followup", label: "Next follow-up", width: "8rem" },
+	{ key: "pays", label: "Who pays", width: "11rem" },
+	{ key: "owner", label: "Assigned to", width: "9rem" },
+	{ key: "sites", label: "Sites", width: "4rem" },
+	{ key: "mrr", label: "MRR", width: "6rem" },
 ]
 const NUMBER_COLUMNS = ["sites", "mrr"]
 const PAGE_SIZES = [20, 50, 100].map((n) => ({ label: String(n), value: n }))
@@ -41,6 +43,7 @@ function filterFields(owners) {
 }
 
 const bySort = {
+	followup: (a, b) => (a.stage === "Churned") - (b.stage === "Churned") || followUpTime(a.nextFollowUp) - followUpTime(b.nextFollowUp) || a.name.localeCompare(b.name),
 	name: (a, b) => a.name.localeCompare(b.name),
 	mrr: (a, b) => b.mrr - a.mrr,
 	linked: (a, b) => String(b.linkedOn || "").localeCompare(String(a.linkedOn || "")),
@@ -60,7 +63,7 @@ export default function setup(context) {
 	const stage = ref("")
 	const owner = ref("")
 	const filters = ref([])
-	const sort = ref("name")
+	const sort = ref("followup")
 	const shownColumns = ref(COLUMNS.map((c) => c.key))
 	const pageSize = ref(20)
 	const customers = ref([])
@@ -129,6 +132,7 @@ export default function setup(context) {
 	function toRow(customer) {
 		return {
 			...customer,
+			...followUpCell(customer.nextFollowUp),
 			stageLabel: customer.stage,
 			stageColor: STAGES[customer.stage]?.color,
 			paysLabel: BILLING[customer.billing] || "—",
@@ -149,6 +153,15 @@ export default function setup(context) {
 		} catch (error) {
 			toast.error(error?.messages?.[0] || "Couldn't approve the link.")
 		}
+	}
+
+	// The follow-up sits in a row that opens the record, so its own click stops there. A click meant
+	// for a new tab stays the row's.
+	function openFollowUps(event, row) {
+		if (event.metaKey || event.ctrlKey) return
+		event.preventDefault()
+		event.stopPropagation()
+		context.router.push(`${row.route}?tab=followups`)
 	}
 
 	function clearFilters() {
@@ -183,6 +196,7 @@ export default function setup(context) {
 		page,
 		isFiltered,
 		clearFilters,
+		openFollowUps,
 		footerCount,
 		emptyTitle: computed(() => {
 			if (loadError.value) return loadError.value

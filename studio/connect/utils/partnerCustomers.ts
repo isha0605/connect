@@ -43,6 +43,8 @@ export const toCustomer = (row) => ({
 	sites: row.sites || [],
 	mrr: row.mrr || 0,
 	isDemo: Boolean(row.is_demo),
+	isUnpaid: Boolean(row.has_unpaid_invoice),
+	nextFollowUp: row.next_follow_up || "",
 })
 
 // Approving the link moves the customer to Onboarding; the server checks who may.
