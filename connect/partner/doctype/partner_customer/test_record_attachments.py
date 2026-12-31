@@ -301,3 +301,18 @@ class TestRecordAttachments(IntegrationTestCase):
 		with self.assertRaises(frappe.DoesNotExistError):
 			open_attachment("lead", self.lead, internal.name)
 		self.assertNotIn("internal review", str(get_lead(self.lead)["lead"]["activity"]))
+
+	def test_an_address_without_a_scheme_and_a_typed_name_are_kept(self):
+		frappe.set_user(OWNER)
+		row = add_link("lead", self.lead, "www.example.com/plan/view")[0]
+		self.assertEqual((row["name"], row["link"]), ("example.com", "https://www.example.com/plan/view"))
+		self.assertEqual(
+			add_link("lead", self.lead, "example.com/doc", "Scope v1/v2")[0]["name"], "Scope v1-v2"
+		)
+
+	def test_only_the_scheme_is_lowered_and_an_email_is_not_a_link(self):
+		frappe.set_user(OWNER)
+		link = add_link("lead", self.lead, "example.com/AbC?t=10:30")[0]["link"]
+		self.assertEqual(link, "https://example.com/AbC?t=10:30")
+		with self.assertRaises(frappe.ValidationError):
+			add_link("lead", self.lead, "john@example.com")

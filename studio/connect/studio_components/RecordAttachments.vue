@@ -56,7 +56,7 @@ async function load() {
 	try {
 		target.files = await call(`${API}.list_attachments`, { page: props.page, name: props.record })
 	} catch (error) {
-		target.error = error?.messages?.[0] || "Couldn't load the files."
+		target.error = target.files?.length ? "Couldn't refresh the files." : "Couldn't load the files."
 	}
 }
 loadSizeLimit()
@@ -80,22 +80,29 @@ async function sendFile(file, onProgress) {
 	saved(target, files, file.name)
 }
 
-async function sendLink(url) {
+async function sendLink(address, title) {
 	const target = state.value
 	if (isSample.value) {
+		const url = withScheme(address)
 		if (!/^https?:\/\/[^\s/]+\.\S+$/i.test(url)) {
-			throw { messages: ["Enter a link that starts with http:// or https://."] }
+			throw { messages: ["Enter a web address, like example.com."] }
 		}
 		// Named as the server names a saved link: the site and the last part of the address.
 		const { host, pathname } = new URL(url)
 		const last = pathname.split("/").filter(Boolean).pop()
-		return addSample({ name: [host.replace(/^www\./, ""), last].filter(Boolean).join(" · "), link: url })
+		const site = [host.replace(/^www\./, ""), ["edit", "view"].includes(last) ? "" : last]
+		return addSample({ name: title || site.filter(Boolean).join(" · "), link: url })
 	}
-	saved(target, await call(`${API}.add_link`, { page: props.page, name: props.record, url }), url)
+	const params = { page: props.page, name: props.record, url: address, title }
+	saved(target, await call(`${API}.add_link`, params), title || address)
 }
+
+// As the server reads an address typed without "https://".
+const withScheme = (url) => (!/^[a-z][a-z0-9+.-]*:/i.test(url) && /^[^/@]+\.[^/@]+($|\/)/.test(url) ? `https://${url}` : url)
 
 function saved(target, files, name) {
 	target.files = files
+	target.error = ""
 	announceChange(`attached ${name}`)
 }
 
@@ -132,6 +139,7 @@ async function remove() {
 			: await call(`${API}.remove_attachment`, { page: props.page, name: props.record, file: id })
 		if (isSample.value && removing.value.url) URL.revokeObjectURL(removing.value.url)
 		isRemoveOpen.value = false
+		target.error = ""
 		announceChange(`deleted ${name}`)
 		toast.success(`Deleted ${name}`)
 	} catch (error) {
@@ -156,12 +164,12 @@ async function remove() {
 			/>
 		</div>
 
-		<div v-if="state.error" class="flex flex-col items-start gap-2">
-			<p class="text-p-base text-ink-red-7">{{ state.error }}</p>
+		<div v-if="state.error" class="mb-2 flex items-center justify-between gap-3 rounded-6 border border-outline-gray-2 py-2 pl-3 pr-2">
+			<p class="text-base text-ink-gray-7">{{ state.error }}</p>
 			<Button label="Try again" @click="load" />
 		</div>
 
-		<List v-else-if="rows.length" :columns="['minmax(0,1fr)', '2rem']" :row-height="72" class="-mx-3 [--list-row-padding-x:0.75rem]">
+		<List v-if="rows.length" :columns="['minmax(0,1fr)', '2rem']" :row-height="72" class="-mx-3 [--list-row-padding-x:0.75rem]">
 			<ListRows :items="rows" row-key="id" v-slot="{ item }">
 				<ListRow class="group sm:rounded-6 sm:hover:bg-surface-gray-1">
 					<!-- Covers the row, so all of it opens the file while Delete stays its own button. -->
@@ -173,7 +181,10 @@ async function remove() {
 					/>
 					<ListCell>
 						<div class="flex min-w-0 flex-1 items-center gap-3">
-							<span class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-4 border border-outline-gray-2">
+							<span
+								class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-4"
+								:class="item.is_image ? 'border border-outline-gray-2' : 'bg-surface-gray-2'"
+							>
 								<img v-if="item.is_image" :src="thumbnailOf(item)" alt="" loading="lazy" class="size-full rounded-4 object-cover" />
 								<span v-else class="size-4 text-ink-gray-6" :class="item.link ? 'lucide-link' : fileIcon(item.name)" aria-hidden="true" />
 							</span>
@@ -201,14 +212,14 @@ async function remove() {
 		</List>
 
 		<ConnectEmptyState
-			v-else-if="state.files"
+			v-else-if="state.files && !state.error"
 			icon="lucide-paperclip"
 			message="No attachments yet"
 			action-label="Attach file"
 			@action="attaching = true"
 		/>
 
-		<LoadingText v-else />
+		<LoadingText v-else-if="!state.error" />
 
 		<AttachDialog v-if="attaching" v-model:open="attaching" :send-file="sendFile" :send-link="sendLink" />
 
