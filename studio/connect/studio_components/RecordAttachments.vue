@@ -148,7 +148,6 @@ async function remove() {
 			<h2 class="flex h-8 items-center text-lg-semibold text-ink-gray-8">Attachments</h2>
 			<Button
 				v-if="rows.length"
-				variant="solid"
 				icon-left="lucide-paperclip"
 				label="Attach file"
 				@click="attaching = true"
