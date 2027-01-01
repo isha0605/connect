@@ -8,7 +8,7 @@ import { computed, markRaw, onScopeDispose, nextTick, ref, watch } from "vue"
 import DetailsIcon from "@app/studio_components/DetailsIcon.vue"
 import { FILES_CHANGED } from "@app/utils/recordAttachments"
 import { toast } from "frappe-ui"
-import { LOST_REASONS, PRM_STAGES, PROBABILITY, isClosed, leadTitle, ownerOptions, stageColor } from "@app/utils/partnerLeads"
+import { LOST_REASONS, PRM_STAGES, PROBABILITY, isClosed, leadTitle, ownerOptions, savedStage, stageColor, stageName, namedStages } from "@app/utils/partnerLeads"
 import {
 	companyRows,
 	copyText,
@@ -22,7 +22,7 @@ import { followUpActivity, noteActivity, toTimeline } from "@app/utils/partnerTi
 import { recordStores } from "@app/utils/recordStores"
 import { useRecordData } from "@app/utils/recordData"
 import { saveProblem } from "@app/utils/dataFields"
-import { IMPLEMENTATIONS } from "@app/utils/partnerDeals"
+import { IMPLEMENTATIONS, convertLead, dealForLead, dealFromLead } from "@app/utils/partnerDeals"
 import { useSidePanel } from "@app/utils/sidePanel"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
@@ -82,6 +82,30 @@ export default function setup(context) {
 	}
 
 	const lead = computed(() => (data.value ? toLead(data.value) : null))
+
+	// ── Convert to deal ─────────────────────────────────────────────────────
+	const dealId = ref("")
+	watch(leadId, (name) => (dealId.value = dealForLead(name)), { immediate: true })
+	const converted = computed(() => Boolean(dealId.value))
+
+	// Until the server converts, the deal is a sample one made from what this page holds.
+	async function convert() {
+		const deal = {
+			...dealFromLead(data.value, leadData.value.values),
+			team: team.value,
+			me: me.value,
+			activity: namedStages((data.value.activity || []).map(withMoney)),
+		}
+		dealId.value = convertLead(leadId.value, {
+			by: nameOf(me.value) || "You",
+			// A plain copy: the page's own data is reactive, which can't be cloned.
+			deal: JSON.parse(JSON.stringify(deal)),
+		})
+		toast.success("Converted to deal")
+		// A converted lead has the Activity tab alone.
+		tab.value = "activity"
+		await context.router.push(`/deals/${dealId.value}`)
+	}
 	const closed = computed(() => (lead.value ? isClosed(lead.value) : false))
 	const nameOf = (user) => team.value.find((member) => member.user === user)?.full_name || user || ""
 
@@ -105,11 +129,11 @@ export default function setup(context) {
 
 	function setStage(stage) {
 		if (stage === lead.value.stage) return
-		if (stage === "Lost") {
+		if (stage === "Unqualified") {
 			lostOpen.value = true
 			return
 		}
-		save({ stage }, `Moved to ${stage}`)
+		save({ stage: savedStage(stage) }, `Moved to ${stage}`)
 	}
 
 	// The dialog opens from a menu item that is gone by the time it closes, so focus would be lost.
@@ -118,7 +142,7 @@ export default function setup(context) {
 	async function confirmLost({ reason }) {
 		if (await save({ stage: "Lost", lost_reason: reason })) {
 			lostOpen.value = false
-			toast.success("Marked as lost")
+			toast.success("Marked as unqualified")
 		}
 	}
 
@@ -215,8 +239,19 @@ export default function setup(context) {
 	// A copied note link opens that note, once its record has loaded.
 	watch(
 		() => data.value?.name,
-		() => teamNotes.openLinkedNote(context.router.currentRoute.value.query.note),
+		() => {
+			const note = context.router.currentRoute.value.query.note
+			if (converted.value && note) context.router.replace(dealLink({ note }))
+			else teamNotes.openLinkedNote(note)
+		},
 	)
+
+	// A converted lead's follow-ups and notes are worked on its deal.
+	const dealLink = (query) => ({ path: `/deals/${dealId.value}`, query })
+	function openNoteCard(note) {
+		if (converted.value) context.router.push(dealLink({ note: note.id }))
+		else teamNotes.openNoteCard(note)
+	}
 
 	const expandedGroups = ref({})
 	function toggleGroup(id) {
@@ -225,6 +260,7 @@ export default function setup(context) {
 
 	// From a meeting in the Activity. Its line goes away with the tab, so focus moves to the new tab.
 	async function openFollowUps() {
+		if (converted.value) return context.router.push(dealLink({ tab: "followups" }))
 		tab.value = "followups"
 		await nextTick()
 		document.querySelector('[role="tab"][aria-selected="true"]')?.focus()
@@ -256,7 +292,7 @@ export default function setup(context) {
 			...followUpActivity(data.value?.follow_ups || [], closed.value),
 			...noteActivity(data.value?.notes || []),
 		]).sort((a, b) => b.at - a.at)
-		return toTimeline(entries, expandedGroups.value, stageColor)
+		return toTimeline(namedStages(entries), expandedGroups.value, stageColor)
 	})
 
 	// A brief's Requirements button: the card's own version, read only, as the customer sees it.
@@ -318,6 +354,11 @@ export default function setup(context) {
 		lead,
 		loading,
 		closed,
+		converted,
+		convert,
+		// A hired lead is already a customer.
+		canConvert: computed(() => !converted.value && lead.value?.stage !== "Won"),
+		viewDeal: () => context.router.push(`/deals/${dealId.value}`),
 		crumb: computed(() => lead.value?.title || (loading.value ? "" : loadFailed.value ? "Lead" : "Not found")),
 		missingTitle: computed(() => (loadFailed.value ? "Couldn't load this lead" : "This lead isn't in your list")),
 		missingActionLabel: computed(() => (loadFailed.value ? "Try again" : "All leads")),
@@ -347,11 +388,12 @@ export default function setup(context) {
 		setOwner,
 		setProbability,
 		crmNote,
-		canInviteCrmOwner,
+		canInviteCrmOwner: computed(() => !converted.value && canInviteCrmOwner.value),
 		inviting,
 		inviteCrmOwner,
 		tab,
-		tabs: TABS,
+		// A converted lead is history: the work goes on in the deal.
+		tabs: computed(() => (converted.value ? TABS.slice(0, 1) : TABS)),
 		leadData,
 		lastSaved,
 		saveData,
@@ -367,6 +409,7 @@ export default function setup(context) {
 		toggleGroup,
 		openFollowUps,
 		...teamNotes,
+		openNoteCard,
 		openSections,
 		toggleSection,
 		companyRows: computed(() => (lead.value ? companyRows(lead.value.companyFacts) : [])),
@@ -393,7 +436,7 @@ function toLead(lead) {
 		}),
 		companyFacts: lead.company_facts,
 		requirementCard: lead.requirement_card,
-		stage: lead.stage,
+		stage: stageName(lead.stage),
 		// The customer's own reasons when their decline lost the lead, else the lead's lost reason.
 		lostReason: lead.declined_reason || lead.lost_reason,
 		lostNote: lead.declined_note,

@@ -49,13 +49,28 @@
            "componentProps": {},
            "originalElement": "div",
            "visibilityCondition": "!lead && loading"
+          },
+          {
+           "componentId": "le-converted",
+           "componentName": "Badge",
+           "componentProps": {
+            "label": "Converted",
+            "size": "lg"
+           },
+           "visibilityCondition": "converted",
+           "classes": [
+            "hidden",
+            "shrink-0",
+            "sm:inline-flex"
+           ]
           }
          ],
          "classes": [
           "flex",
           "min-w-0",
           "items-center",
-          "pr-3"
+          "pr-3",
+          "gap-2"
          ],
          "componentId": "le-crumbs",
          "componentName": "container",
@@ -170,7 +185,37 @@
            "componentId": "le-status",
            "componentName": "container",
            "componentProps": {},
-           "originalElement": "div"
+           "originalElement": "div",
+           "visibilityCondition": "!converted"
+          },
+          {
+           "blockName": "ConvertToDealButton",
+           "componentId": "le-convert",
+           "componentName": "ConvertToDealButton",
+           "isCustomVueComponent": true,
+           "componentSlots": {},
+           "componentProps": {
+            "stage": "{{ lead.stage }}",
+            "convert": "{{ convert }}"
+           },
+           "children": [],
+           "visibilityCondition": "canConvert"
+          },
+          {
+           "componentId": "le-view-deal",
+           "componentName": "Button",
+           "componentProps": {
+            "label": "View deal",
+            "variant": "subtle"
+           },
+           "componentEvents": {
+            "click": {
+             "action": "Run Script",
+             "event": "click",
+             "script": "viewDeal()"
+            }
+           },
+           "visibilityCondition": "converted"
           },
           {
            "classes": [
@@ -3722,7 +3767,75 @@
                      "componentId": "le-f-stage",
                      "componentName": "container",
                      "componentProps": {},
-                     "originalElement": "div"
+                     "originalElement": "div",
+                     "visibilityCondition": "!converted"
+                    },
+                    {
+                     "children": [
+                      {
+                       "classes": [
+                        "flex",
+                        "min-h-7",
+                        "w-1/3",
+                        "min-w-20",
+                        "shrink-0",
+                        "items-center",
+                        "break-words",
+                        "text-ink-gray-5"
+                       ],
+                       "componentId": "le-f-converted-label",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-sm",
+                        "tag": "span",
+                        "text": "Stage"
+                       }
+                      },
+                      {
+                       "children": [
+                        {
+                         "classes": [
+                          "truncate",
+                          "px-2",
+                          "text-ink-gray-7"
+                         ],
+                         "componentId": "le-f-converted-text",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "Converted"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "grid",
+                        "min-h-7",
+                        "min-w-0",
+                        "flex-1",
+                        "items-center",
+                        "text-base",
+                        "text-ink-gray-7"
+                       ],
+                       "componentId": "le-f-converted-value",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "classes": [
+                      "flex",
+                      "items-start",
+                      "gap-2",
+                      "px-3",
+                      "leading-5",
+                      "sm:hidden"
+                     ],
+                     "componentId": "le-f-converted",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div",
+                     "visibilityCondition": "converted"
                     },
                     {
                      "children": [
@@ -3794,7 +3907,73 @@
                      "componentName": "container",
                      "componentProps": {},
                      "originalElement": "div",
-                     "visibilityCondition": "!closed"
+                     "visibilityCondition": "!closed && !converted"
+                    },
+                    {
+                     "children": [
+                      {
+                       "classes": [
+                        "flex",
+                        "min-h-7",
+                        "w-1/3",
+                        "min-w-20",
+                        "shrink-0",
+                        "items-center",
+                        "break-words",
+                        "text-ink-gray-5"
+                       ],
+                       "componentId": "le-f-owner-read-label",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-sm",
+                        "tag": "span",
+                        "text": "Assigned to"
+                       }
+                      },
+                      {
+                       "children": [
+                        {
+                         "classes": [
+                          "truncate",
+                          "px-2",
+                          "text-ink-gray-7"
+                         ],
+                         "componentId": "le-f-owner-read-text",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "{{ hasOwner ? ownerName : '\u2014' }}"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "grid",
+                        "min-h-7",
+                        "min-w-0",
+                        "flex-1",
+                        "items-center",
+                        "text-base",
+                        "text-ink-gray-7"
+                       ],
+                       "componentId": "le-f-owner-read-value",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "classes": [
+                      "flex",
+                      "items-start",
+                      "gap-2",
+                      "px-3",
+                      "leading-5"
+                     ],
+                     "componentId": "le-f-owner-read",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div",
+                     "visibilityCondition": "converted"
                     },
                     {
                      "children": [
@@ -3951,7 +4130,7 @@
                      "componentName": "container",
                      "componentProps": {},
                      "originalElement": "div",
-                     "visibilityCondition": "!closed"
+                     "visibilityCondition": "!closed && !converted"
                     },
                     {
                      "children": [
@@ -4017,7 +4196,7 @@
                      "componentName": "container",
                      "componentProps": {},
                      "originalElement": "div",
-                     "visibilityCondition": "closed"
+                     "visibilityCondition": "closed || converted"
                     },
                     {
                      "children": [
@@ -4300,7 +4479,7 @@
                      "componentName": "container",
                      "componentProps": {},
                      "originalElement": "div",
-                     "visibilityCondition": "!closed"
+                     "visibilityCondition": "!closed && !converted"
                     },
                     {
                      "children": [
@@ -4366,7 +4545,7 @@
                      "componentName": "container",
                      "componentProps": {},
                      "originalElement": "div",
-                     "visibilityCondition": "closed"
+                     "visibilityCondition": "closed || converted"
                     },
                     {
                      "componentId": "le-f-packs",
@@ -4424,7 +4603,7 @@
                          "componentProps": {
                           "modelValue": "{{ leadData.values.starter_packs }}",
                           "options": "{{ leadData.packOptions }}",
-                          "readonly": "{{ closed }}"
+                          "readonly": "{{ closed || converted }}"
                          },
                          "componentEvents": {
                           "update:modelValue": {
@@ -5254,9 +5433,9 @@
        "$type": "variable",
        "name": "lostOpen"
       },
-      "title": "Why was this lead lost?",
+      "title": "Why is this lead unqualified?",
       "reasons": "{{ lostReasons }}",
-      "confirmLabel": "Mark as lost",
+      "confirmLabel": "Mark as unqualified",
       "onConfirm": "{{ confirmLost }}",
       "onClosed": "{{ focusStage }}",
       "hasNote": false
@@ -7028,5 +7207,5 @@
  "resources": [],
  "route": "/leads/:lead_id",
  "studio_app": "connect",
- "modified": "2027-01-01 20:15:46.885266"
+ "modified": "2027-01-01 20:43:52.924046"
 }

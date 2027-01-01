@@ -4,8 +4,9 @@
 // brief, with all the briefs they sent since.
 
 import { computed, onScopeDispose, ref } from "vue"
-import { PRM_STAGES, PROBABILITY, lastAt, leadTitle, ownerOptions, requirementBadge, requirementTooltip, stageColor } from "@app/utils/partnerLeads"
+import { PRM_STAGES, PROBABILITY, lastAt, leadTitle, ownerOptions, requirementBadge, requirementTooltip, stageColor, stageName } from "@app/utils/partnerLeads"
 import { matchesFilters } from "@app/utils/listFilters"
+import { dealForLead } from "@app/utils/partnerDeals"
 import { clockOrDate } from "@app/utils/partnerRecords"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
@@ -81,7 +82,10 @@ export default function setup(context) {
 	async function load() {
 		try {
 			const data = await call("connect.api.leads.list_leads")
+			// A converted lead is in Deals now.
 			leads.value = data.leads
+				.filter((lead) => !dealForLead(lead.name))
+				.map((lead) => ({ ...lead, stage: stageName(lead.stage) }))
 			team.value = data.team
 			loadError.value = ""
 		} catch (err) {

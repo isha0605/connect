@@ -3,18 +3,45 @@ import { toTime } from "@app/utils/partnerRecords"
 // What the partner's Leads pages share. A lead is a customer's conversation with the partner
 // (a Partner Lead) and every requirement they sent in it; connect.api.leads serves it.
 
-// The PRM portal's stages. Won comes from the customer hiring the partner, never by hand.
-export const PRM_STAGES = [
-	"Open", "Qualification", "Demo/Making", "Proposal/Quotation", "Follow Up",
-	"Negotiation", "Ready to Close", "Won", "Lost", "Junk",
-]
-export const CLOSED_STAGES = ["Won", "Lost", "Junk"]
+// Frappe CRM's lead statuses. Won is a hired lead: only the customer hiring the partner sets it.
+export const PRM_STAGES = ["New", "Contacted", "Qualified", "Won", "Unqualified", "Junk"]
+export const CLOSED_STAGES = ["Won", "Unqualified", "Junk"]
 export const PROBABILITY = ["Hot", "Warm", "Cold"]
 export const LOST_REASONS = ["Lost to competitor", "No budget", "Not responding", "Chose another product", "Other"]
 
-// A coloured dot for the stage, as CRM shows status; colour only where the lead is finished.
-const STAGE_COLORS = { Won: "var(--surface-green-7)", Lost: "var(--surface-red-6)", Junk: "var(--surface-gray-5)" }
-export const stageColor = (stage) => STAGE_COLORS[stage] || "var(--surface-blue-7)"
+// A Partner Lead still saves the earlier stages (issue 1), so they're translated here until it
+// saves these. CRM's Nurture has no earlier stage to save as, so it comes with them.
+const STAGE_NAMES = {
+	Open: "New",
+	"Follow Up": "Contacted",
+	Qualification: "Qualified",
+	"Demo/Making": "Qualified",
+	"Proposal/Quotation": "Qualified",
+	Negotiation: "Qualified",
+	"Ready to Close": "Qualified",
+	Lost: "Unqualified",
+}
+const SAVED_STAGES = { New: "Open", Contacted: "Follow Up", Qualified: "Qualification", Unqualified: "Lost" }
+
+export const stageName = (saved) => STAGE_NAMES[saved] || saved
+export const savedStage = (stage) => SAVED_STAGES[stage] || stage
+// Activity entries with their saved stages by the names the pages show. A move between two saved
+// stages that share a name says nothing, so it's left out.
+export const namedStages = (entries) =>
+	entries
+		.map((entry) => (entry.field === "stage" ? { ...entry, from: stageName(entry.from), to: stageName(entry.to) } : entry))
+		.filter((entry) => entry.field !== "stage" || entry.from !== entry.to)
+
+// A colored dot for the stage, in CRM's status colors.
+const STAGE_COLORS = {
+	New: "var(--surface-gray-6)",
+	Contacted: "var(--surface-orange-6)",
+	Qualified: "var(--surface-green-6)",
+	Won: "var(--surface-green-6)",
+	Unqualified: "var(--surface-red-6)",
+	Junk: "var(--surface-purple-6)",
+}
+export const stageColor = (stage) => STAGE_COLORS[stageName(stage)] || "var(--surface-gray-6)"
 
 export const isClosed = (lead) => CLOSED_STAGES.includes(lead.stage)
 export const lastAt = (lead) => toTime(lead.last_message_at)

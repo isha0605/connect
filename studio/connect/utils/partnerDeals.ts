@@ -53,15 +53,75 @@ export function firstAndMore(values) {
 	return { first: list[0] || "", more: list.length > 1 ? `+${list.length - 1}` : "", rest: list.slice(1).join("\n") }
 }
 
+// Leads converted on this page load, by lead, until the server converts them (issue 5).
+const convertedLeads = new Map()
+export const dealForLead = (lead) => convertedLeads.get(lead) || ""
+export const leadForDeal = (deal) => [...convertedLeads].find(([, name]) => name === deal)?.[0] || ""
+
+// A deal's fields from the lead's record, as `get_lead` sends it, and its Data tab's values.
+export function dealFromLead(record, details) {
+	const card = record.requirement_card || {}
+	const facts = record.company_facts
+	const budget = card.budget || ""
+	return {
+		company: record.company,
+		contact: record.contact,
+		probability: record.probability || "",
+		owner: record.owner || "",
+		apps: card.apps || [],
+		budget,
+		industries: facts.industries || [],
+		size: (facts.size || "").replace(/ (employees|people)$/, ""),
+		city: "",
+		country: facts.country || "",
+		currency: budget.includes("₹") || facts.country === "India" ? "INR" : "USD",
+		requirement_card: record.requirement_card,
+		website: details.website,
+		state: details.state,
+		annual_revenue: details.annual_revenue,
+		company_description: details.company_description,
+		users: details.users,
+		implementation: details.project_scope || "",
+		packs: details.starter_packs || [],
+		// The sample deal can't email anyone, so its meetings don't offer to.
+		follow_ups: (record.follow_ups || []).map((row) => ({ ...row, send_invite: false })),
+		notes: record.notes || [],
+	}
+}
+
+// The sample deal a conversion makes: what the lead holds moves onto it.
+export function convertLead(lead, fields) {
+	const existing = dealForLead(lead)
+	if (existing) return existing
+	const name = `DEAL-${String(SAMPLE_DEALS.length + 1).padStart(4, "0")}`
+	const now = new Date().toISOString()
+	const created = { id: `${name}-created`, kind: "created", icon: "lucide-arrow-right-left", by: fields.by, text: "converted the lead to this deal", at: now }
+	SAMPLE_DEALS.push({
+		...structuredClone(fields.deal),
+		name,
+		stage: "Qualification",
+		expected_close: "",
+		frappe_owner: null,
+		source: "Connect",
+		modified: now,
+		activity: [created, ...structuredClone(fields.deal.activity)],
+	})
+	convertedLeads.set(lead, name)
+	return name
+}
+
 export async function listDeals() {
-	return { deals: SAMPLE_DEALS.map(toListRow), team: SAMPLE_TEAM, me: ME }
+	// A converted lead's deal brings the partner's own team, who aren't among the sample one.
+	const members = [...SAMPLE_TEAM, ...SAMPLE_DEALS.flatMap((deal) => deal.team || [])]
+	const team = [...new Map(members.map((member) => [member.user, member])).values()]
+	return { deals: SAMPLE_DEALS.map(toListRow), team, me: ME }
 }
 
 export async function getDeal(name) {
 	const deal = SAMPLE_DEALS.find((row) => row.name === name)
 	// The error Frappe sends for a missing record, which the page tells apart from a failed load.
 	if (!deal) throw Object.assign(new Error("Deal not found"), { exc_type: "DoesNotExistError" })
-	return { deal: structuredClone(deal), team: SAMPLE_TEAM, me: ME }
+	return { deal: structuredClone(deal), team: deal.team || SAMPLE_TEAM, me: deal.me || ME }
 }
 
 // The next scheduled follow-up: the soonest open meeting from today on, or else the latest open
@@ -82,7 +142,7 @@ const toListRow = (deal) => ({
 	currency: deal.currency || "USD",
 	expected_close: deal.expected_close,
 	owner: deal.owner,
-	owner_name: SAMPLE_TEAM.find((member) => member.user === deal.owner)?.full_name || "",
+	owner_name: (deal.team || SAMPLE_TEAM).find((member) => member.user === deal.owner)?.full_name || "",
 	frappe_owner: deal.frappe_owner?.name || "",
 	next_follow_up: nextFollowUp(deal),
 	modified: deal.modified,

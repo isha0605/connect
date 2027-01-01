@@ -26,6 +26,7 @@ import { STAGES_WITH_HOSTING, useDealData } from "@app/utils/dealData"
 import { useFollowUps } from "@app/utils/followUps"
 import { useTeamNotes } from "@app/utils/teamNotes"
 import { followUpActivity, noteActivity, toTimeline } from "@app/utils/partnerTimeline"
+import { stageColor as leadStageColor } from "@app/utils/partnerLeads"
 import { localStores } from "@app/utils/localStores"
 import { useConversation } from "@app/utils/partnerConversation"
 import { startTracking } from "@app/utils/tracking"
@@ -45,6 +46,9 @@ const TABS = [
 ]
 const asOptions = (values) => values.map((value) => ({ label: value, value }))
 const STAGE_OPTIONS = asOptions(DEAL_STAGES.filter((stage) => stage !== "Won"))
+
+// A converted lead's history comes with the deal, with the lead's own stages.
+const historyColor = (stage) => (DEAL_STAGES.includes(stage) ? dealStageColor(stage) : leadStageColor(stage))
 
 export default function setup(context) {
 	startTracking(context)
@@ -349,7 +353,7 @@ export default function setup(context) {
 		...conversation,
 		// after the conversation, whose chat meeting invite these replace
 		...followUps,
-		activity: computed(() => toTimeline(activityEntries.value, expandedGroups.value, dealStageColor)),
+		activity: computed(() => toTimeline(activityEntries.value, expandedGroups.value, historyColor)),
 		toggleGroup,
 		...teamNotes,
 		openSections,

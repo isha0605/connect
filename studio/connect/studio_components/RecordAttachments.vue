@@ -7,7 +7,7 @@ import { computed, nextTick, ref, watch } from "vue"
 import AttachDialog from "./AttachDialog.vue"
 import ConnectEmptyState from "./ConnectEmptyState.vue"
 import FileName from "./FileName.vue"
-import { announceChange, fileIcon, fileUrl, recordFiles } from "@app/utils/recordAttachments"
+import { announceChange, fileIcon, fileSource, fileUrl, recordFiles } from "@app/utils/recordAttachments"
 import { openFile } from "@app/utils/fileViewer"
 import { useMyContext } from "@app/utils/myContext"
 import { timeAgo, toTime } from "@app/utils/partnerRecords"
@@ -21,9 +21,10 @@ interface RecordAttachmentsProps {
 const props = defineProps<RecordAttachmentsProps>()
 
 const API = "connect.api.record_attachments"
-const isSample = computed(() => props.page === "deal")
+const source = computed(() => fileSource(props.page, props.record))
+const isSample = computed(() => source.value.page === "deal")
 const myContext = useMyContext()
-const state = computed(() => recordFiles(props.page, props.record))
+const state = computed(() => recordFiles(source.value.page, source.value.record))
 const rows = computed(() => state.value.files || [])
 
 const attaching = ref(false)
@@ -51,20 +52,20 @@ watch(anyOpen, async (isOpen) => {
 
 async function load() {
 	const target = state.value
-	if (isSample.value || !props.record) return
+	if (isSample.value || !source.value.record) return
 	target.error = ""
 	try {
-		target.files = await call(`${API}.list_attachments`, { page: props.page, name: props.record })
+		target.files = await call(`${API}.list_attachments`, { page: source.value.page, name: source.value.record })
 	} catch (error) {
 		target.error = error?.messages?.[0] || "Couldn't load the files."
 	}
 }
 loadSizeLimit()
-watch(() => [props.page, props.record], load, { immediate: true })
+watch(() => [source.value.page, source.value.record], load, { immediate: true })
 // The browser's Back button can move to another record with a dialog open; what was picked for
 // one record must not be sent to the next.
 watch(
-	() => props.record,
+	() => source.value.record,
 	() => (attaching.value = isRemoveOpen.value = false),
 )
 
@@ -74,7 +75,7 @@ async function sendFile(file, onProgress) {
 	if (isSample.value) return addSample({ name: file.name, size: file.size, url: URL.createObjectURL(file), is_image: file.type.startsWith("image/") })
 	const files = await useFileUpload().upload(file, {
 		upload_endpoint: `/api/method/${API}.add_attachment`,
-		params: { page: props.page, name: props.record },
+		params: { page: source.value.page, name: source.value.record },
 		onProgress: ({ percent }) => onProgress(percent),
 	})
 	saved(target, files, file.name)
@@ -91,7 +92,7 @@ async function sendLink(url) {
 		const last = pathname.split("/").filter(Boolean).pop()
 		return addSample({ name: [host.replace(/^www\./, ""), last].filter(Boolean).join(" · "), link: url })
 	}
-	saved(target, await call(`${API}.add_link`, { page: props.page, name: props.record, url }), url)
+	saved(target, await call(`${API}.add_link`, { page: source.value.page, name: source.value.record, url }), url)
 }
 
 function saved(target, files, name) {
@@ -106,7 +107,7 @@ function addSample(file) {
 	announceChange(`attached ${file.name}`, sample)
 }
 
-const hrefOf = (row) => row.link || (isSample.value ? row.url : fileUrl(props.page, props.record, row.id))
+const hrefOf = (row) => row.link || (isSample.value ? row.url : fileUrl(source.value.page, source.value.record, row.id))
 
 const thumbnailOf = (row) => (isSample.value ? row.url : `${hrefOf(row)}&thumbnail=1`)
 
@@ -129,7 +130,7 @@ async function remove() {
 	try {
 		target.files = isSample.value
 			? target.files.filter((row) => row.id !== id)
-			: await call(`${API}.remove_attachment`, { page: props.page, name: props.record, file: id })
+			: await call(`${API}.remove_attachment`, { page: source.value.page, name: source.value.record, file: id })
 		if (isSample.value && removing.value.url) URL.revokeObjectURL(removing.value.url)
 		isRemoveOpen.value = false
 		announceChange(`deleted ${name}`)
