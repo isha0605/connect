@@ -6,5 +6,7 @@ export default {
 		actionLabel: { type: String, default: "" },
 		actionRoute: { type: String, default: "" },
 		action: null,
+		secondaryLabel: { type: String, default: "" },
+		secondaryAction: null,
 	},
 }

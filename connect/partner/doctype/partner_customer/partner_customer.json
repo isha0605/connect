@@ -15,7 +15,25 @@
   "source",
   "quote",
   "project",
-  "converted_on"
+  "converted_on",
+  "company_section",
+  "website",
+  "state",
+  "column_break_company",
+  "annual_revenue",
+  "company_description",
+  "implementation_section",
+  "project_scope",
+  "deal_value",
+  "users",
+  "hosting",
+  "not_on_cloud_reason",
+  "column_break_hosting",
+  "hosting_cost",
+  "site_url",
+  "server_name",
+  "cloud_email",
+  "starter_packs"
  ],
  "fields": [
   {
@@ -106,11 +124,114 @@
    "label": "Linked On",
    "read_only": 1,
    "description": "When the team approved linking the customer's Frappe Cloud account."
+  },
+  {
+   "fieldname": "company_section",
+   "fieldtype": "Section Break",
+   "label": "Company"
+  },
+  {
+   "fieldname": "website",
+   "fieldtype": "Data",
+   "label": "Website"
+  },
+  {
+   "fieldname": "state",
+   "fieldtype": "Data",
+   "label": "State"
+  },
+  {
+   "fieldname": "column_break_company",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The company's yearly turnover, in its own country's currency.",
+   "fieldname": "annual_revenue",
+   "fieldtype": "Float",
+   "label": "Company annual revenue",
+   "non_negative": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "company_description",
+   "fieldtype": "Small Text",
+   "label": "Company description"
+  },
+  {
+   "fieldname": "implementation_section",
+   "fieldtype": "Section Break",
+   "label": "Implementation"
+  },
+  {
+   "fieldname": "project_scope",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Scope",
+   "options": "\nStarter Pack\nCustom"
+  },
+  {
+   "fieldname": "deal_value",
+   "fieldtype": "Float",
+   "label": "Deal value",
+   "description": "In the customer's own country's currency.",
+   "non_negative": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "users",
+   "fieldtype": "Int",
+   "label": "Users",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "hosting",
+   "fieldtype": "Select",
+   "label": "Hosting",
+   "options": "\nSite plan\nDedicated server\nNot on Frappe Cloud"
+  },
+  {
+   "fieldname": "not_on_cloud_reason",
+   "fieldtype": "Data",
+   "label": "Reason for not using Frappe Cloud",
+   "depends_on": "eval:doc.hosting==\"Not on Frappe Cloud\""
+  },
+  {
+   "fieldname": "column_break_hosting",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "hosting_cost",
+   "fieldtype": "Float",
+   "label": "Hosting cost per month",
+   "non_negative": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "site_url",
+   "fieldtype": "Data",
+   "label": "Site URL"
+  },
+  {
+   "fieldname": "server_name",
+   "fieldtype": "Data",
+   "label": "Server name"
+  },
+  {
+   "fieldname": "cloud_email",
+   "fieldtype": "Data",
+   "label": "Customer's Frappe Cloud email",
+   "options": "Email"
+  },
+  {
+   "fieldname": "starter_packs",
+   "fieldtype": "Table MultiSelect",
+   "label": "Starter Packs",
+   "options": "Partner Customer Pack"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-01 15:00:00.000000",
+ "modified": "2027-01-01 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Partner",
  "name": "Partner Customer",

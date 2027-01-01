@@ -4,7 +4,8 @@
 // to link waits on the team's Approve link; sites and MRR are demo data until they come from
 // Frappe Cloud.
 
-import { computed, onScopeDispose, ref, watch } from "vue"
+import { computed, markRaw, onScopeDispose, nextTick, ref, watch } from "vue"
+import { ownerOptions, stageColor as leadStageColor } from "@app/utils/partnerLeads"
 import { FILES_CHANGED } from "@app/utils/recordAttachments"
 import { toast } from "frappe-ui"
 import {
@@ -18,23 +19,32 @@ import {
 	toCustomer,
 } from "@app/utils/partnerCustomers"
 import {
-	FOLLOW_UP_MODES,
-	activityRows,
 	companyRows,
 	copyText,
-	emptyFollowUp,
-	followUpValues,
 	toActivityEntries,
-	toFollowUpRows,
-	toNoteRows,
 } from "@app/utils/partnerRecords"
 import { revealLatestMessage, useConversation } from "@app/utils/partnerConversation"
+import { useFollowUps } from "@app/utils/followUps"
+import { useRecordData } from "@app/utils/recordData"
+import { saveProblem } from "@app/utils/dataFields"
+import { IMPLEMENTATIONS } from "@app/utils/partnerDeals"
+import DetailsIcon from "@app/studio_components/DetailsIcon.vue"
+import { useTeamNotes } from "@app/utils/teamNotes"
+import { followUpActivity, noteActivity, toTimeline } from "@app/utils/partnerTimeline"
+import { recordStores } from "@app/utils/recordStores"
 import { useSidePanel } from "@app/utils/sidePanel"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
+import { dotIcon, withOwnerIcon } from "@app/utils/listFilters"
+
+// The Activity also shows the stages of this customer's leads.
+const stageColor = (stage) => STAGES[stage]?.color || leadStageColor(stage)
 
 // A linked customer moves between these by hand; Awaiting approval only leaves through Approve link.
 const LINKED_STAGES = Object.keys(STAGES).filter((stage) => stage !== AWAITING_APPROVAL)
+
+// Messaging comes back in the next release; until then a customer has no Messages tab.
+const SHOW_MESSAGES = false
 
 export default function setup(context) {
 	startTracking(context)
@@ -46,6 +56,8 @@ export default function setup(context) {
 	const team = ref([])
 	const me = ref("")
 	const loading = ref(false)
+	const loadFailed = ref(false)
+	const retrying = ref(false)
 	const customer = computed(() => (record.value ? toCustomer(record.value) : null))
 
 	async function load() {
@@ -58,13 +70,22 @@ export default function setup(context) {
 			record.value = result.customer
 			team.value = result.team
 			me.value = result.me
-		} catch {
+			loadFailed.value = false
+		} catch (error) {
 			record.value = null
+			// A customer that's gone, or another team's, isn't a failed load: trying again won't help.
+			loadFailed.value = !["DoesNotExistError", "PermissionError"].includes(error?.exc_type)
 		} finally {
 			loading.value = false
 		}
 	}
 	watch(customerId, load, { immediate: true })
+
+	async function retry() {
+		retrying.value = true
+		await load()
+		retrying.value = false
+	}
 
 	// Saves what the team changed, then reads the customer again for its Activity.
 	// `done` is the toast that confirms it.
@@ -80,18 +101,17 @@ export default function setup(context) {
 
 	// ── Top bar: owner, stage and Approve link ──────────────────────────────
 	const isWaiting = computed(() => Boolean(customer.value && isAwaitingApproval(customer.value)))
-	const ownerOptions = computed(() =>
-		team.value.map((member) => ({ label: member.full_name || member.user, value: member.user })),
-	)
+	const ownerChoices = computed(() => ownerOptions(team.value))
 
 	function setStage(stage) {
 		if (stage !== customer.value.stage) save({ stage }, `Moved to ${stage}`)
 	}
 
 	function setOwner(user) {
-		if (user === customer.value.owner) return
-		const owner = ownerOptions.value.find((option) => option.value === user)
-		save({ assigned_to: user }, `Assigned to ${owner.label}`)
+		const next = user === "none" ? "" : user
+		if (next === (customer.value.owner || "")) return
+		const owner = ownerChoices.value.find((option) => option.value === next)
+		save({ assigned_to: next }, next ? `Assigned to ${owner.label}` : "Unassigned")
 	}
 
 	const approving = ref(false)
@@ -109,7 +129,7 @@ export default function setup(context) {
 	}
 
 	// ── Tabs ────────────────────────────────────────────────────────────────
-	const tab = ref("sites")
+	const tab = ref("activity")
 	// Opening Messages eases down to the newest message.
 	watch([tab, loading], ([current, busy]) => {
 		if (current === "messages" && !busy) revealLatestMessage("cd-msg")
@@ -121,25 +141,29 @@ export default function setup(context) {
 		toast,
 		record,
 		reload: load,
-		followUpMethod: "connect.api.partner_customers.log_customer_follow_up",
 		me,
 		socket: context.socket,
 	})
 	const hasThread = computed(() => Boolean(record.value?.thread))
 	watch(customerId, () => {
-		tab.value = "sites"
+		tab.value = "activity"
 		sideOpen.value = false
 		conversation.resetDraft()
+		teamNotes.closeNote()
+		// A dialog left open would save to the record now on screen.
+		followUps.closeFollowUp()
+		followUps.closeMeeting()
 	})
 	const tabs = [
+		{ value: "activity", label: "Activity", iconLeft: "lucide-sparkle" },
+		{ value: "data", label: "Data", iconLeft: markRaw(DetailsIcon) },
 		{ value: "sites", label: "Sites", iconLeft: "lucide-globe" },
-		{ value: "messages", label: "Messages", iconLeft: "lucide-message-square" },
 		{ value: "followups", label: "Follow-ups", iconLeft: "lucide-phone" },
-		{ value: "activity", label: "Activity", iconLeft: "lucide-history" },
 		{ value: "attachments", label: "Attachments", iconLeft: "lucide-paperclip" },
-		{ value: "notes", label: "Notes", iconLeft: "lucide-notebook-pen" },
+		{ value: "notes", label: "Notes", iconLeft: "lucide-file-text" },
+		...(SHOW_MESSAGES ? [{ value: "messages", label: "Messages", iconLeft: "lucide-message-square" }] : []),
 	]
-	// ?tab=messages, from a link to this customer's chat (search, a notification), opens on that tab.
+	// ?tab=, from a link (search, a notification), opens on that tab.
 	// Watched, not read once: Studio runs this before a navigation into the page lands.
 	watch(
 		() => context.router.currentRoute.value.query.tab,
@@ -160,67 +184,66 @@ export default function setup(context) {
 		})),
 	)
 
-	// ── Follow-ups ──────────────────────────────────────────────────────────
-	const followUpOpen = ref(false)
-	const followUpForm = ref(emptyFollowUp())
-
-	function startFollowUp() {
-		followUpForm.value = emptyFollowUp(customer.value.contact || "")
-		followUpOpen.value = true
-	}
-
-	async function saveFollowUp() {
-		try {
-			record.value = await call("connect.api.partner_customers.log_customer_follow_up", {
-				name: customerId.value,
-				values: followUpValues(followUpForm.value),
-			})
-		} catch (error) {
-			toast.error(error?.messages?.[0] || "Couldn't add the follow-up.")
-			return
-		}
-		followUpOpen.value = false
-		toast.success("Follow-up added")
-	}
-
-	// ── Activity ────────────────────────────────────────────────────────────
-	const expandedGroups = ref({})
-	const activity = computed(() =>
-		record.value ? activityRows(toActivityEntries(record.value.activity), expandedGroups.value) : [],
+	// ── Follow-ups, notes and activity: the same tabs as a deal's ───────────
+	const stores = recordStores({ call, page: "customer", name: customerId, reload: () => refresh() })
+	const followUps = useFollowUps({
+		data: record,
+		// A customer is never lost or won again, so a meeting that has passed stays overdue.
+		closed: computed(() => false),
+		// An invite is posted in the customer's chat, so it takes an open chat and an email.
+		contact: computed(() => ({
+			name: customer.value?.contact,
+			email: record.value?.thread && !record.value.thread_closed ? customer.value?.email : "",
+		})),
+		store: stores.followUps,
+	})
+	const teamNotes = useTeamNotes({ data: record, store: stores.notes })
+	// A copied note link opens that note, once its record has loaded.
+	watch(
+		() => record.value?.name,
+		() => teamNotes.openLinkedNote(context.router.currentRoute.value.query.note),
 	)
 
+	const expandedGroups = ref({})
 	function toggleGroup(id) {
 		expandedGroups.value = { ...expandedGroups.value, [id]: !expandedGroups.value[id] }
 	}
 
-	// ── Notes: the team's own about this customer, never sent to them ─────
-	// Written in a dialog; the list shows it once saved.
-	const noteDraft = ref("")
-	const noteOpen = ref(false)
-	const savingNote = ref(false)
-
-	function openNote() {
-		noteDraft.value = ""
-		noteOpen.value = true
+	// From a meeting in the Activity. Its line goes away with the tab, so focus moves to the new tab.
+	async function openFollowUps() {
+		tab.value = "followups"
+		await nextTick()
+		document.querySelector('[role="tab"][aria-selected="true"]')?.focus()
 	}
 
-	async function addNote() {
-		const text = noteDraft.value.trim()
-		if (!text || savingNote.value) return
-		savingNote.value = true
+	const { recordData: customerData, lastSaved, saveData, undoData, withMoney } = useRecordData({
+		method: "connect.api.partner_customers.update_customer",
+		call,
+		record,
+		name: customerId,
+		refresh: () => refresh(),
+	})
+
+	// Scope and packs save in the Data tab's queue: two saves at once on a record deadlock.
+	async function setScope(scope) {
+		if (!scope || scope === customerData.value.values.project_scope) return
 		try {
-			const notes = await call("connect.api.partner_customers.add_customer_note", { name: customerId.value, content: text })
-			record.value = { ...record.value, notes }
+			await saveData({ project_scope: scope })
+			toast.success(`Scope set to ${scope}`)
 		} catch (error) {
-			toast.error(error?.messages?.[0] || "Couldn't add the note.")
-			return
-		} finally {
-			savingNote.value = false
+			toast.error(saveProblem(error))
 		}
-		noteDraft.value = ""
-		noteOpen.value = false
-		toast.success("Note added")
 	}
+	const setPacks = (starter_packs) => saveData({ starter_packs }).catch((error) => toast.error(saveProblem(error)))
+
+	const activity = computed(() => {
+		const entries = toActivityEntries([
+			...(record.value?.activity || []).map(withMoney),
+			...followUpActivity(record.value?.follow_ups || [], false),
+			...noteActivity(record.value?.notes || []),
+		]).sort((a, b) => b.at - a.at)
+		return toTimeline(entries, expandedGroups.value, stageColor)
+	})
 
 	// ── Side panel ──────────────────────────────────────────────────────────
 	const { sideOpen, openSide, closeSide } = useSidePanel({
@@ -229,7 +252,7 @@ export default function setup(context) {
 		closeButton: "cd-aside-close",
 		page: "cd-record",
 	})
-	const openSections = ref({ customer: true, billing: true, company: true, contact: true })
+	const openSections = ref({ customer: true, project: true, billing: true, company: true, contact: true })
 	function toggleSection(key) {
 		openSections.value = { ...openSections.value, [key]: !openSections.value[key] }
 	}
@@ -248,19 +271,33 @@ export default function setup(context) {
 		myContext: useMyContext(),
 		customer,
 		loadingSaved: loading,
-		crumb: computed(() => customer.value?.name || (loading.value ? "" : "Not found")),
+		crumb: computed(() => customer.value?.name || (loading.value ? "" : loadFailed.value ? "Customer" : "Not found")),
+		missingTitle: computed(() => (loadFailed.value ? "Couldn't load this customer" : "This customer isn't in your list")),
+		missingActionLabel: computed(() => (loadFailed.value ? "Try again" : "All customers")),
+		missingAction: () => (loadFailed.value ? retry() : context.router.push("/customers")),
+		retrying,
 		ownerName: computed(() => customer.value?.ownerName || "Assign"),
 		hasOwner: computed(() => Boolean(customer.value?.owner)),
 		stageLabel: computed(() => customer.value?.stage || ""),
-		stageMenu: LINKED_STAGES.map((stage) => ({ label: stage, onClick: () => setStage(stage) })),
+		stageColor: computed(() => stageColor(customer.value?.stage)),
+		stageMenu: computed(() =>
+			LINKED_STAGES.map((stage) => ({ label: stage, icon: dotIcon(stageColor(stage)), selected: stage === customer.value?.stage, onClick: () => setStage(stage) })),
+		),
+		// Unassigned takes the owner off, so it's only there when the customer has one.
 		ownerMenu: computed(() =>
-			ownerOptions.value.map((option) => ({ label: option.label, onClick: () => setOwner(option.value) })),
+			ownerChoices.value
+				.filter((o) => o.value !== "none" || customer.value?.owner)
+				.map(withOwnerIcon)
+				.map((o) => ({ label: o.label, icon: o.icon, selected: o.value === customer.value?.owner, onClick: () => setOwner(o.value) })),
 		),
 		stageOptions: LINKED_STAGES.map((stage) => ({ label: stage, value: stage })),
-		ownerOptions,
-		ownerValue: computed(() => customer.value?.owner || ""),
+		ownerOptions: ownerChoices,
+		ownerValue: computed(() => customer.value?.owner || "none"),
 		setStage,
 		setOwner,
+		scopeOptions: IMPLEMENTATIONS.map((scope) => ({ label: scope, value: scope })),
+		setScope,
+		setPacks,
 		isWaiting,
 		approving,
 		approve,
@@ -276,22 +313,16 @@ export default function setup(context) {
 		sitesEmptyText: computed(() =>
 			isWaiting.value ? "Approve the link to see their sites" : "Their sites show up here",
 		),
-		followUps: computed(() => toFollowUpRows(record.value?.follow_ups || [])),
-		followUpOpen,
-		followUpForm,
-		followUpModes: FOLLOW_UP_MODES,
-		startFollowUp,
-		saveFollowUp,
-		closeFollowUp: () => (followUpOpen.value = false),
+		// after the conversation, whose message box schedules with the same dialog
+		...followUps,
 		activity,
+		customerData,
+		lastSaved,
+		saveData,
+		undoData,
 		toggleGroup,
-		notes: computed(() => toNoteRows(record.value?.notes || [])),
-		noteDraft,
-		noteOpen,
-		savingNote,
-		openNote,
-		closeNote: () => (noteOpen.value = false),
-		addNote,
+		openFollowUps,
+		...teamNotes,
 		sideOpen,
 		openSide,
 		closeSide,

@@ -1,14 +1,18 @@
 <script setup>
-// The Starter Packs on a deal, shown by name in the side panel and picked from a list grouped by
-// app. Packs that replace each other are radios, the rest are checkboxes.
-import { computed, ref } from "vue"
+// The Starter Packs on a lead, customer or deal, shown in the side panel as the first pack's name
+// and how many more, and picked from a list grouped by app. Packs that replace each other are
+// radios, the rest are checkboxes.
+import { computed } from "vue"
 import { Checkbox, Popover, Radio, RadioGroup } from "frappe-ui"
+import MoreValues from "./MoreValues.vue"
 import { addPack, packsByApp } from "@app/utils/packBasket"
 
 const props = defineProps({
 	modelValue: { type: Array, default: () => [] },
 	// [{ label, value }]
 	options: { type: Array, default: () => [] },
+	// A closed lead shows its packs without the list.
+	readonly: { type: Boolean, default: false },
 })
 const emit = defineEmits(["update:modelValue"])
 
@@ -26,41 +30,34 @@ function clearPicked(event, key) {
 	remove(key)
 }
 
-// In the catalog's order, as the deal's activity lists them.
+// In the catalog's order, as the activity lists them.
 const names = computed(() => props.options.filter((option) => isPicked(option.value)).map((option) => option.label))
+const more = computed(() => (names.value.length > 1 ? `+${names.value.length - 1}` : ""))
 
-// Each pack is a 20px line, so the field grows as packs are ticked. The offset takes that back, so
-// a list open below the field stays still under the pointer. One open above it doesn't move.
-const LINE_HEIGHT = 20
-const lines = computed(() => Math.max(names.value.length, 1))
-const linesWhenOpened = ref(1)
-const popover = ref(null)
-const offset = computed(() => {
-	const grownBy = (lines.value - linesWhenOpened.value) * LINE_HEIGHT
-	const opensUp = popover.value?.contentEl?.dataset.side === "top"
-	return opensUp ? 4 : 4 - grownBy
-})
-
-// Blank while a deal that has packs waits for their names.
-const placeholder = computed(() => (props.modelValue.length ? "" : "Select packs"))
+// Blank while a record that has packs waits for their names.
+const emptyText = computed(() => (props.modelValue.length ? "" : "Select packs"))
 </script>
 
 <template>
-	<Popover ref="popover" match-trigger-width :offset="offset" @open="linesWhenOpened = lines">
+	<div v-if="readonly" class="flex min-w-0 items-center gap-1 px-2">
+		<span class="truncate">{{ names[0] || (modelValue.length ? "" : "—") }}</span>
+		<MoreValues v-if="more" :more="more" :rest="names.slice(1).join('\n')" label="packs" />
+	</div>
+	<Popover v-else match-trigger-width>
 		<template #trigger="{ open }">
 			<button
 				type="button"
-				:aria-label="`Packs: ${names.join(', ') || placeholder}`"
-				class="flex min-h-7 w-full items-start gap-2 rounded-4 px-[9px] py-1 text-left text-base leading-5 text-ink-gray-7 transition-colors hover:bg-surface-gray-3 focus-visible:bg-surface-gray-3 focus-visible:outline-none"
+				:aria-label="`Packs: ${names.join(', ') || emptyText}`"
+				class="flex min-h-7 w-full min-w-0 items-center gap-2 rounded-4 px-[9px] text-left text-base text-ink-gray-7 transition-colors hover:bg-surface-gray-3 focus-visible:bg-surface-gray-3 focus-visible:outline-none"
 				:class="open && 'bg-surface-gray-3'"
 			>
-				<span v-if="names.length" class="min-w-0 flex-1">
-					<span v-for="(name, index) in names" :key="name" class="block">
-						{{ name }}{{ index < names.length - 1 ? "," : "" }}
-					</span>
+				<span v-if="names.length" class="flex min-w-0 flex-1 gap-1.5">
+					<span class="truncate">{{ names[0] }}</span>
+					<span v-if="more" class="shrink-0 text-ink-gray-6">{{ more }}</span>
 				</span>
-				<span v-else class="min-w-0 flex-1 text-ink-gray-4">{{ placeholder }}</span>
-				<span class="lucide-chevron-down mt-0.5 size-4 shrink-0 text-ink-gray-4" aria-hidden="true" />
+				<span v-else class="min-w-0 flex-1 text-ink-gray-4">{{ emptyText }}</span>
+				<!-- A pack's name, "+1" and the chevron don't fit the panel together. -->
+				<span v-if="!more" class="lucide-chevron-down size-4 shrink-0 text-ink-gray-4" aria-hidden="true" />
 			</button>
 		</template>
 

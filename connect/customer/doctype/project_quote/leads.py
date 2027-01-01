@@ -19,6 +19,7 @@ from connect.partner.doctype.connect_partner_member.connect_partner_member impor
 	LEAD_ACCESS,
 	access_level_of,
 )
+from connect.partner.doctype.partner_customer.details import LEAD_FIELDS, lead_details_of, set_details
 from connect.partner.doctype.partner_customer.customer_records import (
 	activity_of,
 	add_note,
@@ -79,6 +80,7 @@ def get_lead(name: str) -> dict:
 	# Everyone who writes for the partner, not only who can take the lead: a Member's reply in
 	# the thread is still the partner's.
 	partner_side = partner_side_users(row.partner)
+	company_facts = _company_facts(row.customer)
 	return {
 		"me": frappe.session.user,
 		"team": lead_team(row.partner),
@@ -90,7 +92,9 @@ def get_lead(name: str) -> dict:
 			"thread_closed": row.thread_status == "Closed",
 			"company_name": row.company_name,
 			"contact": _contact(latest.customer_user),
-			"company_facts": _company_facts(row.customer),
+			"company_facts": company_facts,
+			"country": company_facts["country"],
+			"details": lead_details_of(row.name),
 			"requirements": [_requirement_row(requirement) for requirement in requirements],
 			**_decline(row, requirements),
 			**_crm_owner(row),
@@ -101,19 +105,19 @@ def get_lead(name: str) -> dict:
 	}
 
 
-def add_lead_note(name: str, content: str) -> list[dict]:
+def add_lead_note(name: str, title: str, content: str = "") -> list[dict]:
 	"""Adds the team's note on the lead's customer and returns the customer's notes."""
 	row = _get_lead_row(name)
-	add_note(row.partner, row.customer, content)
+	add_note(row.partner, row.customer, title, content)
 	return notes_of(row.partner, row.customer)
 
 
 def log_lead_follow_up(name: str, values: dict) -> dict:
-	"""Logs a follow-up on the lead's customer, or with a meeting link, invites them to a meeting
+	"""Logs a follow-up on the lead's customer, or with `send_invite`, invites them to a meeting
 	in their thread."""
 	row = _get_lead_row(name)
 	values = frappe.parse_json(values)
-	if values.get("meeting_link"):
+	if frappe.utils.cint(values.get("send_invite")):
 		# The invite is posted in the customer's thread as this person. Anyone who can work the
 		# lead may invite, so they join the thread first, as a lead's owner does.
 		from connect.messaging.doctype.connect_thread.connect_thread import ensure_partner_member
@@ -150,7 +154,7 @@ def _thread_pages(thread: str) -> list[tuple[str, tuple]]:
 	return pages + ([(f"/leads/{lead}", LEAD_ACCESS)] if lead else [])
 
 
-def update_lead(name: str, stage=None, owner=None, probability=None, lost_reason=None) -> dict:
+def update_lead(name: str, stage=None, owner=None, probability=None, lost_reason=None, details=None) -> dict:
 	"""Sets what the partner's sales team changed on the lead. A None value is left as it is;
 	an empty owner unassigns the lead."""
 	row = _get_lead_row(name)
@@ -163,6 +167,9 @@ def update_lead(name: str, stage=None, owner=None, probability=None, lost_reason
 		doc.assigned_to = owner or None
 	if probability is not None:
 		doc.probability = probability
+	if details is not None:
+		values = frappe.parse_json(details)
+		set_details(doc, {field: values[field] for field in (*LEAD_FIELDS, "starter_packs") if field in values})
 	# Partner Lead is a system DocType; _get_lead_row has checked this user may work the lead.
 	# Activity is read from the Version history, so it's recorded even where Frappe would skip it.
 	doc.save(ignore_permissions=True, ignore_version=False)
@@ -287,7 +294,7 @@ def _lead_records(row, requirements: list) -> dict:
 	return {
 		"notes": notes_of(row.partner, row.customer),
 		"follow_ups": follow_ups,
-		"activity": activity_of(records, briefs, follow_ups, file_records(row.partner, row.customer)),
+		"activity": activity_of(records, briefs, file_records(row.partner, row.customer)),
 	}
 
 
@@ -378,9 +385,8 @@ def _brief_card(requirement, customer: str) -> dict:
 def _brief_fields(card: dict) -> dict:
 	"""The latest requirements as the side panel's Project rows, in Pragati's order, and the
 	card itself for View requirements."""
-	apps = card.get("apps")
 	rows = [
-		(_("Apps"), ", ".join(apps) if isinstance(apps, list) else apps),
+		(_("Apps"), card.get("apps")),
 		(_("Budget"), card.get("budget")),
 		(_("Timeline"), card.get("timeline")),
 	]

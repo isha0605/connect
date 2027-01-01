@@ -1,38 +1,46 @@
-// One lead, the same shape as a customer: tabs (Messages, Follow-ups, Activity, Notes) and a
+// One lead, the same shape as a deal: tabs (Activity, Data, Follow-ups, Attachments, Notes) and a
 // docked panel of facts on the right. A lead is the customer's whole conversation with the
-// partner, with every requirement they sent in it; Messages is that thread, the same one
-// Messaging shows, and a reply here goes into it. Notes and follow-ups are the team's own about
+// partner, with every requirement they sent in it. Messages, that thread, is hidden until
+// messaging returns. Notes and follow-ups are the team's own about
 // the customer (only the partner's team sees them); Activity is this lead's history.
 
-import { computed, onScopeDispose, ref, watch } from "vue"
+import { computed, markRaw, onScopeDispose, nextTick, ref, watch } from "vue"
+import DetailsIcon from "@app/studio_components/DetailsIcon.vue"
 import { FILES_CHANGED } from "@app/utils/recordAttachments"
 import { toast } from "frappe-ui"
-import { LOST_REASONS, PRM_STAGES, PROBABILITY, isClosed, leadTitle, ownerOptions } from "@app/utils/partnerLeads"
+import { LOST_REASONS, PRM_STAGES, PROBABILITY, isClosed, leadTitle, ownerOptions, stageColor } from "@app/utils/partnerLeads"
 import {
-	FOLLOW_UP_MODES,
-	activityRows,
 	companyRows,
 	copyText,
-	emptyFollowUp,
-	followUpValues,
+	firstAndMore,
 	toActivityEntries,
-	toFollowUpRows,
-	toNoteRows,
 } from "@app/utils/partnerRecords"
 import { revealLatestMessage, useConversation } from "@app/utils/partnerConversation"
+import { useFollowUps } from "@app/utils/followUps"
+import { useTeamNotes } from "@app/utils/teamNotes"
+import { followUpActivity, noteActivity, toTimeline } from "@app/utils/partnerTimeline"
+import { recordStores } from "@app/utils/recordStores"
+import { useRecordData } from "@app/utils/recordData"
+import { saveProblem } from "@app/utils/dataFields"
+import { IMPLEMENTATIONS } from "@app/utils/partnerDeals"
 import { useSidePanel } from "@app/utils/sidePanel"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
+import { dotIcon, withOwnerIcon } from "@app/utils/listFilters"
 
+// Messaging comes back in the next release; until then a lead has no Messages tab, as on a deal.
+const SHOW_MESSAGES = false
 const TABS = [
-	{ value: "messages", label: "Messages", iconLeft: "lucide-message-square" },
+	{ value: "activity", label: "Activity", iconLeft: "lucide-sparkle" },
+	{ value: "data", label: "Data", iconLeft: markRaw(DetailsIcon) },
 	{ value: "followups", label: "Follow-ups", iconLeft: "lucide-phone" },
-	{ value: "activity", label: "Activity", iconLeft: "lucide-history" },
 	{ value: "attachments", label: "Attachments", iconLeft: "lucide-paperclip" },
-	{ value: "notes", label: "Notes", iconLeft: "lucide-sticky-note" },
+	{ value: "notes", label: "Notes", iconLeft: "lucide-file-text" },
+	...(SHOW_MESSAGES ? [{ value: "messages", label: "Messages", iconLeft: "lucide-message-square" }] : []),
 ]
 const STAGE_OPTIONS = PRM_STAGES.filter((stage) => stage !== "Won").map((stage) => ({ label: stage, value: stage }))
 const PROBABILITY_OPTIONS = PROBABILITY.map((p) => ({ label: p, value: p }))
+const SCOPE_OPTIONS = IMPLEMENTATIONS.map((scope) => ({ label: scope, value: scope }))
 const REASON_OPTIONS = LOST_REASONS.map((r) => ({ label: r, value: r }))
 
 export default function setup(context) {
@@ -45,6 +53,8 @@ export default function setup(context) {
 	const me = ref("")
 	const canInvite = ref(false)
 	const loading = ref(true)
+	const loadFailed = ref(false)
+	const retrying = ref(false)
 
 	async function load() {
 		// The route has no params on the first run, before the router resolves it.
@@ -55,11 +65,20 @@ export default function setup(context) {
 			team.value = result.team
 			me.value = result.me
 			canInvite.value = result.can_invite
-		} catch {
+			loadFailed.value = false
+		} catch (error) {
 			data.value = null
+			// A lead that's gone, or another team's, isn't a failed load: trying again won't help.
+			loadFailed.value = !["DoesNotExistError", "PermissionError"].includes(error?.exc_type)
 		} finally {
 			loading.value = false
 		}
+	}
+
+	async function retry() {
+		retrying.value = true
+		await load()
+		retrying.value = false
 	}
 
 	const lead = computed(() => (data.value ? toLead(data.value) : null))
@@ -69,7 +88,6 @@ export default function setup(context) {
 	// ── Stage, owner, probability ───────────────────────────────────────────
 	// Lost always asks why. Moving a closed lead back to an open stage reopens it.
 	const lostOpen = ref(false)
-	const lostReason = ref(LOST_REASONS[0])
 
 	// The server records the change in the lead's Activity, so the lead is read again after.
 	// `done` is the toast that confirms it.
@@ -88,15 +106,17 @@ export default function setup(context) {
 	function setStage(stage) {
 		if (stage === lead.value.stage) return
 		if (stage === "Lost") {
-			lostReason.value = LOST_REASONS[0]
 			lostOpen.value = true
 			return
 		}
 		save({ stage }, `Moved to ${stage}`)
 	}
 
-	async function confirmLost() {
-		if (await save({ stage: "Lost", lost_reason: lostReason.value })) {
+	// The dialog opens from a menu item that is gone by the time it closes, so focus would be lost.
+	const focusStage = () => document.querySelector('[data-component-id="le-stage-dot"]')?.closest("button")?.focus()
+
+	async function confirmLost({ reason }) {
+		if (await save({ stage: "Lost", lost_reason: reason })) {
 			lostOpen.value = false
 			toast.success("Marked as lost")
 		}
@@ -157,8 +177,8 @@ export default function setup(context) {
 	}
 
 	// ── Tabs ────────────────────────────────────────────────────────────────
-	const tab = ref("messages")
-	// Opening Messages (or the lead, which starts there) eases down to the newest message.
+	const tab = ref("activity")
+	// Opening Messages eases down to the newest message.
 	watch([tab, loading], ([current, busy]) => {
 		if (current === "messages" && !busy) revealLatestMessage("le-msg")
 	})
@@ -175,67 +195,69 @@ export default function setup(context) {
 		toast,
 		record: data,
 		reload: load,
-		followUpMethod: "connect.api.leads.log_lead_follow_up",
 		me,
 		socket: context.socket,
 	})
 
-	// ── Follow-ups and activity ─────────────────────────────────────────────
-	const followUpOpen = ref(false)
-	const followUpForm = ref(emptyFollowUp())
-
-	function startFollowUp() {
-		followUpForm.value = emptyFollowUp(lead.value.company?.contact || "")
-		followUpOpen.value = true
-	}
-
-	async function saveFollowUp() {
-		try {
-			const records = await call("connect.api.leads.log_lead_follow_up", {
-				name: leadId.value,
-				values: followUpValues(followUpForm.value),
-			})
-			data.value = { ...data.value, ...records }
-			followUpOpen.value = false
-			toast.success("Follow-up added")
-		} catch (error) {
-			toast.error(error?.messages?.[0] || "Couldn't add the follow-up.")
-		}
-	}
+	// ── Follow-ups, notes and activity: the same tabs as a deal's ───────────
+	const stores = recordStores({ call, page: "lead", name: leadId, reload: () => refresh() })
+	const followUps = useFollowUps({
+		data: data,
+		closed,
+		// An invite is posted in the customer's chat, so it takes an open chat and an email.
+		contact: computed(() => ({
+			name: lead.value?.company?.contact,
+			email: data.value?.thread && !data.value.thread_closed ? lead.value?.company?.email : "",
+		})),
+		store: stores.followUps,
+	})
+	const teamNotes = useTeamNotes({ data: data, store: stores.notes })
+	// A copied note link opens that note, once its record has loaded.
+	watch(
+		() => data.value?.name,
+		() => teamNotes.openLinkedNote(context.router.currentRoute.value.query.note),
+	)
 
 	const expandedGroups = ref({})
 	function toggleGroup(id) {
 		expandedGroups.value = { ...expandedGroups.value, [id]: !expandedGroups.value[id] }
 	}
 
-	// ── Notes: the team's own about this customer, never sent to the business ──
-	// Written in a dialog; the list shows it once saved.
-	const noteDraft = ref("")
-	const noteOpen = ref(false)
-	const savingNote = ref(false)
-	const notes = computed(() => toNoteRows(data.value?.notes || []))
-
-	function openNote() {
-		noteDraft.value = ""
-		noteOpen.value = true
+	// From a meeting in the Activity. Its line goes away with the tab, so focus moves to the new tab.
+	async function openFollowUps() {
+		tab.value = "followups"
+		await nextTick()
+		document.querySelector('[role="tab"][aria-selected="true"]')?.focus()
 	}
 
-	async function addNote() {
-		const text = noteDraft.value.trim()
-		if (!text || savingNote.value) return
-		savingNote.value = true
+	const { recordData: leadData, lastSaved, saveData, undoData, withMoney } = useRecordData({
+		call,
+		record: data,
+		name: leadId,
+		refresh: () => refresh(),
+		method: "connect.api.leads.update_lead",
+	})
+
+	// Scope and packs save in the Data tab's queue: two saves at once on a record deadlock.
+	async function setScope(scope) {
+		if (!scope || scope === leadData.value.values.project_scope) return
 		try {
-			const saved = await call("connect.api.leads.add_lead_note", { name: leadId.value, content: text })
-			data.value = { ...data.value, notes: saved }
-			noteDraft.value = ""
-			noteOpen.value = false
-			toast.success("Note added")
+			await saveData({ project_scope: scope })
+			toast.success(`Scope set to ${scope}`)
 		} catch (error) {
-			toast.error(error?.messages?.[0] || "Couldn't add the note.")
-		} finally {
-			savingNote.value = false
+			toast.error(saveProblem(error))
 		}
 	}
+	const setPacks = (starter_packs) => saveData({ starter_packs }).catch((error) => toast.error(saveProblem(error)))
+
+	const activity = computed(() => {
+		const entries = toActivityEntries([
+			...(data.value?.activity || []).map(withMoney),
+			...followUpActivity(data.value?.follow_ups || [], closed.value),
+			...noteActivity(data.value?.notes || []),
+		]).sort((a, b) => b.at - a.at)
+		return toTimeline(entries, expandedGroups.value, stageColor)
+	})
 
 	// A brief's Requirements button: the card's own version, read only, as the customer sees it.
 	const requirementsOpen = ref(false)
@@ -262,11 +284,15 @@ export default function setup(context) {
 	watch(
 		leadId,
 		() => {
-			tab.value = "messages"
+			tab.value = "activity"
 			sideOpen.value = false
 			conversation.resetDraft()
-			noteDraft.value = ""
-			noteOpen.value = false
+			teamNotes.closeNote()
+			// A dialog left open would save to the record now on screen.
+			followUps.closeFollowUp()
+			followUps.closeMeeting()
+			// The last lead goes, so the next one shows as loading.
+			data.value = null
 			loading.value = true
 			load()
 		},
@@ -292,15 +318,31 @@ export default function setup(context) {
 		lead,
 		loading,
 		closed,
-		crumb: computed(() => lead.value?.title || (loading.value ? "" : "Not found")),
+		crumb: computed(() => lead.value?.title || (loading.value ? "" : loadFailed.value ? "Lead" : "Not found")),
+		missingTitle: computed(() => (loadFailed.value ? "Couldn't load this lead" : "This lead isn't in your list")),
+		missingActionLabel: computed(() => (loadFailed.value ? "Try again" : "All leads")),
+		missingAction: () => (loadFailed.value ? retry() : context.router.push("/leads")),
+		retrying,
 		ownerName: computed(() => nameOf(lead.value?.owner) || "Assign"),
 		hasOwner: computed(() => Boolean(lead.value?.owner)),
 		ownerValue: computed(() => lead.value?.owner || "none"),
-		ownerMenu: computed(() => ownerChoices.value.map((o) => ({ label: o.label, onClick: () => setOwner(o.value) }))),
-		stageMenu: STAGE_OPTIONS.map((o) => ({ label: o.label, onClick: () => setStage(o.value) })),
+		// Unassigned takes the owner off, so it's only there when the lead has one.
+		ownerMenu: computed(() =>
+			ownerChoices.value
+				.filter((o) => o.value !== "none" || lead.value?.owner)
+				.map(withOwnerIcon)
+				.map((o) => ({ label: o.label, icon: o.icon, selected: o.value === lead.value?.owner, onClick: () => setOwner(o.value) })),
+		),
+		stageMenu: computed(() =>
+			STAGE_OPTIONS.map((o) => ({ label: o.label, icon: dotIcon(stageColor(o.value)), selected: o.value === lead.value?.stage, onClick: () => setStage(o.value) })),
+		),
+		stageColor: computed(() => stageColor(lead.value?.stage)),
 		stageOptions: STAGE_OPTIONS,
 		ownerOptions: ownerChoices,
 		probabilityOptions: PROBABILITY_OPTIONS,
+		scopeOptions: SCOPE_OPTIONS,
+		setScope,
+		setPacks,
 		setStage,
 		setOwner,
 		setProbability,
@@ -310,27 +352,21 @@ export default function setup(context) {
 		inviteCrmOwner,
 		tab,
 		tabs: TABS,
+		leadData,
+		lastSaved,
+		saveData,
+		undoData,
 		sideOpen,
 		openSide,
 		closeSide,
 		companyLabel: computed(() => lead.value?.company?.name || data.value?.company || ""),
 		...conversation,
-		followUps: computed(() => toFollowUpRows(data.value?.follow_ups || [])),
-		followUpOpen,
-		followUpForm,
-		followUpModes: FOLLOW_UP_MODES,
-		startFollowUp,
-		saveFollowUp,
-		closeFollowUp: () => (followUpOpen.value = false),
-		activity: computed(() => activityRows(toActivityEntries(data.value?.activity || []), expandedGroups.value)),
+		// after the conversation, whose message box schedules with the same dialog
+		...followUps,
+		activity,
 		toggleGroup,
-		noteDraft,
-		noteOpen,
-		savingNote,
-		notes,
-		openNote,
-		closeNote: () => (noteOpen.value = false),
-		addNote,
+		openFollowUps,
+		...teamNotes,
 		openSections,
 		toggleSection,
 		companyRows: computed(() => (lead.value ? companyRows(lead.value.companyFacts) : [])),
@@ -338,10 +374,9 @@ export default function setup(context) {
 		emailTooltip: computed(() => `Email ${lead.value?.company?.contact || ""}`),
 		copyLink: () => copyText(window.location.href, toast, "Link copied"),
 		lostOpen,
-		lostReason,
-		reasonOptions: REASON_OPTIONS,
+		lostReasons: REASON_OPTIONS,
 		confirmLost,
-		closeLost: () => (lostOpen.value = false),
+		focusStage,
 	}
 }
 
@@ -351,7 +386,11 @@ function toLead(lead) {
 		id: lead.name,
 		title: leadTitle(lead),
 		project: lead.project_name,
-		projectRows: lead.project_rows,
+		// A list of apps shows its first with "+N", like Industry.
+		projectRows: lead.project_rows.map(([label, value]) => {
+			const { first, more, rest } = firstAndMore([value].flat())
+			return { label, value: first, more, rest }
+		}),
 		companyFacts: lead.company_facts,
 		requirementCard: lead.requirement_card,
 		stage: lead.stage,
@@ -359,6 +398,7 @@ function toLead(lead) {
 		lostReason: lead.declined_reason || lead.lost_reason,
 		lostNote: lead.declined_note,
 		probability: lead.probability || "",
+		scope: lead.details.project_scope || "",
 		owner: lead.owner || "",
 		requirements: lead.requirements.map((requirement) => ({
 			id: requirement.name,

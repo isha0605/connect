@@ -26,17 +26,17 @@ def partner_page_for_thread(thread):
 
 
 @frappe.whitelist(methods=["POST"])
-def update_lead(name, stage=None, owner=None, probability=None, lost_reason=None):
+def update_lead(name, stage=None, owner=None, probability=None, lost_reason=None, details=None):
 	from connect.customer.doctype.project_quote.leads import update_lead
 
-	return update_lead(name, stage, owner, probability, lost_reason)
+	return update_lead(name, stage, owner, probability, lost_reason, details)
 
 
 @frappe.whitelist(methods=["POST"])
-def add_lead_note(name, content):
+def add_lead_note(name, title, content=""):
 	from connect.customer.doctype.project_quote.leads import add_lead_note
 
-	return add_lead_note(name, content)
+	return add_lead_note(name, title, content)
 
 
 @frappe.whitelist(methods=["POST"])

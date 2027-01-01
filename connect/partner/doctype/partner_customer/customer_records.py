@@ -8,14 +8,41 @@ import frappe
 from frappe import _
 from frappe.utils import get_datetime, strip_html
 
+from connect.partner.doctype.partner_customer.details import picked_packs
 from connect.starter_packs.doctype.starter_pack_order.starter_pack_order import site_datetime
 
 # The changes Frappe's Version history records that the Activity tab shows, by DocType.
 TRACKED_FIELDS = {
-	"Partner Lead": {"stage": "Stage", "assigned_to": "Assigned to", "probability": "Probability"},
+	"Partner Lead": {
+		"stage": "stage",
+		"assigned_to": "assignee",
+		"probability": "probability",
+		"project_scope": "scope",
+		"users": "expected users",
+		"website": "website",
+		"state": "state",
+		"annual_revenue": "company annual revenue",
+		"company_description": "company description",
+	},
 	# A lead's history from when each brief was its own lead.
-	"Project Quote": {"lead_stage": "Stage", "lead_owner": "Assigned to", "probability": "Probability"},
-	"Partner Customer": {"stage": "Stage", "assigned_to": "Assigned to"},
+	"Project Quote": {"lead_stage": "stage", "lead_owner": "assignee", "probability": "probability"},
+	"Partner Customer": {
+		"stage": "stage",
+		"assigned_to": "assignee",
+		"project_scope": "scope",
+		"deal_value": "deal value",
+		"users": "users",
+		"hosting": "hosting",
+		"hosting_cost": "hosting cost per month",
+		"not_on_cloud_reason": "reason for not using Frappe Cloud",
+		"site_url": "site URL",
+		"server_name": "server name",
+		"cloud_email": "customer's Frappe Cloud email",
+		"website": "website",
+		"state": "state",
+		"annual_revenue": "company annual revenue",
+		"company_description": "company description",
+	},
 }
 USER_FIELDS = ("lead_owner", "assigned_to")
 
@@ -25,23 +52,35 @@ def notes_of(partner: str, customer: str) -> list[dict]:
 	rows = frappe.get_all(
 		"Partner Note",
 		filters={"partner": partner, "customer": customer},
-		fields=["name", "content", "owner", "creation"],
+		fields=["name", "title", "content", "pinned", "owner", "creation"],
 		order_by="creation desc",
 	)
 	names = _user_names({row.owner for row in rows})
 	return [
-		{"id": row.name, "text": row.content, "by": row.owner, "by_name": names.get(row.owner), "at": row.creation}
+		{
+			"id": row.name,
+			"title": row.title,
+			"text": row.content or "",
+			"pinned": row.pinned,
+			"by": row.owner,
+			"by_name": names.get(row.owner) or row.owner,
+			"at": row.creation,
+		}
 		for row in rows
 	]
 
 
-def add_note(partner: str, customer: str, content: str, quote: str | None = None) -> None:
-	content = (content or "").strip()
-	if not content:
-		frappe.throw(_("Write a note first."))
+def note_values(title: str, content: str) -> dict:
+	title = (title or "").strip()
+	if not title:
+		frappe.throw(_("Give the note a title."))
+	return {"title": title, "content": (content or "").strip()}
+
+
+def add_note(partner: str, customer: str, title: str, content: str, quote: str | None = None) -> None:
 	# Only the partner's team works with these records; callers have checked the user is on it.
 	frappe.get_doc(
-		{"doctype": "Partner Note", "partner": partner, "customer": customer, "content": content, "quote": quote}
+		{"doctype": "Partner Note", "partner": partner, "customer": customer, "quote": quote, **note_values(title, content)}
 	).insert(ignore_permissions=True)
 
 
@@ -51,7 +90,7 @@ def follow_ups_of(partner: str, customer: str) -> list[dict]:
 		filters={"partner": partner, "customer": customer},
 		fields=[
 			"name", "followed_up_on", "mode", "spoke_to", "notes", "owner", "quote", "creation",
-			"title", "meeting_link", "duration_minutes",
+			"title", "meeting_link", "duration_minutes", "send_invite", "done",
 		],
 		order_by="followed_up_on desc",
 	)
@@ -69,32 +108,46 @@ def follow_ups_of(partner: str, customer: str) -> list[dict]:
 			"title": row.title,
 			"meeting_link": row.meeting_link,
 			"duration_minutes": row.duration_minutes,
+			"send_invite": row.send_invite,
+			"done": row.done,
 			"logged_at": row.creation,
 		}
 		for row in rows
 	]
 
 
+def follow_up_values(values: dict) -> dict:
+	"""What the follow-up and meeting dialogs send, as stored. Only what was sent is returned."""
+	cleaned = {
+		field: (values[field] or "").strip()
+		for field in ("spoke_to", "notes", "title", "meeting_link")
+		if field in values
+	}
+	if values.get("followed_up_on"):
+		cleaned["followed_up_on"] = site_datetime(values["followed_up_on"])
+	if values.get("mode"):
+		cleaned["mode"] = values["mode"]
+	for field in ("duration_minutes", "done"):
+		if field in values:
+			cleaned[field] = frappe.utils.cint(values[field])
+	return cleaned
+
+
 def log_follow_up(
 	partner: str, customer: str, values: dict, quote: str | None = None, thread: str | None = None
 ) -> None:
 	"""Logs a follow-up from the dialog: when, how (Call, Demo, Email, Meeting), who picked up,
-	notes. With a meeting link it is an invite to a meeting still to come, posted in `thread`."""
-	values = frappe._dict(values or {})
+	notes. One with a duration is a meeting; with `send_invite` it is posted in `thread` too."""
+	invite = frappe.utils.cint(values.get("send_invite"))
 	frappe.get_doc(
 		{
 			"doctype": "Partner Follow Up",
 			"partner": partner,
 			"customer": customer,
-			"followed_up_on": site_datetime(values.followed_up_on),
-			"mode": values.mode,
-			"spoke_to": (values.spoke_to or "").strip(),
-			"notes": (values.notes or "").strip(),
 			"quote": quote,
-			"title": (values.title or "").strip(),
-			"meeting_link": (values.meeting_link or "").strip(),
-			"duration_minutes": frappe.utils.cint(values.duration_minutes),
-			"thread": thread,
+			"send_invite": invite,
+			"thread": thread if invite else None,
+			**follow_up_values(values),
 		}
 	).insert(ignore_permissions=True)
 
@@ -113,16 +166,17 @@ def file_records(partner: str, customer: str) -> dict[str, list[str]]:
 
 
 def activity_of(
-	records: dict[str, list[str]], briefs: list[dict], follow_ups: list[dict], files: dict[str, list[str]] | None = None
+	records: dict[str, list[str]], briefs: list[dict], files: dict[str, list[str]] | None = None
 ) -> list[dict]:
-	"""The Activity tab, newest first: each brief arriving, the changes Frappe recorded on the
-	`records` ({DocType: [names]}), and the follow-ups logged."""
+	"""The record's own history, newest first: each brief arriving, the changes Frappe recorded
+	on the `records` ({DocType: [names]}), and files. The page adds follow-ups and notes."""
 	entries = [
 		{
 			"id": f"brief-{brief['name']}",
 			"at": brief["at"],
 			"by": brief["by"],
 			"kind": "created",
+			"icon": "lucide-zap",
 			# On a customer's page there are several briefs, so each says which.
 			"text": _("sent the brief “{0}”").format(brief["project_name"]) if brief.get("project_name") else _("sent this brief"),
 		}
@@ -131,17 +185,6 @@ def activity_of(
 	for doctype, names in records.items():
 		entries += _changes(doctype, names)
 	entries += _file_entries(files or {})
-	entries += [
-		{
-			"id": f"follow-up-{row['id']}",
-			# A meeting's own time is still to come; the entry is for scheduling it.
-			"at": row["logged_at"] if row["meeting_link"] else row["at"],
-			"by": row["by_name"] or row["by"],
-			"kind": "note",
-			"text": _follow_up_text(row),
-		}
-		for row in follow_ups
-	]
 	return sorted(entries, key=lambda entry: get_datetime(entry["at"]), reverse=True)
 
 
@@ -210,7 +253,7 @@ def _changes(doctype: str, names: list[str]) -> list[dict]:
 	versions = frappe.get_all(
 		"Version",
 		filters={"ref_doctype": doctype, "docname": ["in", names]},
-		fields=["name", "owner", "creation", "data"],
+		fields=["name", "owner", "creation", "data", "docname"],
 		order_by="creation asc",
 	)
 	changes = [
@@ -219,41 +262,88 @@ def _changes(doctype: str, names: list[str]) -> list[dict]:
 		for field, before, after in (frappe.parse_json(version.data) or {}).get("changed", [])
 		if field in tracked
 	]
+	reasons = {
+		version.name: after
+		for version in versions
+		for field, before, after in (frappe.parse_json(version.data) or {}).get("changed", [])
+		if field == "lost_reason" and after
+	}
 	users = set()
 	for version, field, before, after in changes:
 		users.add(version.owner)
 		if field in USER_FIELDS:
 			users.update((before, after))
 	names_by_user = _user_names(users)
-	return [entry for change in changes for entry in _change_entries(change, tracked, names_by_user)]
+	entries = [
+		entry
+		for change in changes
+		for entry in _change_entries(change, tracked, names_by_user, reasons.get(change[0].name))
+	]
+	if doctype != "Project Quote":
+		entries += [entry for name in names for entry in _pack_changes(doctype, name, versions)]
+	return entries
 
 
-def _change_entries(change, tracked: dict, names: dict) -> list[dict]:
+def _pack_changes(doctype: str, name: str, versions: list) -> list[dict]:
+	"""Each change to a lead's or customer's Starter Packs, as the list before and after it. Frappe records
+	only the rows added and removed, so the lists are worked back from the packs picked now."""
+	changes = []
+	after = set(picked_packs(doctype, name))
+	for version in reversed([version for version in versions if version.docname == name]):
+		data = frappe.parse_json(version.data) or {}
+		added, removed = (
+			{row["starter_pack"] for field, row in data.get(key, []) if field == "starter_packs"}
+			for key in ("added", "removed")
+		)
+		if added or removed:
+			before = (after - added) | removed
+			changes.append((version, before, after))
+			after = before
+	if not changes:
+		return []
+
+	# In the catalog's order, as the page lists them.
+	packs = frappe.get_all("Starter Pack", fields=["name", "pack_name"], order_by="creation asc")
+	shown = lambda keys: ", ".join(pack.pack_name for pack in packs if pack.name in keys) or _("not set")
+	users = _user_names({version.owner for version, *_rest in changes})
+	return [
+		{
+			"id": f"{version.name}-packs",
+			"at": version.creation,
+			"by": users.get(version.owner) or version.owner,
+			"kind": "change",
+			"field": "Starter Packs",
+			"from": shown(before),
+			"to": shown(after),
+		}
+		for version, before, after in changes
+	]
+
+
+def _change_entries(change, tracked: dict, names: dict, lost_reason: str | None) -> list[dict]:
 	version, field, before, after = change
 	shown = (lambda value: names.get(value) or value) if field in USER_FIELDS else (lambda value: value)
 	# Only the CRM's owner webhook changes a lead without a login.
 	by = _("CRM") if version.owner == "Guest" else names.get(version.owner) or version.owner
+	unset = _("Unassigned") if field in USER_FIELDS else _("not set")
+	if field == "company_description":
+		# Frappe records a multi-line text with its line breaks as HTML.
+		before, after = (str(value or "").replace("<br>", "\n") for value in (before, after))
 	entry = {
 		"id": f"{version.name}-{field}",
 		"at": version.creation,
 		"by": by,
 		"kind": "change",
 		"field": tracked[field],
-		"from": shown(before) or _("Not set"),
-		"to": shown(after) or _("Not set"),
+		"from": shown(before) or unset,
+		"to": shown(after) or unset,
 	}
+	if field in ("stage", "lead_stage") and after == "Lost" and lost_reason:
+		entry["note"] = lost_reason
 	if field in ("stage", "lead_stage") and after == "Won":
-		return [entry, {**entry, "id": f"{version.name}-converted", "kind": "note", "text": _("converted the lead to a deal")}]
+		converted = {"id": f"{version.name}-converted", "kind": "note", "icon": "lucide-zap", "text": _("converted the lead to a deal")}
+		return [entry, {**entry, **converted}]
 	return [entry]
-
-
-def _follow_up_text(row: dict) -> str:
-	if row.get("meeting_link"):
-		return _("scheduled the meeting “{0}”").format(row["title"])
-	mode = (row["mode"] or "").lower()
-	if row["spoke_to"]:
-		return _("logged a {0} with {1}").format(mode, row["spoke_to"])
-	return _("logged a {0}").format(mode)
 
 
 def _user_names(users: set[str]) -> dict:

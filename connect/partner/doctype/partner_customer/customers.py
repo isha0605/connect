@@ -17,6 +17,7 @@ from connect.partner.doctype.partner_customer.customer_records import (
 	notes_of,
 )
 from connect.partner.doctype.connect_partner_member.connect_partner_member import CUSTOMER_ACCESS
+from connect.partner.doctype.partner_customer.details import details_of, set_details
 from connect.permissions import _check_can_write, _my_partner_with_access
 
 
@@ -57,9 +58,10 @@ def get_customer(name: str) -> dict:
 		"team": partner_team(row.partner, CUSTOMER_ACCESS),
 		"customer": {
 			**_customer_dict(row, customer_billing([row])[row.name]),
+			"details": details_of(row.name),
 			"notes": notes_of(row.partner, row.customer),
 			"follow_ups": follow_ups,
-			"activity": activity_of(records, briefs, follow_ups, file_records(row.partner, row.customer)),
+			"activity": activity_of(records, briefs, file_records(row.partner, row.customer)),
 			**_conversation(row, threads, quotes),
 		},
 	}
@@ -78,7 +80,7 @@ def _conversation(row, threads: list[str], quotes: list) -> dict:
 	}
 
 
-def update_customer(name: str, stage=None, assigned_to=None) -> dict:
+def update_customer(name: str, stage=None, assigned_to=None, details=None) -> dict:
 	"""Sets what the team changed. A None value is left as it is; an empty owner unassigns.
 	Moving a customer awaiting approval to Onboarding approves the link."""
 	row = _get_customer_row(name)
@@ -87,25 +89,27 @@ def update_customer(name: str, stage=None, assigned_to=None) -> dict:
 		doc.stage = stage
 	if assigned_to is not None:
 		doc.assigned_to = assigned_to or None
+	if details is not None:
+		set_details(doc, frappe.parse_json(details))
 	# Partner Customer is a system DocType; _get_customer_row checked this user works with it.
 	# Activity is read from the Version history, so it's recorded even where Frappe would skip it.
 	doc.save(ignore_permissions=True, ignore_version=False)
 	return {"stage": doc.stage, "assigned_to": doc.assigned_to}
 
 
-def add_customer_note(name: str, content: str) -> list[dict]:
+def add_customer_note(name: str, title: str, content: str = "") -> list[dict]:
 	row = _get_customer_row(name)
-	add_note(row.partner, row.customer, content)
+	add_note(row.partner, row.customer, title, content)
 	return notes_of(row.partner, row.customer)
 
 
 def log_customer_follow_up(name: str, values: dict) -> dict:
-	"""Logs a follow-up on the customer, or with a meeting link, invites them to a meeting in
+	"""Logs a follow-up on the customer, or with `send_invite`, invites them to a meeting in
 	their thread."""
 	row = _get_customer_row(name)
 	values = frappe.parse_json(values)
 	thread = None
-	if values.get("meeting_link"):
+	if frappe.utils.cint(values.get("send_invite")):
 		thread = _thread_to_invite_in(row)
 	log_follow_up(row.partner, row.customer, values, thread=thread)
 	return get_customer(name)["customer"]

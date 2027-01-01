@@ -11,11 +11,13 @@
   "mode",
   "spoke_to",
   "notes",
+  "done",
   "quote",
   "meeting_section",
   "title",
   "meeting_link",
   "duration_minutes",
+  "send_invite",
   "thread",
   "message"
  ],
@@ -65,6 +67,13 @@
    "label": "Notes"
   },
   {
+   "fieldname": "done",
+   "fieldtype": "Check",
+   "label": "Done",
+   "default": "0",
+   "depends_on": "eval:doc.duration_minutes"
+  },
+  {
    "fieldname": "quote",
    "fieldtype": "Link",
    "label": "Lead",
@@ -76,7 +85,7 @@
    "fieldname": "meeting_section",
    "fieldtype": "Section Break",
    "label": "Meeting",
-   "depends_on": "eval:doc.meeting_link",
+   "depends_on": "eval:doc.duration_minutes",
    "collapsible": 0
   },
   {
@@ -96,6 +105,13 @@
    "label": "Duration (minutes)"
   },
   {
+   "fieldname": "send_invite",
+   "fieldtype": "Check",
+   "label": "Customer Invited",
+   "default": "0",
+   "read_only": 1
+  },
+  {
    "fieldname": "thread",
    "fieldtype": "Link",
    "options": "Connect Thread",
@@ -113,7 +129,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-22 12:00:00.000000",
+ "modified": "2026-12-30 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Partner",
  "name": "Partner Follow Up",

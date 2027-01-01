@@ -22,13 +22,19 @@ export function currencySymbol(currency = DEFAULT_CURRENCY) {
 	return parts.find((part) => part.type === "currency")?.value || currency
 }
 
+// Paise or cents show only when there are some.
+function fractionDigits(amount) {
+	const digits = Math.round((amount || 0) * 100) % 100 ? 2 : 0
+	return { minimumFractionDigits: digits, maximumFractionDigits: digits }
+}
+
 // An amount grouped as the currency writes it, with no symbol: 50,000 or 5,00,000. For a price field.
 export function formatAmount(amount, currency = DEFAULT_CURRENCY) {
-	return new Intl.NumberFormat(localeOf(currency), { maximumFractionDigits: 0 }).format(amount || 0)
+	return new Intl.NumberFormat(localeOf(currency), fractionDigits(amount)).format(amount || 0)
 }
 
 export function formatMoney(amount, currency = DEFAULT_CURRENCY) {
-	const format = new Intl.NumberFormat(localeOf(currency), { style: "currency", currency, maximumFractionDigits: 0 })
+	const format = new Intl.NumberFormat(localeOf(currency), { style: "currency", currency, ...fractionDigits(amount) })
 	return format.format(amount || 0)
 }
 
@@ -51,6 +57,9 @@ function convert(amount, from, to) {
 	if (from === "INR" && to === "USD") return Math.round(amount / INR_PER_USD)
 	return null
 }
+
+// For sorting amounts in different currencies, never for showing one.
+export const inRupees = (amount, currency) => convert(amount, currency, "INR") ?? amount
 
 const OTHER_CURRENCY = { INR: "USD", USD: "INR" }
 

@@ -1,10 +1,10 @@
-// One deal, the same shape as a lead: tabs (Activity, Follow-ups, Notes) and a docked panel of
+// One deal, the same shape as a lead: tabs (Activity, Data, Follow-ups, Notes) and a docked panel of
 // facts on the right. Messages is copied from the lead but hidden until messaging returns.
 // Reads a sample deal until the Deal record lands (issue 1): every change stays in the page.
 
-import { computed, onScopeDispose, nextTick, ref, watch } from "vue"
+import { computed, markRaw, onScopeDispose, nextTick, ref, watch } from "vue"
 import { FILES_CHANGED } from "@app/utils/recordAttachments"
-import { dialog, toast } from "frappe-ui"
+import { toast } from "frappe-ui"
 import {
 	DEAL_HELP_TYPES,
 	DEAL_LOST_REASONS,
@@ -12,31 +12,32 @@ import {
 	IMPLEMENTATIONS,
 	dealStageColor,
 	stageDot,
-	toDealActivity,
 	firstAndMore,
-	followUpActivity,
-	noteActivity,
 	getDeal,
 	isDealClosed,
 	lostReasonLabel,
 } from "@app/utils/partnerDeals"
 import { PROBABILITY, ownerOptions } from "@app/utils/partnerLeads"
 import {
-	clockOrDate,
 	copyText,
 	toActivityEntries,
-	toTime,
 } from "@app/utils/partnerRecords"
-import { useDealFollowUps } from "@app/utils/dealFollowUps"
+import { STAGES_WITH_HOSTING, useDealData } from "@app/utils/dealData"
+import { useFollowUps } from "@app/utils/followUps"
+import { useTeamNotes } from "@app/utils/teamNotes"
+import { followUpActivity, noteActivity, toTimeline } from "@app/utils/partnerTimeline"
+import { localStores } from "@app/utils/localStores"
 import { useConversation } from "@app/utils/partnerConversation"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
 import { withOwnerIcon } from "@app/utils/listFilters"
+import DetailsIcon from "@app/studio_components/DetailsIcon.vue"
 
 // Messaging comes back in the next release; until then the deal has no Messages tab.
 const SHOW_MESSAGES = false
 const TABS = [
 	{ value: "activity", label: "Activity", iconLeft: "lucide-sparkle" },
+	{ value: "data", label: "Data", iconLeft: markRaw(DetailsIcon) },
 	{ value: "followups", label: "Follow-ups", iconLeft: "lucide-phone" },
 	{ value: "attachments", label: "Attachments", iconLeft: "lucide-paperclip" },
 	{ value: "notes", label: "Notes", iconLeft: "lucide-file-text" },
@@ -72,7 +73,7 @@ export default function setup(context) {
 			me.value = result.me
 			loadFailed.value = false
 			openLinkedTab()
-			openLinkedNote()
+			teamNotes.openLinkedNote(context.router.currentRoute.value.query.note)
 		} catch (error) {
 			if (isStale()) return
 			data.value = null
@@ -106,8 +107,10 @@ export default function setup(context) {
 
 	// ── Changes ─────────────────────────────────────────────────────────────
 	// Each change is kept on the sample deal and logged in its Activity, as the server will.
+	let logged = 0
 	function logActivity(entry) {
-		const id = `local-${Date.now()}`
+		// One save can log several entries in the same millisecond.
+		const id = `local-${Date.now()}-${logged++}`
 		data.value = { ...data.value, activity: [{ id, by: myName.value, at: new Date().toISOString(), ...entry }, ...data.value.activity] }
 	}
 
@@ -124,7 +127,7 @@ export default function setup(context) {
 	function setPacks(packs) {
 		const from = packNames(deal.value.packs)
 		data.value = { ...data.value, packs }
-		logActivity({ kind: "change", field: "packs", from: from || "not set", to: packNames(packs) || "not set" })
+		logActivity({ kind: "change", field: "Starter Packs", from: from || "not set", to: packNames(packs) || "not set" })
 	}
 
 	const lostOpen = ref(false)
@@ -135,15 +138,33 @@ export default function setup(context) {
 			lostOpen.value = true
 			return
 		}
-		change("stage", "stage", stage, `Moved to ${stage}`)
+		if (STAGES_WITH_HOSTING.includes(stage)) {
+			stageMove.value = stage
+			stageMoveOpen.value = true
+			return
+		}
+		change("stage", "stage", stage, "Stage updated")
+	}
+
+	const { dealData, lastSaved, saveData, undoData, resetUndo } = useDealData({ data, logActivity })
+	const stageMoveOpen = ref(false)
+	const stageMove = ref("")
+
+	async function confirmStageMove({ dealValue, hosting, hostingReason, hostingReasonNote, hostingCost, notOnCloudReason, expectedClose }) {
+		await saveData({ deal_value: dealValue, hosting, hosting_cost: hostingCost, not_on_cloud_reason: notOnCloudReason, expected_close: expectedClose })
+		data.value = { ...data.value, hosting_reason: hostingReason, hosting_reason_note: hostingReasonNote }
+		resetUndo()
+		change("stage", "stage", stageMove.value, "Stage updated")
+		stageMoveOpen.value = false
 	}
 
 	// The dialog opens from a menu item that is gone by the time it closes, so focus would be lost.
 	const focusStage = () => document.querySelector('[data-component-id="de-stage-dot"]')?.closest("button")?.focus()
 
 	function confirmLost({ reason, note }) {
-		data.value = { ...data.value, lost_reason: reason, lost_note: note }
-		change("stage", "stage", "Lost")
+		const from = data.value.stage
+		data.value = { ...data.value, stage: "Lost", lost_reason: reason, lost_note: note }
+		logActivity({ kind: "change", field: "stage", from, to: "Lost", note: [lostReasonLabel(reason), note].filter(Boolean).join(" · ") })
 		lostOpen.value = false
 		toast.success("Marked as lost")
 	}
@@ -196,18 +217,18 @@ export default function setup(context) {
 		toast,
 		record: data,
 		reload: load,
-		followUpMethod: "",
 		me,
 		socket: context.socket,
 	})
 
 	// ── Follow-ups and activity ─────────────────────────────────────────────
-	const followUps = useDealFollowUps({ data, myName, contact: computed(() => deal.value?.contact || {}) })
+	const stores = localStores({ data, myName })
+	const followUps = useFollowUps({ data, closed, contact: computed(() => deal.value?.contact || {}), store: stores.followUps })
 
 	const activityEntries = computed(() =>
 		toActivityEntries([
 			...(data.value?.activity || []),
-			...followUpActivity(data.value?.follow_ups || []),
+			...followUpActivity(data.value?.follow_ups || [], closed.value),
 			...noteActivity(data.value?.notes || []),
 		]).sort((a, b) => b.at - a.at),
 	)
@@ -217,91 +238,7 @@ export default function setup(context) {
 	}
 
 	// ── Notes: the team's own about this customer, as Frappe CRM's note cards ──
-	const noteOpen = ref(false)
-	const noteEditing = ref("")
-	const noteTitle = ref("")
-	const noteDraft = ref("")
-
-	const notes = computed(() =>
-		[...(data.value?.notes || [])]
-			.sort((a, b) => Number(b.pinned) - Number(a.pinned) || toTime(b.at) - toTime(a.at))
-			.map((note) => ({
-				...note,
-				byName: note.by_name,
-				time: clockOrDate(toTime(note.at)),
-				pinnedText: "Pinned",
-				menu: noteMenu(note),
-			})),
-	)
-
-	function noteMenu(note) {
-		return [
-			{ label: "Edit", icon: "lucide-pencil", onClick: () => openNoteCard(note) },
-			{ label: note.pinned ? "Unpin" : "Pin to top", icon: note.pinned ? "lucide-pin-off" : "lucide-pin", onClick: () => togglePin(note) },
-			{ label: "Copy link", icon: "lucide-link", onClick: () => copyText(noteLink(note), toast, "Link copied") },
-			{ label: "Delete", icon: "lucide-trash-2", onClick: () => deleteNote(note) },
-		]
-	}
-
-	const noteLink = (note) => `${window.location.origin}${window.location.pathname}?note=${note.id}`
-
-	function openNote() {
-		noteEditing.value = ""
-		noteTitle.value = ""
-		noteDraft.value = ""
-		noteOpen.value = true
-	}
-
-	function openNoteCard(note) {
-		noteEditing.value = note.id
-		noteTitle.value = note.title
-		noteDraft.value = note.text
-		noteOpen.value = true
-	}
-
-	// A copied note link opens that note.
-	function openLinkedNote() {
-		const id = context.router.currentRoute.value.query.note
-		const note = data.value?.notes.find((row) => row.id === id)
-		if (note) openNoteCard(note)
-	}
-
-	function updateNotes(fn) {
-		data.value = { ...data.value, notes: fn(data.value.notes) }
-	}
-
-	function saveNote() {
-		const title = noteTitle.value.trim()
-		if (!title) return
-		const text = noteDraft.value.trim()
-		if (noteEditing.value) {
-			updateNotes((rows) => rows.map((row) => (row.id === noteEditing.value ? { ...row, title, text } : row)))
-			toast.success("Note saved")
-		} else {
-			const note = { id: `local-${Date.now()}`, title, text, by_name: myName.value, at: new Date().toISOString(), pinned: false }
-			updateNotes((rows) => [note, ...rows])
-			toast.success("Note added")
-		}
-		noteOpen.value = false
-	}
-
-	function togglePin(note) {
-		updateNotes((rows) => rows.map((row) => (row.id === note.id ? { ...row, pinned: !row.pinned } : row)))
-	}
-
-	function deleteNote(note) {
-		dialog.confirm({
-			title: "Delete note?",
-			message: `"${note.title}" will be deleted for your whole team.`,
-			confirmLabel: "Delete",
-			theme: "red",
-			onConfirm: ({ close }) => {
-				updateNotes((rows) => rows.filter((row) => row.id !== note.id))
-				close()
-				toast.success("Note deleted")
-			},
-		})
-	}
+	const teamNotes = useTeamNotes({ data, store: stores.notes })
 
 	// ── Requirements ────────────────────────────────────────────────────────
 	const requirementsOpen = ref(false)
@@ -342,8 +279,10 @@ export default function setup(context) {
 			tab.value = "activity"
 			sideOpen.value = false
 			conversation.resetDraft()
-			noteOpen.value = false
+			teamNotes.closeNote()
 			helpOpen.value = false
+			stageMoveOpen.value = false
+			resetUndo()
 			// The last deal goes, so the next one shows as loading.
 			data.value = null
 			loading.value = true
@@ -387,10 +326,10 @@ export default function setup(context) {
 		setStage,
 		setOwner,
 		setProbability: (value) => value && change("probability", "probability", value, `Probability set to ${value}`),
-		setExpectedClose: (value) => change("expected_close", "expected close", value || ""),
+		setExpectedClose: (value) => saveData({ expected_close: value || "" }),
 		packOptions,
 		setPacks,
-		setImplementation: (value) => value && change("implementation", "implementation", value),
+		setImplementation: (value) => value && change("implementation", "scope", value),
 		// The CRM's owner note is the lead's; a deal has no CRM sync until issue 1.
 		crmNote: "",
 		canInviteCrmOwner: false,
@@ -410,18 +349,9 @@ export default function setup(context) {
 		...conversation,
 		// after the conversation, whose chat meeting invite these replace
 		...followUps,
-		activity: computed(() => toDealActivity(activityEntries.value, expandedGroups.value)),
+		activity: computed(() => toTimeline(activityEntries.value, expandedGroups.value, dealStageColor)),
 		toggleGroup,
-		noteOpen,
-		noteEditing,
-		noteTitle,
-		noteDraft,
-		savingNote: false,
-		notes,
-		openNote,
-		openNoteCard,
-		saveNote,
-		closeNote: () => (noteOpen.value = false),
+		...teamNotes,
 		openSections,
 		toggleSection,
 		companyRows: computed(() => deal.value?.companyRows || []),
@@ -432,27 +362,33 @@ export default function setup(context) {
 		lostReasons: DEAL_LOST_REASONS,
 		confirmLost,
 		focusStage,
+		dealData,
+		lastSaved,
+		saveData,
+		undoData,
+		stageMoveOpen,
+		stageMove,
+		confirmStageMove,
 	}
 }
 
 // The deal in the shape the page's blocks read.
 function toDeal(deal) {
 	const industry = firstAndMore(deal.industries)
+	const apps = firstAndMore(deal.apps)
 	const projectRows = [
-		{ label: "Apps", value: deal.apps.join(", ") },
+		{ label: "Apps", value: apps.first, more: apps.more, rest: apps.rest },
 		{ label: "Budget", value: deal.budget },
 	].filter((row) => row.value)
 	const companyRows = [
 		{ label: "Industry", value: industry.first, more: industry.more, rest: industry.rest },
-		{ label: "Size", value: deal.size && `${deal.size} people` },
+		{ label: "Size", value: deal.size && `${deal.size} employees` },
 		{ label: "Location", value: [deal.city, deal.country].filter(Boolean).join(", ") },
 	].filter((row) => row.value)
 	return {
 		id: deal.name,
 		title: deal.company,
 		stage: deal.stage,
-		lostReason: lostReasonLabel(deal.lost_reason),
-		lostNote: deal.lost_note,
 		probability: deal.probability || "",
 		expectedClose: deal.expected_close || "",
 		implementation: deal.implementation || "",

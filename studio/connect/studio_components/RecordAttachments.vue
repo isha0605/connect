@@ -152,12 +152,10 @@ async function remove() {
 
 <template>
 	<div ref="root" class="flex flex-1 flex-col">
-		<!-- A deal's tab headings sit higher than a lead's and a customer's. -->
-		<div class="mb-3 mt-3 flex items-center justify-between gap-3 sm:mb-4" :class="page === 'deal' ? 'sm:mt-5' : 'sm:mt-8'">
-			<h2 class="flex h-8 items-center text-2xl-semibold text-ink-gray-8">Attachments</h2>
+		<div v-if="rows.length || state.error" class="mb-3 mt-3 flex items-center justify-between gap-3 sm:mb-4 sm:mt-5">
+			<h2 class="flex h-8 items-center text-lg-semibold text-ink-gray-8">Attachments</h2>
 			<Button
 				v-if="rows.length"
-				variant="solid"
 				icon-left="lucide-paperclip"
 				label="Attach file"
 				@click="attaching = true"
