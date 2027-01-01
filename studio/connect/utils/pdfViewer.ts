@@ -12,6 +12,7 @@ const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3]
 // A page wider than this is hard to read on a wide screen, so "fit" stops here.
 const MAX_FIT_WIDTH = 960
 const SIDE_GUTTER = 48
+const PHONE_GUTTER = 16
 
 type PageSize = { width: number; height: number }
 
@@ -163,7 +164,7 @@ export function usePdfViewer(url: Ref<string>, scroller: Readonly<Ref<HTMLElemen
 
 	function measure() {
 		const width = scroller.value?.clientWidth || 0
-		fitWidth.value = Math.min(Math.max(width - SIDE_GUTTER, 0), MAX_FIT_WIDTH)
+		fitWidth.value = Math.min(Math.max(width - (window.innerWidth < 640 ? PHONE_GUTTER : SIDE_GUTTER), 0), MAX_FIT_WIDTH)
 	}
 
 	watch(scale, () => visible.forEach(renderPage))

@@ -3,6 +3,7 @@
 
 import mimetypes
 import os
+import re
 from io import BytesIO
 from urllib.parse import quote, urlsplit
 
@@ -86,18 +87,21 @@ def add_attachment(page: str, name: str) -> list[dict]:
 	return list_attachments(page, name)
 
 
-def add_link(page: str, name: str, url: str) -> list[dict]:
+def add_link(page: str, name: str, url: str, title: str = "") -> list[dict]:
 	row = _get_row(page, name)
 	# File only knows a web address by a lower-case "http".
-	scheme, colon, rest = (url or "").strip().partition(":")
-	url = f"{scheme.lower()}{colon}{rest}"
+	# Only the scheme: the rest of an address can be case-sensitive.
+	url = re.sub(r"^https?(?=:)", lambda scheme: scheme[0].lower(), (url or "").strip(), flags=re.IGNORECASE)
+	url = _with_scheme(url)
 	if not _is_web_address(url):
-		frappe.throw(_("Enter a link that starts with http:// or https://."))
+		frappe.throw(_("Enter a web address, like example.com."))
 
 	# File takes this site's own file addresses for files on disk.
 	if urlsplit(url).netloc == urlsplit(get_url()).netloc and "/files/" in urlsplit(url).path:
 		frappe.throw(_("Attach the file itself instead of a link to it."))
-	file_name = _link_name(url)
+	# File drops slashes from a name, and a typed one keeps both sides of its own.
+	title = (title or "").strip().replace("/", "-").replace("\\", "-")
+	file_name = _fitted_name(title) if title else _link_name(url)
 	# Only the partner's team works with these records; _get_row has checked the user is on it.
 	file = frappe.get_doc(
 		{
@@ -200,6 +204,15 @@ def _fitted_name(file_name: str) -> str:
 	return stem + extension
 
 
+def _with_scheme(url: str) -> str:
+	"""An address typed without "https://", such as www.example.com, is a web address."""
+	host = url.split("/")[0]
+	# An "@" there makes it an email address, not a site.
+	if re.match(r"[a-z][a-z0-9+.-]*:", url, re.IGNORECASE) or "." not in host or "@" in host:
+		return url
+	return f"https://{url}"
+
+
 def _is_web_address(url: str) -> bool:
 	try:
 		host = urlsplit(url).hostname
@@ -215,6 +228,9 @@ def _link_name(url: str) -> str:
 	address = urlsplit(url)
 	site = address.netloc.removeprefix("www.")
 	last = address.path.rstrip("/").rsplit("/", 1)[-1]
+	# Every shared document ends like this, which tells none apart.
+	if last in ("edit", "view"):
+		last = ""
 	return _fitted_name(f"{site} · {last}" if last else site)
 
 
