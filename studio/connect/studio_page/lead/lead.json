@@ -4231,6 +4231,215 @@
                   {
                    "children": [
                     {
+                     "children": [
+                      {
+                       "classes": [
+                        "flex",
+                        "min-h-7",
+                        "w-1/3",
+                        "min-w-20",
+                        "shrink-0",
+                        "items-center",
+                        "break-words",
+                        "text-ink-gray-5"
+                       ],
+                       "componentId": "le-f-scope-label",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-sm",
+                        "tag": "span",
+                        "text": "Scope"
+                       }
+                      },
+                      {
+                       "children": [
+                        {
+                         "componentEvents": {
+                          "update:modelValue": {
+                           "action": "Run Script",
+                           "event": "update:modelValue",
+                           "script": "setScope(eventArgs[0])"
+                          }
+                         },
+                         "componentId": "le-f-scope-input",
+                         "componentName": "Select",
+                         "componentProps": {
+                          "modelValue": "{{ leadData.values.project_scope }}",
+                          "options": "{{ scopeOptions }}",
+                          "placeholder": "Not set",
+                          "variant": "ghost"
+                         },
+                         "attributes": {
+                          "aria-label": "Scope"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "grid",
+                        "min-h-7",
+                        "min-w-0",
+                        "flex-1",
+                        "items-center",
+                        "text-base",
+                        "text-ink-gray-7"
+                       ],
+                       "componentId": "le-f-scope-value",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "classes": [
+                      "flex",
+                      "items-start",
+                      "gap-2",
+                      "px-3",
+                      "leading-5"
+                     ],
+                     "componentId": "le-f-scope",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div",
+                     "visibilityCondition": "!closed"
+                    },
+                    {
+                     "children": [
+                      {
+                       "classes": [
+                        "flex",
+                        "min-h-7",
+                        "w-1/3",
+                        "min-w-20",
+                        "shrink-0",
+                        "items-center",
+                        "break-words",
+                        "text-ink-gray-5"
+                       ],
+                       "componentId": "le-f-scope-read-label",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-sm",
+                        "tag": "span",
+                        "text": "Scope"
+                       }
+                      },
+                      {
+                       "children": [
+                        {
+                         "classes": [
+                          "truncate",
+                          "px-2",
+                          "text-ink-gray-7"
+                         ],
+                         "componentId": "le-f-scope-read-text",
+                         "componentName": "TextBlock",
+                         "componentProps": {
+                          "fontSize": "text-base",
+                          "tag": "span",
+                          "text": "{{ lead.scope || '\u2014' }}"
+                         }
+                        }
+                       ],
+                       "classes": [
+                        "grid",
+                        "min-h-7",
+                        "min-w-0",
+                        "flex-1",
+                        "items-center",
+                        "text-base",
+                        "text-ink-gray-7"
+                       ],
+                       "componentId": "le-f-scope-read-value",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "originalElement": "div"
+                      }
+                     ],
+                     "classes": [
+                      "flex",
+                      "items-start",
+                      "gap-2",
+                      "px-3",
+                      "leading-5"
+                     ],
+                     "componentId": "le-f-scope-read",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div",
+                     "visibilityCondition": "closed"
+                    },
+                    {
+                     "componentId": "le-f-packs",
+                     "componentName": "container",
+                     "componentProps": {},
+                     "originalElement": "div",
+                     "classes": [
+                      "flex",
+                      "items-start",
+                      "gap-2",
+                      "px-3",
+                      "leading-5"
+                     ],
+                     "children": [
+                      {
+                       "componentId": "le-f-packs-label",
+                       "componentName": "TextBlock",
+                       "componentProps": {
+                        "fontSize": "text-sm",
+                        "tag": "span",
+                        "text": "Packs"
+                       },
+                       "classes": [
+                        "flex",
+                        "min-h-7",
+                        "w-1/3",
+                        "min-w-20",
+                        "shrink-0",
+                        "items-center",
+                        "break-words",
+                        "text-ink-gray-5"
+                       ]
+                      },
+                      {
+                       "componentId": "le-f-packs-value",
+                       "componentName": "container",
+                       "componentProps": {},
+                       "originalElement": "div",
+                       "classes": [
+                        "grid",
+                        "min-h-7",
+                        "min-w-0",
+                        "flex-1",
+                        "items-center",
+                        "text-base",
+                        "text-ink-gray-7"
+                       ],
+                       "children": [
+                        {
+                         "blockName": "PacksSelect",
+                         "componentId": "le-f-packs-input",
+                         "componentName": "PacksSelect",
+                         "isCustomVueComponent": true,
+                         "componentSlots": {},
+                         "componentProps": {
+                          "modelValue": "{{ leadData.values.starter_packs }}",
+                          "options": "{{ leadData.packOptions }}",
+                          "readonly": "{{ closed }}"
+                         },
+                         "componentEvents": {
+                          "update:modelValue": {
+                           "action": "Run Script",
+                           "event": "update:modelValue",
+                           "script": "setPacks(eventArgs[0])"
+                          }
+                         }
+                        }
+                       ]
+                      }
+                     ],
+                     "visibilityCondition": "leadData.values.project_scope === 'Starter Pack'"
+                    },
+                    {
                      "baseStyles": {
                       "flexWrap": "nowrap",
                       "gap": "8px"
@@ -4492,8 +4701,7 @@
                  "componentId": "le-sec-project",
                  "componentName": "container",
                  "componentProps": {},
-                 "originalElement": "div",
-                 "visibilityCondition": "(lead.projectRows || []).length || lead.requirementCard"
+                 "originalElement": "div"
                 },
                 {
                  "children": [
@@ -6779,5 +6987,5 @@
  "resources": [],
  "route": "/leads/:lead_id",
  "studio_app": "connect",
- "modified": "2026-12-31 20:00:00.000000"
+ "modified": "2027-01-01 12:04:28.658774"
 }

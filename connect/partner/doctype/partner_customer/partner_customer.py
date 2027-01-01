@@ -7,7 +7,7 @@ from frappe.model.document import Document
 from frappe.utils import now_datetime
 
 from connect.partner.doctype.connect_partner_member.connect_partner_member import CUSTOMER_ACCESS
-from connect.partner.doctype.partner_customer.details import LEAD_FIELDS
+from connect.partner.doctype.partner_customer.details import LEAD_FIELDS, picked_packs
 from connect.permissions import _has_partner_access
 
 
@@ -61,6 +61,8 @@ def add_won_customer(quote) -> str:
 	lead = quote.lead and frappe.db.get_value(
 		"Partner Lead", quote.lead, ["assigned_to", *LEAD_FIELDS], as_dict=True
 	)
+	if lead:
+		lead.starter_packs = [{"starter_pack": key} for key in picked_packs("Partner Lead", quote.lead)]
 	if existing:
 		_win_back(frappe.get_doc("Partner Customer", existing), lead or {})
 		return existing
@@ -87,7 +89,7 @@ def add_won_customer(quote) -> str:
 def _win_back(record, lead: dict) -> None:
 	"""A customer hiring again: what's new on this lead fills the gaps in their record, and a
 	Live one goes back to Onboarding."""
-	gaps = {field: lead[field] for field in LEAD_FIELDS if lead.get(field) and not record.get(field)}
+	gaps = {field: lead[field] for field in (*LEAD_FIELDS, "starter_packs") if lead.get(field) and not record.get(field)}
 	record.update(gaps)
 	if record.stage == "Live":
 		record.stage = "Onboarding"

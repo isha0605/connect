@@ -20,6 +20,8 @@ import { useTeamNotes } from "@app/utils/teamNotes"
 import { followUpActivity, noteActivity, toTimeline } from "@app/utils/partnerTimeline"
 import { recordStores } from "@app/utils/recordStores"
 import { useRecordData } from "@app/utils/recordData"
+import { saveProblem } from "@app/utils/dataFields"
+import { IMPLEMENTATIONS } from "@app/utils/partnerDeals"
 import { useSidePanel } from "@app/utils/sidePanel"
 import { startTracking } from "@app/utils/tracking"
 import { useMyContext } from "@app/utils/myContext"
@@ -37,6 +39,7 @@ const TABS = [
 ]
 const STAGE_OPTIONS = PRM_STAGES.filter((stage) => stage !== "Won").map((stage) => ({ label: stage, value: stage }))
 const PROBABILITY_OPTIONS = PROBABILITY.map((p) => ({ label: p, value: p }))
+const SCOPE_OPTIONS = IMPLEMENTATIONS.map((scope) => ({ label: scope, value: scope }))
 const REASON_OPTIONS = LOST_REASONS.map((r) => ({ label: r, value: r }))
 
 export default function setup(context) {
@@ -234,6 +237,18 @@ export default function setup(context) {
 		method: "connect.api.leads.update_lead",
 	})
 
+	// Scope and packs save in the Data tab's queue: two saves at once on a record deadlock.
+	async function setScope(scope) {
+		if (!scope || scope === leadData.value.values.project_scope) return
+		try {
+			await saveData({ project_scope: scope })
+			toast.success(`Scope set to ${scope}`)
+		} catch (error) {
+			toast.error(saveProblem(error))
+		}
+	}
+	const setPacks = (starter_packs) => saveData({ starter_packs }).catch((error) => toast.error(saveProblem(error)))
+
 	const activity = computed(() => {
 		const entries = toActivityEntries([
 			...(data.value?.activity || []).map(withMoney),
@@ -324,6 +339,9 @@ export default function setup(context) {
 		stageOptions: STAGE_OPTIONS,
 		ownerOptions: ownerChoices,
 		probabilityOptions: PROBABILITY_OPTIONS,
+		scopeOptions: SCOPE_OPTIONS,
+		setScope,
+		setPacks,
 		setStage,
 		setOwner,
 		setProbability,
@@ -375,6 +393,7 @@ function toLead(lead) {
 		lostReason: lead.declined_reason || lead.lost_reason,
 		lostNote: lead.declined_note,
 		probability: lead.probability || "",
+		scope: lead.details.project_scope || "",
 		owner: lead.owner || "",
 		requirements: lead.requirements.map((requirement) => ({
 			id: requirement.name,

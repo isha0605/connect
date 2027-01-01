@@ -73,6 +73,44 @@ class TestCustomerDetails(IntegrationTestCase):
 		self.assertEqual(details["server_name"], "f1.frappe.cloud")
 		self.assertEqual(self.changes(saved, "hosting"), [("not set", "Dedicated server")])
 
+	def test_the_scope_set_on_a_lead_is_carried_to_the_customer_and_can_be_changed(self):
+		frappe.set_user(OWNER)
+		update_lead(self.lead, details=json.dumps({"project_scope": "Starter Pack"}))
+		lead = get_lead(self.lead)["lead"]
+		self.assertEqual(self.changes(lead, "scope"), [("not set", "Starter Pack")])
+
+		customer = self.hire()
+		frappe.set_user(OWNER)
+		self.assertEqual(get_customer(customer)["customer"]["details"]["project_scope"], "Starter Pack")
+
+		saved = self.save(customer, project_scope="Custom")
+		self.assertEqual(saved["details"]["project_scope"], "Custom")
+		self.assertIn(("Starter Pack", "Custom"), self.changes(saved, "scope"))
+		with self.assertRaises(frappe.ValidationError):
+			self.save(customer, project_scope="Bespoke")
+
+	def test_packs_picked_on_a_lead_are_recorded_there_and_carried_to_the_customer(self):
+		make_pack("_Test Pack A", 1000, 10)
+		frappe.set_user(OWNER)
+		update_lead(self.lead, details=json.dumps({"project_scope": "Starter Pack", "starter_packs": ["_Test Pack A"]}))
+
+		lead = get_lead(self.lead)["lead"]
+		self.assertEqual(lead["details"]["starter_packs"], [{"value": "_Test Pack A", "label": "_Test Pack A"}])
+		self.assertEqual(self.changes(lead, "Starter Packs"), [("not set", "_Test Pack A")])
+
+		customer = self.hire()
+		frappe.set_user(OWNER)
+		details = get_customer(customer)["customer"]["details"]
+		self.assertEqual([pack["value"] for pack in details["starter_packs"]], ["_Test Pack A"])
+
+		# Hiring again fills an empty list with the lead's packs.
+		self.save(customer, starter_packs=[])
+		frappe.set_user("Administrator")
+		add_won_customer(frappe.get_doc("Project Quote", self.quote))
+		frappe.set_user(OWNER)
+		details = get_customer(customer)["customer"]["details"]
+		self.assertEqual([pack["value"] for pack in details["starter_packs"]], ["_Test Pack A"])
+
 	def test_who_cannot_change_the_details(self):
 		customer = self.hire()
 		for user, error in ((OTHER_OWNER, frappe.DoesNotExistError), (MEMBER, frappe.PermissionError)):

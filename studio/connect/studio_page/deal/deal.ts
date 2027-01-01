@@ -329,7 +329,7 @@ export default function setup(context) {
 		setExpectedClose: (value) => saveData({ expected_close: value || "" }),
 		packOptions,
 		setPacks,
-		setImplementation: (value) => value && change("implementation", "implementation", value),
+		setImplementation: (value) => value && change("implementation", "scope", value),
 		// The CRM's owner note is the lead's; a deal has no CRM sync until issue 1.
 		crmNote: "",
 		canInviteCrmOwner: false,

@@ -169,7 +169,7 @@ def update_lead(name: str, stage=None, owner=None, probability=None, lost_reason
 		doc.probability = probability
 	if details is not None:
 		values = frappe.parse_json(details)
-		set_details(doc, {field: values[field] for field in LEAD_FIELDS if field in values})
+		set_details(doc, {field: values[field] for field in (*LEAD_FIELDS, "starter_packs") if field in values})
 	# Partner Lead is a system DocType; _get_lead_row has checked this user may work the lead.
 	# Activity is read from the Version history, so it's recorded even where Frappe would skip it.
 	doc.save(ignore_permissions=True, ignore_version=False)

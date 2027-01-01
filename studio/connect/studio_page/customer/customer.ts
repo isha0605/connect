@@ -26,6 +26,8 @@ import {
 import { revealLatestMessage, useConversation } from "@app/utils/partnerConversation"
 import { useFollowUps } from "@app/utils/followUps"
 import { useRecordData } from "@app/utils/recordData"
+import { saveProblem } from "@app/utils/dataFields"
+import { IMPLEMENTATIONS } from "@app/utils/partnerDeals"
 import DetailsIcon from "@app/studio_components/DetailsIcon.vue"
 import { useTeamNotes } from "@app/utils/teamNotes"
 import { followUpActivity, noteActivity, toTimeline } from "@app/utils/partnerTimeline"
@@ -216,12 +218,23 @@ export default function setup(context) {
 
 	const { recordData: customerData, lastSaved, saveData, undoData, withMoney } = useRecordData({
 		method: "connect.api.partner_customers.update_customer",
-		hasPacks: true,
 		call,
 		record,
 		name: customerId,
 		refresh: () => refresh(),
 	})
+
+	// Scope and packs save in the Data tab's queue: two saves at once on a record deadlock.
+	async function setScope(scope) {
+		if (!scope || scope === customerData.value.values.project_scope) return
+		try {
+			await saveData({ project_scope: scope })
+			toast.success(`Scope set to ${scope}`)
+		} catch (error) {
+			toast.error(saveProblem(error))
+		}
+	}
+	const setPacks = (starter_packs) => saveData({ starter_packs }).catch((error) => toast.error(saveProblem(error)))
 
 	const activity = computed(() => {
 		const entries = toActivityEntries([
@@ -239,7 +252,7 @@ export default function setup(context) {
 		closeButton: "cd-aside-close",
 		page: "cd-record",
 	})
-	const openSections = ref({ customer: true, billing: true, company: true, contact: true })
+	const openSections = ref({ customer: true, project: true, billing: true, company: true, contact: true })
 	function toggleSection(key) {
 		openSections.value = { ...openSections.value, [key]: !openSections.value[key] }
 	}
@@ -282,6 +295,9 @@ export default function setup(context) {
 		ownerValue: computed(() => customer.value?.owner || "none"),
 		setStage,
 		setOwner,
+		scopeOptions: IMPLEMENTATIONS.map((scope) => ({ label: scope, value: scope })),
+		setScope,
+		setPacks,
 		isWaiting,
 		approving,
 		approve,

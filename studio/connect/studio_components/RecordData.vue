@@ -3,7 +3,6 @@
 // text field when the partner leaves it, and that field then offers Undo beside its label.
 import { Select, TextInput, Textarea, toast } from "frappe-ui"
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue"
-import PacksSelect from "./PacksSelect.vue"
 import { blockNonNumbers, fieldProblem, parseNumber, saveProblem } from "@app/utils/dataFields"
 import { currencySymbol, formatAmount } from "@app/utils/money"
 
@@ -13,8 +12,8 @@ type Option = { label: string; value: string }
 export interface DataField {
 	key: string
 	label: string
-	kind?: "text" | "money" | "count" | "email" | "website" | "server" | "menu" | "packs" | "long"
-	// For a menu or the packs list.
+	kind?: "text" | "money" | "count" | "email" | "website" | "server" | "menu" | "long"
+	// For a menu.
 	options?: Option[]
 	placeholder?: string
 	// Shown when the field is left empty; an empty value isn't saved then.
@@ -100,7 +99,7 @@ let pending = 0
 
 // Reloading or closing the page doesn't blur the field, so what's typed in it would be lost.
 function warnBeforeLeaving(event: BeforeUnloadEvent) {
-	const isTyped = (key: string) => !["menu", "packs"].includes(fields.value[key].kind || "") && (drafts[key] || "") !== shown(key, props.values[key])
+	const isTyped = (key: string) => fields.value[key].kind !== "menu" && (drafts[key] || "") !== shown(key, props.values[key])
 	if (pending || Object.keys(fields.value).some(isTyped)) event.preventDefault()
 }
 
@@ -195,15 +194,6 @@ defineExpose({ focusField: (key: string) => inputOf(key)?.focus() })
 						:model-value="values[field.key] || null"
 						:error="errors[field.key]"
 						@update:model-value="(value) => pickMenu(field.key, String(value))"
-					/>
-					<PacksSelect
-						v-else-if="field.kind === 'packs'"
-						:label="field.label"
-						:placeholder="field.placeholder"
-						:options="field.options"
-						:model-value="values[field.key]"
-						:error="errors[field.key]"
-						@update:model-value="(value) => savePatch(field.key, value)"
 					/>
 					<Textarea
 						v-else-if="field.kind === 'long'"

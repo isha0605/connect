@@ -8,6 +8,7 @@ import { currencyOfCountry, formatMoney } from "@app/utils/money"
 // Activity by the server.
 
 const FIELDS = [
+	"project_scope",
 	"deal_value",
 	"users",
 	"hosting",
@@ -34,8 +35,8 @@ function inTime(request) {
 	return Promise.race([request, late]).finally(() => clearTimeout(timer))
 }
 
-// `method` is the record's update API; only a customer has Starter Packs.
-export function useRecordData({ call, record, name, refresh, method, hasPacks = false }) {
+// `method` is the record's update API.
+export function useRecordData({ call, record, name, refresh, method }) {
 	// The text field saved last, with what it held before: the only one that shows Undo.
 	const lastSaved = ref(null)
 	const catalog = ref([])
@@ -68,7 +69,7 @@ export function useRecordData({ call, record, name, refresh, method, hasPacks = 
 			toast.error("Couldn't load the Starter Packs. Refresh the page to try again.")
 		}
 	}
-	if (hasPacks) loadPacks()
+	loadPacks()
 
 	const currency = computed(() => currencyOfCountry(record.value?.country))
 
@@ -91,7 +92,7 @@ export function useRecordData({ call, record, name, refresh, method, hasPacks = 
 	const stateOptions = computed(() => (record.value?.country === "India" ? STATE_OPTIONS : []))
 
 	// Picked from a menu, so the old value can be picked again: no Undo.
-	const isPicked = (field) => ["starter_packs", "hosting"].includes(field) || (field === "state" && stateOptions.value.length > 0)
+	const isPicked = (field) => ["project_scope", "starter_packs", "hosting"].includes(field) || (field === "state" && stateOptions.value.length > 0)
 
 	// Shown at once: reading the record again can fail after the save went through.
 	function keep(id, patch) {

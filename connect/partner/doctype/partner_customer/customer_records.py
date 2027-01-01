@@ -8,6 +8,7 @@ import frappe
 from frappe import _
 from frappe.utils import get_datetime, strip_html
 
+from connect.partner.doctype.partner_customer.details import picked_packs
 from connect.starter_packs.doctype.starter_pack_order.starter_pack_order import site_datetime
 
 # The changes Frappe's Version history records that the Activity tab shows, by DocType.
@@ -16,6 +17,7 @@ TRACKED_FIELDS = {
 		"stage": "stage",
 		"assigned_to": "assignee",
 		"probability": "probability",
+		"project_scope": "scope",
 		"users": "expected users",
 		"website": "website",
 		"state": "state",
@@ -27,6 +29,7 @@ TRACKED_FIELDS = {
 	"Partner Customer": {
 		"stage": "stage",
 		"assigned_to": "assignee",
+		"project_scope": "scope",
 		"deal_value": "deal value",
 		"users": "users",
 		"hosting": "hosting",
@@ -250,7 +253,7 @@ def _changes(doctype: str, names: list[str]) -> list[dict]:
 	versions = frappe.get_all(
 		"Version",
 		filters={"ref_doctype": doctype, "docname": ["in", names]},
-		fields=["name", "owner", "creation", "data"],
+		fields=["name", "owner", "creation", "data", "docname"],
 		order_by="creation asc",
 	)
 	changes = [
@@ -276,20 +279,17 @@ def _changes(doctype: str, names: list[str]) -> list[dict]:
 		for change in changes
 		for entry in _change_entries(change, tracked, names_by_user, reasons.get(change[0].name))
 	]
-	if doctype == "Partner Customer":
-		entries += [entry for name in names for entry in _pack_changes(name, versions)]
+	if doctype != "Project Quote":
+		entries += [entry for name in names for entry in _pack_changes(doctype, name, versions)]
 	return entries
 
 
-def _pack_changes(name: str, versions: list) -> list[dict]:
-	"""Each change to a customer's Starter Packs, as the list before and after it. Frappe records
+def _pack_changes(doctype: str, name: str, versions: list) -> list[dict]:
+	"""Each change to a lead's or customer's Starter Packs, as the list before and after it. Frappe records
 	only the rows added and removed, so the lists are worked back from the packs picked now."""
-	picked = frappe.get_all(
-		"Partner Customer Pack", filters={"parenttype": "Partner Customer", "parent": name}, pluck="starter_pack"
-	)
 	changes = []
-	after = set(picked)
-	for version in reversed(versions):
+	after = set(picked_packs(doctype, name))
+	for version in reversed([version for version in versions if version.docname == name]):
 		data = frappe.parse_json(version.data) or {}
 		added, removed = (
 			{row["starter_pack"] for field, row in data.get(key, []) if field == "starter_packs"}
