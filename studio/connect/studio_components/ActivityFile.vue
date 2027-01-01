@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A file's name in an Activity line: opens it while it's still attached.
 import { computed } from "vue"
-import { fileUrl, recordFiles } from "@app/utils/recordAttachments"
+import { fileSource, fileUrl, recordFiles } from "@app/utils/recordAttachments"
 import { openFile } from "@app/utils/fileViewer"
 
 const props = defineProps<{
@@ -10,14 +10,16 @@ const props = defineProps<{
 	file?: { id: string; name: string; link?: string; url?: string }
 }>()
 
+const source = computed(() => fileSource(props.page, props.record))
+
 // The server only sends files that still exist; a deal's sample files are known here.
 const isAttached = computed(
-	() => props.page !== "deal" || (recordFiles(props.page, props.record).files || []).some((row) => row.id === props.file?.id),
+	() => source.value.page !== "deal" || (recordFiles(source.value.page, source.value.record).files || []).some((row) => row.id === props.file?.id),
 )
 const open = () =>
 	openFile({
 		...props.file,
-		href: props.page === "deal" ? props.file.url : fileUrl(props.page, props.record, props.file.id),
+		href: source.value.page === "deal" ? props.file.url : fileUrl(source.value.page, source.value.record, props.file.id),
 	})
 </script>
 

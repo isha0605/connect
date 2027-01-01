@@ -5,7 +5,7 @@
 // Frappe Cloud.
 
 import { computed, markRaw, onScopeDispose, nextTick, ref, watch } from "vue"
-import { ownerOptions, stageColor as leadStageColor } from "@app/utils/partnerLeads"
+import { ownerOptions, stageColor as leadStageColor, namedStages } from "@app/utils/partnerLeads"
 import { FILES_CHANGED } from "@app/utils/recordAttachments"
 import { toast } from "frappe-ui"
 import {
@@ -242,7 +242,7 @@ export default function setup(context) {
 			...followUpActivity(record.value?.follow_ups || [], false),
 			...noteActivity(record.value?.notes || []),
 		]).sort((a, b) => b.at - a.at)
-		return toTimeline(entries, expandedGroups.value, stageColor)
+		return toTimeline(namedStages(entries), expandedGroups.value, stageColor)
 	})
 
 	// ── Side panel ──────────────────────────────────────────────────────────

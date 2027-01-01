@@ -1,4 +1,12 @@
 import { reactive } from "vue"
+import { leadForDeal } from "@app/utils/partnerDeals"
+
+// Where a record's files are kept: a converted deal's are still on its lead, until the server
+// moves them.
+export function fileSource(page, record) {
+	const lead = page === "deal" ? leadForDeal(record) : ""
+	return lead ? { page: "lead", record: lead } : { page, record }
+}
 
 // Kept outside the component, which unmounts on every tab change, so the list and a deal's sample
 // files are still there on the way back.
