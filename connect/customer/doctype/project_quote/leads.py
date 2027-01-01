@@ -385,9 +385,8 @@ def _brief_card(requirement, customer: str) -> dict:
 def _brief_fields(card: dict) -> dict:
 	"""The latest requirements as the side panel's Project rows, in Pragati's order, and the
 	card itself for View requirements."""
-	apps = card.get("apps")
 	rows = [
-		(_("Apps"), ", ".join(apps) if isinstance(apps, list) else apps),
+		(_("Apps"), card.get("apps")),
 		(_("Budget"), card.get("budget")),
 		(_("Timeline"), card.get("timeline")),
 	]

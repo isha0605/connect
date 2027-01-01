@@ -375,8 +375,9 @@ export default function setup(context) {
 // The deal in the shape the page's blocks read.
 function toDeal(deal) {
 	const industry = firstAndMore(deal.industries)
+	const apps = firstAndMore(deal.apps)
 	const projectRows = [
-		{ label: "Apps", value: deal.apps.join(", ") },
+		{ label: "Apps", value: apps.first, more: apps.more, rest: apps.rest },
 		{ label: "Budget", value: deal.budget },
 	].filter((row) => row.value)
 	const companyRows = [

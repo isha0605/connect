@@ -4478,14 +4478,13 @@
                            "componentProps": {
                             "fontSize": "text-sm",
                             "tag": "span",
-                            "text": "{{ dataItem[0] }}"
+                            "text": "{{ dataItem.label }}"
                            }
                           },
                           {
                            "children": [
                             {
                              "classes": [
-                              "break-words",
                               "px-2",
                               "text-ink-gray-7"
                              ],
@@ -4494,11 +4493,53 @@
                              "componentProps": {
                               "fontSize": "text-base",
                               "tag": "span",
-                              "text": "{{ dataItem[1] }}"
+                              "text": "{{ dataItem.value }}"
                              },
                              "baseStyles": {
                               "overflowWrap": "anywhere"
-                             }
+                             },
+                             "visibilityCondition": "!dataItem.more"
+                            },
+                            {
+                             "componentId": "le-f-project-row-more-wrap",
+                             "componentName": "container",
+                             "componentProps": {},
+                             "originalElement": "div",
+                             "classes": [
+                              "flex",
+                              "min-w-0",
+                              "items-center",
+                              "gap-0.5",
+                              "px-2"
+                             ],
+                             "children": [
+                              {
+                               "componentId": "le-f-project-row-first",
+                               "componentName": "TextBlock",
+                               "componentProps": {
+                                "fontSize": "text-base",
+                                "tag": "span",
+                                "text": "{{ dataItem.value }}"
+                               },
+                               "classes": [
+                                "truncate",
+                                "text-ink-gray-7"
+                               ]
+                              },
+                              {
+                               "blockName": "MoreValues",
+                               "componentId": "le-f-project-row-more",
+                               "componentName": "MoreValues",
+                               "componentProps": {
+                                "more": "{{ dataItem.more }}",
+                                "rest": "{{ dataItem.rest }}",
+                                "label": "{{ dataItem.label }}"
+                               },
+                               "isCustomVueComponent": true,
+                               "children": []
+                              }
+                             ],
+                             "visibilityCondition": "dataItem.more"
                             }
                            ],
                            "classes": [
@@ -6987,5 +7028,5 @@
  "resources": [],
  "route": "/leads/:lead_id",
  "studio_app": "connect",
- "modified": "2027-01-01 12:04:28.658774"
+ "modified": "2027-01-01 12:19:27.017215"
 }

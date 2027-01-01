@@ -12,6 +12,7 @@ import { LOST_REASONS, PRM_STAGES, PROBABILITY, isClosed, leadTitle, ownerOption
 import {
 	companyRows,
 	copyText,
+	firstAndMore,
 	toActivityEntries,
 } from "@app/utils/partnerRecords"
 import { revealLatestMessage, useConversation } from "@app/utils/partnerConversation"
@@ -385,7 +386,11 @@ function toLead(lead) {
 		id: lead.name,
 		title: leadTitle(lead),
 		project: lead.project_name,
-		projectRows: lead.project_rows,
+		// A list of apps shows its first with "+N", like Industry.
+		projectRows: lead.project_rows.map(([label, value]) => {
+			const { first, more, rest } = firstAndMore([value].flat())
+			return { label, value: first, more, rest }
+		}),
 		companyFacts: lead.company_facts,
 		requirementCard: lead.requirement_card,
 		stage: lead.stage,

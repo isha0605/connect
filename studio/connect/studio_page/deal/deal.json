@@ -4383,7 +4383,6 @@
                            "children": [
                             {
                              "classes": [
-                              "break-words",
                               "px-2",
                               "text-ink-gray-7"
                              ],
@@ -4393,7 +4392,52 @@
                               "fontSize": "text-base",
                               "tag": "span",
                               "text": "{{ dataItem.value }}"
-                             }
+                             },
+                             "baseStyles": {
+                              "overflowWrap": "anywhere"
+                             },
+                             "visibilityCondition": "!dataItem.more"
+                            },
+                            {
+                             "componentId": "de-f-project-row-more-wrap",
+                             "componentName": "container",
+                             "componentProps": {},
+                             "originalElement": "div",
+                             "classes": [
+                              "flex",
+                              "min-w-0",
+                              "items-center",
+                              "gap-0.5",
+                              "px-2"
+                             ],
+                             "children": [
+                              {
+                               "componentId": "de-f-project-row-first",
+                               "componentName": "TextBlock",
+                               "componentProps": {
+                                "fontSize": "text-base",
+                                "tag": "span",
+                                "text": "{{ dataItem.value }}"
+                               },
+                               "classes": [
+                                "truncate",
+                                "text-ink-gray-7"
+                               ]
+                              },
+                              {
+                               "blockName": "MoreValues",
+                               "componentId": "de-f-project-row-more",
+                               "componentName": "MoreValues",
+                               "componentProps": {
+                                "more": "{{ dataItem.more }}",
+                                "rest": "{{ dataItem.rest }}",
+                                "label": "{{ dataItem.label }}"
+                               },
+                               "isCustomVueComponent": true,
+                               "children": []
+                              }
+                             ],
+                             "visibilityCondition": "dataItem.more"
                             }
                            ],
                            "classes": [
@@ -6921,5 +6965,5 @@
  "resources": [],
  "route": "/deals/:deal_id",
  "studio_app": "connect",
- "modified": "2026-12-31 20:00:00.000000"
+ "modified": "2027-01-01 12:19:27.019620"
 }
