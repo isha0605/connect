@@ -95,7 +95,7 @@ export function convertLead(lead, fields) {
 	if (existing) return existing
 	const name = `DEAL-${String(SAMPLE_DEALS.length + 1).padStart(4, "0")}`
 	const now = new Date().toISOString()
-	const created = { id: `${name}-created`, kind: "created", icon: "lucide-arrow-right-left", by: fields.by, text: "converted the lead to this deal", at: now }
+	const created = { id: `${name}-created`, kind: "created", icon: "lucide-zap", by: fields.by, text: "converted the lead to this deal", at: now }
 	SAMPLE_DEALS.push({
 		...structuredClone(fields.deal),
 		name,
