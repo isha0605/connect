@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Frappe CRM's "Attach" dialog (its FilesUploader, before it moved to the framework's), without
 // the public/private controls: files here are always private.
-import { Button, Dialog, ErrorMessage, Progress, ScrollArea, TextInput, toast } from "frappe-ui"
+import { Button, Dialog, ErrorMessage, FormControl, Progress, ScrollArea, getConfig, toast } from "frappe-ui"
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
 import FileName from "./FileName.vue"
 import { fileIcon } from "@app/utils/recordAttachments"
@@ -9,7 +9,7 @@ import { formatFileSize } from "@app/utils/chatAttachments"
 
 interface AttachDialogProps {
 	sendFile: (file: File, onProgress: (percent: number) => void) => Promise<void>
-	sendLink: (url: string) => Promise<void>
+	sendLink: (url: string, title: string) => Promise<void>
 }
 
 const props = defineProps<AttachDialogProps>()
@@ -23,6 +23,7 @@ const input = ref(null)
 const linkField = ref(null)
 const link = ref("")
 const linkError = ref("")
+const linkName = ref("")
 const video = ref(null)
 const snapshot = ref("")
 const facing = ref("environment")
@@ -40,7 +41,14 @@ const sources = computed(() =>
 		hasCamera && { label: "Camera", icon: "lucide-camera", run: startCamera },
 	].filter(Boolean),
 )
-const canAttach = computed(() => (mode.value === "link" ? link.value.trim() : picked.value.length))
+const canAttach = computed(() => (mode.value === "link" ? link.value.trim() : picked.value.some((item) => !item.blocked)))
+
+// Why a picked file can never be attached, said before anything is sent.
+function refusal(file) {
+	if (!file.size) return "This file is empty."
+	const limit = getConfig("maxFileSize")
+	return limit && file.size > limit ? `Larger than the ${formatFileSize(limit)} limit.` : ""
+}
 
 async function showLink() {
 	mode.value = "link"
@@ -63,7 +71,8 @@ function removeAll() {
 function add(files) {
 	for (const file of files) {
 		const preview = file.type.startsWith("image/") ? URL.createObjectURL(file) : ""
-		picked.value.push({ id: crypto.randomUUID(), file, preview, progress: null, error: "" })
+		const blocked = refusal(file)
+		picked.value.push({ id: crypto.randomUUID(), file, preview, progress: null, error: blocked, blocked: Boolean(blocked) })
 	}
 }
 
@@ -139,7 +148,7 @@ async function useSnapshot() {
 function back() {
 	stopCamera()
 	mode.value = "files"
-	link.value = ""
+	link.value = linkName.value = ""
 	linkError.value = ""
 }
 
@@ -150,13 +159,13 @@ async function attach() {
 	if (mode.value === "link") {
 		linkError.value = ""
 		try {
-			await props.sendLink(link.value.trim())
+			await props.sendLink(link.value.trim(), linkName.value.trim())
 			open.value = false
 		} catch (error) {
 			linkError.value = error?.messages?.[0] || "Couldn't attach the link."
 		}
 	} else {
-		for (const item of [...picked.value]) {
+		for (const item of picked.value.filter((item) => !item.blocked)) {
 			if (closed) break
 			item.error = ""
 			item.progress = 0
@@ -184,8 +193,9 @@ async function attach() {
 				@dragleave.prevent="isDragging = false"
 				@drop.prevent="drop"
 			>
-				<div v-if="mode === 'link'" ref="linkField">
-					<TextInput v-model="link" placeholder="https://example.com" @keydown.enter="attach" />
+				<div v-if="mode === 'link'" ref="linkField" class="space-y-4">
+					<FormControl v-model="link" label="Link" placeholder="https://example.com" @keydown.enter="attach" />
+					<FormControl v-model="linkName" label="Name (optional)" @keydown.enter="attach" />
 					<ErrorMessage v-if="linkError" class="mt-2" :message="linkError" />
 				</div>
 				<div v-else-if="mode === 'camera'">

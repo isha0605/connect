@@ -58,7 +58,8 @@ onBeforeUnmount(() => {
 			<div class="flex min-w-0 flex-col gap-1">
 				<span class="truncate text-base text-ink-gray-8">{{ file.name }}</span>
 				<span v-if="file.meta || files.length > 1" class="truncate text-sm text-ink-gray-5">
-					{{ [files.length > 1 ? `${index + 1} of ${files.length}` : "", file.meta].filter(Boolean).join(" · ") }}
+					<!-- On a phone the count sits between the arrows, at the bottom. -->
+					<span v-if="files.length > 1" class="max-sm:hidden">{{ index + 1 }} of {{ files.length }}{{ file.meta ? " · " : "" }}</span>{{ file.meta }}
 				</span>
 			</div>
 			<div class="flex shrink-0 gap-2">
@@ -66,15 +67,20 @@ onBeforeUnmount(() => {
 				<Button variant="ghost" icon="lucide-x" label="Close" @click="emit('close')" />
 			</div>
 		</header>
-		<div class="flex min-h-0 flex-1 items-center gap-2 px-2 pb-4" @click.self="emit('close')">
-			<Button v-if="files.length > 1" variant="ghost" icon="lucide-chevron-left" label="Previous file" @click="step(-1)" />
+		<div class="flex min-h-0 flex-1 items-center gap-2 pb-4 sm:px-2" @click.self="emit('close')">
+			<Button v-if="files.length > 1" class="max-sm:!hidden" variant="ghost" icon="lucide-chevron-left" label="Previous file" @click="step(-1)" />
 			<ChatFilePreview
 				:key="file.href"
 				class="h-full min-w-0 flex-1"
 				:file="{ attachment: file.href, file_name: file.name }"
 				@click.self="emit('close')"
 			/>
-			<Button v-if="files.length > 1" variant="ghost" icon="lucide-chevron-right" label="Next file" @click="step(1)" />
+			<Button v-if="files.length > 1" class="max-sm:!hidden" variant="ghost" icon="lucide-chevron-right" label="Next file" @click="step(1)" />
 		</div>
+		<footer v-if="files.length > 1" class="flex items-center justify-between px-4 pb-3 sm:hidden">
+			<Button variant="ghost" icon="lucide-chevron-left" label="Previous file" @click="step(-1)" />
+			<span class="text-sm text-ink-gray-5">{{ index + 1 }} of {{ files.length }}</span>
+			<Button variant="ghost" icon="lucide-chevron-right" label="Next file" @click="step(1)" />
+		</footer>
 	</div>
 </template>

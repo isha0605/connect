@@ -4,7 +4,9 @@ import { computed } from "vue"
 
 const props = defineProps<{ name: string }>()
 const cut = computed(() => {
-	let at = props.name.length > 24 ? props.name.length - 10 : props.name.length
+	const extension = props.name.lastIndexOf(".")
+	const tail = Math.min(extension > 0 ? props.name.length - extension + 4 : 8, 10)
+	let at = props.name.length > 24 ? props.name.length - tail : props.name.length
 	// An end that starts with a space reads as a gap after the ellipsis.
 	while (at > 0 && props.name[at] === " ") at--
 	return at

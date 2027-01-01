@@ -14,8 +14,8 @@ def add_attachment(page: str, name: str):
 
 
 @frappe.whitelist(methods=["POST"])
-def add_link(page: str, name: str, url: str):
-	return record_attachments.add_link(page, name, url)
+def add_link(page: str, name: str, url: str, title: str = ""):
+	return record_attachments.add_link(page, name, url, title)
 
 
 @frappe.whitelist(methods=["POST"])
